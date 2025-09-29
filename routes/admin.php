@@ -92,6 +92,16 @@ Route::middleware('auth', 'admin')->group(function () {
             });
         });
 
+        Route::resource('questions', QuestionController::class);
+
+        Route::post('questions/import', [QuestionController::class, 'import'])->name('questions.import');
+
+        Route::get('ajax/subjects/by-language/{language}', [AjaxController::class, 'getSubjectsByLanguage'])
+            ->name('ajax.subjects.byLanguage');
+
+        Route::get('ajax/topics/by-subject-and-language', [AjaxController::class, 'getTopicsBySubjectAndLanguage'])
+            ->name('ajax.topics.bySubjectAndLanguage');
+
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     });
 });

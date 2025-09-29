@@ -3,100 +3,94 @@
 namespace App\Repositories\Admin;
 
 use App\Models\Question;
-use App\Models\QuestionTranslation;
 use App\Models\Answer;
-use App\Models\AnswerTranslation;
-use App\Models\Language;
+use Illuminate\Support\Facades\DB;
 
 class QuestionRepository
 {
-    const DEFAULT_IMAGE_PATH = 'questions/medicaltest.png';
-
-    public function createQuestion(array $data = []): Question
+    /**
+     * Create question with translations, answers and image
+     */
+    public function createQuestion(array $data): Question
     {
-        return Question::create($data);
+        return DB::transaction(function () use ($data) {
+            // Create question
+            $question = Question::create([
+                'subject_id' => $data['subject_id'],
+                'topic_id' => $data['topic_id'],
+                'image' => $data['image'] ?? null,
+            ]);
+
+            // Create question translation
+            $question->translations()->create([
+                'language_id' => $data['language_id'],
+                'text' => $data['question_text'],
+            ]);
+
+            // Create answers with translations
+            foreach ($data['answers'] as $answerData) {
+                $answer = $question->answers()->create([
+                    'is_correct' => $answerData['is_correct'],
+                ]);
+
+                $answer->translations()->create([
+                    'language_id' => $data['language_id'],
+                    'text' => $answerData['text'],
+                ]);
+            }
+
+            return $question->load(['translations', 'answers.translations']);
+        });
     }
 
-    public function createQuestionTranslation(array $data): QuestionTranslation
+    /**
+     * Get question by ID with relations
+     */
+    public function findWithRelations(int $id): ?Question
     {
-        return QuestionTranslation::create($data);
+        return Question::with([
+            'translations',
+            'answers.translations',
+            'subject',
+            'topic'
+        ])->find($id);
     }
 
-    public function createAnswer(array $data): Answer
+    /**
+     * Delete question
+     */
+    public function delete(int $id): bool
     {
-        return Answer::create($data);
-    }
+        $question = Question::find($id);
 
-    public function createAnswerTranslation(array $data): AnswerTranslation
-    {
-        return AnswerTranslation::create($data);
-    }
-
-    public function findQuestionById(int $id): ?Question
-    {
-        return Question::find($id);
-    }
-
-    public function findQuestionWithTranslations(int $id): ?Question
-    {
-        return Question::with(['translations', 'answers.translations'])->find($id);
-    }
-
-    public function getAllQuestions()
-    {
-        return Question::with(['translations', 'answers.translations'])->get();
-    }
-
-    public function updateQuestion(int $id, array $data): bool
-    {
-        return Question::where('id', $id)->update($data);
-    }
-
-    public function deleteQuestion(int $id): bool
-    {
-        return Question::destroy($id);
-    }
-
-    public function findAnswersByQuestionId(int $questionId)
-    {
-        return Answer::where('question_id', $questionId)
-            ->with('translations.language')
-            ->get();
-    }
-
-    public function getAllLanguages()
-    {
-        return Language::all();
-    }
-
-    public function findLanguageById(int $id): ?Language
-    {
-        return Language::find($id);
-    }
-
-
-    // QuestionRepository ga qo'shimcha metodlar
-
-    public function getQuestionsWithTranslationsAndAnswers($languageId = null, $search = null)
-    {
-        $query = Question::with([
-            'translations' => function ($translationQuery) use ($languageId) {
-                $translationQuery->with('language');
-                if ($languageId) {
-                    $translationQuery->where('language_id', $languageId);
-                }
-            },
-            'answers.translations.language'
-        ]);
-
-        // Search functionality
-        if ($search && !empty(trim($search))) {
-            $query->whereHas('translations', function ($translationQuery) use ($search) {
-                $translationQuery->where('text', 'LIKE', '%' . trim($search) . '%');
-            });
+        if (!$question) {
+            return false;
         }
 
-        return $query->orderBy('created_at', 'desc')->paginate(20);
+        // Delete image if exists
+        if ($question->image && file_exists(public_path('storage/questions/' . $question->image))) {
+            unlink(public_path('storage/questions/' . $question->image));
+        }
+
+        return $question->delete();
+    }
+
+    /**
+     * Get questions with pagination
+     */
+    public function getPaginated(int $perPage = 20, array $filters = [])
+    {
+        $query = Question::with(['translations', 'subject', 'topic']);
+
+        if (!empty($filters['subject_id'])) {
+            $query->where('subject_id', $filters['subject_id']);
+        }
+
+        if (!empty($filters['topic_id'])) {
+            $query->where('topic_id', $filters['topic_id']);
+        }
+
+        return $query->latest()->paginate($perPage);
     }
 
     public function findQuestionWithAllTranslationsAndAnswers($id)
@@ -108,105 +102,5 @@ class QuestionRepository
             },
             'answers.translations.language'
         ])->find($id);
-    }
-
-    public function findQuestionByIdWithLanguage($id, $languageId)
-    {
-        return Question::with([
-            'translations' => function ($query) use ($languageId) {
-                $query->where('language_id', $languageId)->with('language');
-            },
-            'answers' => function ($query) {
-                $query->orderBy('created_at', 'asc');
-            },
-            'answers.translations' => function ($query) use ($languageId) {
-                $query->where('language_id', $languageId)->with('language');
-            }
-        ])->find($id);
-    }
-
-    public function updateQuestionTranslation(int $questionId, int $languageId, array $data): bool
-    {
-        return QuestionTranslation::where('question_id', $questionId)
-            ->where('language_id', $languageId)
-            ->update($data);
-    }
-
-    /**
-     * Create or update question translation
-     */
-    public function createOrUpdateQuestionTranslation(array $data): QuestionTranslation
-    {
-        return QuestionTranslation::updateOrCreate(
-            [
-                'question_id' => $data['question_id'],
-                'language_id' => $data['language_id']
-            ],
-            $data
-        );
-    }
-
-    /**
-     * Update answer by ID
-     */
-    public function updateAnswer(int $answerId, array $data): bool
-    {
-        return Answer::where('id', $answerId)->update($data);
-    }
-
-    /**
-     * Update answer translation
-     */
-    public function updateAnswerTranslation(int $answerId, int $languageId, array $data): bool
-    {
-        return AnswerTranslation::where('answer_id', $answerId)
-            ->where('language_id', $languageId)
-            ->update($data);
-    }
-
-    /**
-     * Create or update answer translation
-     */
-    public function createOrUpdateAnswerTranslation(array $data): AnswerTranslation
-    {
-        return AnswerTranslation::updateOrCreate(
-            [
-                'answer_id' => $data['answer_id'],
-                'language_id' => $data['language_id']
-            ],
-            $data
-        );
-    }
-
-    public function deleteAnswersNotInList(int $questionId, array $keepAnswerIds = []): int
-    {
-        $query = Answer::where('question_id', $questionId);
-
-        if (!empty($keepAnswerIds)) {
-            $query->whereNotIn('id', $keepAnswerIds);
-        }
-
-        return $query->delete();
-    }
-
-
-    public function findAnswerById(int $answerId): ?Answer
-    {
-        return Answer::find($answerId);
-    }
-
-    public function getQuestionImagePath(int $questionId): string
-    {
-        $translation = QuestionTranslation::where('question_id', $questionId)->first();
-
-        if ($translation && $translation->image && $translation->image !== self::DEFAULT_IMAGE_PATH) {
-            return $translation->image;
-        }
-
-        if ($translation) {
-            $translation->update(['image' => self::DEFAULT_IMAGE_PATH]);
-        }
-
-        return self::DEFAULT_IMAGE_PATH;
     }
 }

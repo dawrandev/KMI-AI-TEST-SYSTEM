@@ -40,3 +40,9 @@ if (!function_exists('getSubjects')) {
         return \App\Models\Subject::with('translations')->get();
     }
 }
+if (!function_exists('getTopics')) {
+    function getTopics()
+    {
+        return \App\Models\Topic::with('translations')->get();
+    }
+}
