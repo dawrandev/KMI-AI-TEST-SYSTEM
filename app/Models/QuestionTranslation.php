@@ -11,7 +11,6 @@ class QuestionTranslation extends Model
         'question_id',
         'language_id',
         'text',
-        'image'
     ];
 
     public function question()

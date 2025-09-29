@@ -1,109 +1,75 @@
 @extends('layouts.admin.main')
+@push('css')
+<link rel="stylesheet" type="text/css" href="{{ asset('assets/css/vendors/select2.css') }}">
+@endpush
 
-@vite([
-'resources/css/admin/questions/create.css',
-'resources/js/admin/questions/create.js'
-])
-
-@section('title', __('Add Questions and Answers'))
+@section('title', __('Add Question'))
 
 @section('content')
-<x-admin.breadcrumb :title="__('Add Questions and Answers')">
-    <a href="{{ route('admin.questions.index') }}" class="btn btn-primary">
-        <i class="icofont icofont-arrow-left"></i>
-        {{__('Back to Questions')}}
+<x-admin.breadcrumb :title="__('Add Question')">
+    <a href="{{ route('admin.questions.index') }}" class="btn btn-secondary">
+        <i class="icofont icofont-list"></i>
+        {{ __('All Questions') }}
     </a>
 </x-admin.breadcrumb>
 
-<div class="container-fluid questions-create">
-    <div class="row">
-        <div class="col-12">
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white">
-                    <h4 class="mb-0">
-                        <i class="icofont icofont-plus me-2"></i>
-                        {{__('Create New Question')}}
-                    </h4>
-                </div>
+<div class="container-fluid">
+    <div class="row d-flex justify-content-center">
+        <div class="col-md-8 ">
+            <div class="card shadow-sm rounded-3">
                 <div class="card-body">
-                    <form id="questionForm" action="{{ route('admin.questions.store') }}" method="POST" enctype="multipart/form-data">
+                    <form action="{{ route('admin.questions.store') }}" method="POST" enctype="multipart/form-data">
                         @csrf
-                        <div class="row mb-4">
-                            <div class="col-12">
-                                <label class="form-label fw-bold">
-                                    <i class="icofont icofont-image me-2"></i>{{__('Question Image')}}
+
+                        <!-- Language Select -->
+                        <div class="mb-3">
+                            <label class="form-label">{{ __('Language') }}</label>
+                            <select name="language_id" id="language" class="form-select @error('language_id') is-invalid @enderror">
+                                <option value="">{{ __('Select Language') }}</option>
+                                @foreach(getLanguages() as $lang)
+                                <option value="{{ $lang->id }}" {{ old('language_id') == $lang->id ? 'selected' : '' }}>
+                                    {{ $lang->name }}
+                                </option>
+                                @endforeach
+                            </select>
+                            @error('language_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+
+                        <!-- Subject Select2 -->
+                        <div class="mb-3">
+                            <label class="form-label">{{ __('Subject') }}</label>
+                            <select name="subject_id" id="subject" class="form-select js-select2 @error('subject_id') is-invalid @enderror">
+                                <option value="">{{ __('Select Subject') }}</option>
+                            </select>
+                            @error('subject_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+
+                        <!-- Topic Select2 -->
+                        <div class="mb-3">
+                            <label class="form-label">{{ __('Topic') }}</label>
+                            <select name="topic_id" id="topic" class="form-select js-select2 @error('topic_id') is-invalid @enderror">
+                                <option value="">{{ __('Select Topic') }}</option>
+                            </select>
+                            @error('topic_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+
+                        <!-- File Upload -->
+                        <div class="mb-3">
+                            <label class="form-label">{{ __('Upload File') }}</label>
+                            <div class="input-group">
+                                <label class="input-group-text btn btn-outline-primary" for="file">
+                                    <i class="icofont icofont-upload"></i> {{ __('Choose File') }}
                                 </label>
-
-                                <div class="image-upload-container">
-                                    <input type="file" id="imageInput" name="image" accept="image/*" style="display: none;">
-
-                                    <button type="button" class="btn btn-outline-primary btn-upload" onclick="document.getElementById('imageInput').click()">
-                                        <i class="icofont icofont-upload me-2"></i>{{__('Choose Image')}}
-                                    </button>
-
-                                    <!-- Rasm preview -->
-                                    <div id="imagePreview" class="image-preview-container mt-3" style="display: none;">
-                                        <div class="preview-card">
-                                            <img id="previewImg" src="" alt="Preview" class="preview-image">
-                                            <div class="preview-info">
-                                                <span id="fileName" class="file-name"></span>
-                                                <span id="fileSize" class="file-size text-muted"></span>
-                                            </div>
-                                            <button type="button" class="btn btn-sm btn-danger btn-remove" onclick="removeImagePreview()">
-                                                <i class="icofont icofont-close"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                @error('image')
-                                <div class="text-danger small mt-1">
-                                    {{ $message }}
-                                </div>
-                                @enderror
+                                <input type="file" name="file" id="file" class="form-control d-none @error('file') is-invalid @enderror">
                             </div>
+                            <small class="text-muted">{{ __('Supported:docx') }}</small>
+                            @error('file') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                         </div>
 
-                        <!-- Tillar bo'yicha savollar va javoblar -->
-                        <div class="mb-4">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h5 class="text-primary">
-                                    <i class="ti ti-world me-2"></i>
-                                    {{__('Questions and Answers')}}
-                                </h5>
-                                <button type="button" class="btn btn-success btn-sm" onclick="questionsCreate.addAnswerToAll()">
-                                    <i class="icofont icofont-plus me-1"></i>{{__('Add Answer to All Languages')}}
-                                </button>
-                            </div>
-
-                            <div class="row" id="languageQuestions">
-                                <!-- Dynamic language questions will be loaded here -->
-                            </div>
-
-                            @error('questions')
-                            <div class="text-danger small mt-1">{{ $message }}</div>
-                            @enderror
-
-                            @error('answers')
-                            <div class="text-danger small mt-1">{{ $message }}</div>
-                            @enderror
-
-                            @if($errors->any())
-                            @foreach($errors->all() as $error)
-                            @if(str_contains($error, 'correct_answer'))
-                            <div class="text-danger small mt-1">{{ $error }}</div>
-                            @endif
-                            @endforeach
-                            @endif
-                        </div>
-
-                        <!-- Saqlash tugmalari -->
-                        <div class="text-end">
-                            <button type="button" class="btn btn-secondary me-2" onclick="window.history.back()">
-                                <i class="icofont icofont-arrow-left"></i> {{__('Cancel')}}
-                            </button>
-                            <button type="submit" class="btn btn-primary">
-                                <i class="icofont icofont-save"></i> {{__('Save')}}
+                        <!-- Submit -->
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-success">
+                                <i class="icofont icofont-save"></i> {{ __('Save Question') }}
                             </button>
                         </div>
                     </form>
@@ -113,26 +79,48 @@
     </div>
 </div>
 
-@php
-$translations = [
-'Add Answer' => __('Add Answer'),
-'Answer' => __('Answer'),
-'Enter question in :lang...' => __('Enter question in :lang...'),
-'Answer variants (:lang)' => __('Answer variants (:lang)'),
-'At least one answer is required!' => __('At least one answer is required!'),
-];
-@endphp
+@push('scripts')
+<script src="{{ asset('assets/js/select2/select2-custom.js') }}"></script>
+<script src="{{ asset('assets/js/select2/select2.full.min.js') }}"></script>
 
 <script>
-    window.translations = @json($translations);
-</script>
+    $(document).ready(function() {
+        // init select2
+        $('.js-select2').select2();
 
-<script>
-    @if(function_exists('getLanguages'))
-    window.appLanguages = @json(getLanguages());
-    @else
-    window.appLanguages = [];
-    window.translations = @json($translations);
-    @endif
+        // when language changes -> load subjects
+        $('#language').on('change', function() {
+            let langId = $(this).val();
+            $('#subject').empty().append('<option value="">{{ __("Loading...") }}</option>');
+            $('#topic').empty().append('<option value="">{{ __("Select Topic") }}</option>');
+
+            $.get("{{ route('admin.ajax.subjects.byLanguage', '') }}/" + langId, function(data) {
+                $('#subject').empty().append('<option value="">{{ __("Select Subject") }}</option>');
+                data.forEach(subject => {
+                    let name = subject.translations[0]?.name ?? '{{ __("No name") }}';
+                    $('#subject').append(`<option value="${subject.id}">${name}</option>`);
+                });
+            });
+        });
+
+        // when subject changes -> load topics
+        $('#subject').on('change', function() {
+            let subjectId = $(this).val();
+            let langId = $('#language').val();
+            $('#topic').empty().append('<option value="">{{ __("Loading...") }}</option>');
+
+            $.get("{{ route('admin.ajax.topics.bySubjectAndLanguage', ['subject' => 'SUBJECT_ID', 'language' => 'LANG_ID']) }}"
+                .replace('SUBJECT_ID', subjectId).replace('LANG_ID', langId),
+                function(data) {
+                    $('#topic').empty().append('<option value="">{{ __("Select Topic") }}</option>');
+                    data.forEach(topic => {
+                        let name = topic.translations[0]?.name ?? '{{ __("No name") }}';
+                        $('#topic').append(`<option value="${topic.id}">${name}</option>`);
+                    });
+                });
+        });
+    });
 </script>
+@endpush
+
 @endsection

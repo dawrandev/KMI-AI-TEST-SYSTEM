@@ -14,4 +14,9 @@ class Subject extends Model
     {
         return $this->hasMany(SubjectTranslation::class);
     }
+
+    public function questions()
+    {
+        return $this->hasMany(Question::class);
+    }
 }

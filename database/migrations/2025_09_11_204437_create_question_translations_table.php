@@ -16,7 +16,6 @@ return new class extends Migration
             $table->foreignId('question_id')->constrained('questions')->onDelete('cascade');
             $table->foreignId('language_id')->constrained('languages')->onDelete('cascade');
             $table->text('text');
-            $table->string('image')->nullable();
             $table->timestamps();
         });
     }

@@ -7,11 +7,13 @@ use App\Http\Controllers\Admin\QuestionController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\SubjectController;
 use App\Http\Controllers\Admin\TopicController;
+use App\Http\Controllers\AjaxController;
 use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth', 'admin')->group(function () {
     Route::prefix('admin')->as('admin.')->group(function () {
+
         Route::get('/home', function () {
             return view('pages.admin.home');
         })->name('home');
@@ -80,6 +82,13 @@ Route::middleware('auth', 'admin')->group(function () {
                 Route::get('/{topic}/edit', 'edit')->name('edit');
                 Route::put('/{topic}', 'update')->name('update');
                 Route::delete('/{topic}', 'destroy')->name('destroy');
+            });
+        });
+
+        Route::controller(AjaxController::class)->group(function () {
+            Route::prefix('ajax')->as('ajax.')->group(function () {
+                Route::get('subjects/by-language/{language}',  'getSubjectsByLanguage')->name('subjects.byLanguage');
+                Route::get('topics/by-subject/{subject}/{language}', 'getTopicsBySubjectAndLanguage')->name('topics.bySubjectAndLanguage');
             });
         });
 
