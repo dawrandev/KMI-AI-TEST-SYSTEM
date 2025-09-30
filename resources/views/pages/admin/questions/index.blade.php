@@ -258,9 +258,9 @@
                                     @php
                                     $languages = getLanguages();
                                     $selectedLanguageId = request('language_id', $languages->first()->id);
-                                    $translation = $question->translations->where('language_id', $selectedLanguageId)->first();
                                     $questionNumber = ($questions->currentPage() - 1) * $questions->perPage() + $index + 1;
                                     @endphp
+
 
                                     @if($question->image)
                                     <div class="position-relative">
@@ -286,8 +286,9 @@
                                             </div>
                                             @endif
                                             <p class="card-text text-muted mb-0">
-                                                {{ $translation ? $translation->text : __('No translation available') }}
+                                                {{ $question->text ?? __('No text available') }}
                                             </p>
+
                                         </div>
 
                                         <div class="mt-auto">
@@ -523,16 +524,6 @@
         function displayQuestionDetails(question) {
             let html = '';
 
-            // Translation mavjudligini tekshirish
-            if (!question.translation) {
-                html = `<div class="alert alert-warning">${window.translations.noTranslation}</div>`;
-                $('#questionModalBody').html(html);
-                return;
-            }
-
-            // Rasm (Question modelidan)
-            // Image yo'lini aniqlash kerak - siz qayerda saqlaysiz?
-
             // Savol matni
             html += `
         <div class="mb-4">
@@ -541,13 +532,10 @@
                     <i class="icofont icofont-question-circle me-2"></i>
                     ${window.translations.question}
                 </h6>
-                <span class="badge bg-primary">
-                    ${question.translation.language.name}
-                </span>
             </div>
             <div class="p-3 bg-light rounded">
                 <p class="mb-0 fs-6 text-dark fw-semibold">
-                    ${question.translation.text}
+                    ${question.text ?? 'No text available'}
                 </p>
             </div>
         </div>
@@ -564,7 +552,7 @@
         `;
 
                 question.answers.forEach((answer, index) => {
-                    const answerText = answer.translation ? answer.translation.text : window.translations.noTranslation;
+                    const answerText = answer.text ?? 'No text available';
                     const isCorrect = answer.is_correct;
 
                     html += `

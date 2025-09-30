@@ -7,14 +7,16 @@ use Illuminate\Database\Eloquent\Model;
 class Question extends Model
 {
     protected $fillable = [
+        'language_id',
         'subject_id',
         'topic_id',
+        'text',
         'image'
     ];
 
-    public function translations()
+    public function language()
     {
-        return $this->hasMany(QuestionTranslation::class);
+        return $this->belongsTo(Language::class);
     }
 
     public function answers()

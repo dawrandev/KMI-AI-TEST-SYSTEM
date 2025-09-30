@@ -8,6 +8,8 @@ class Answer extends Model
 {
     protected $fillable = [
         'question_id',
+        'language_id',
+        'text',
         'is_correct',
     ];
 
@@ -16,9 +18,9 @@ class Answer extends Model
         return $this->belongsTo(Question::class);
     }
 
-    public function translations()
+    public function language()
     {
-        return $this->hasMany(AnswerTranslation::class);
+        return $this->belongsTo(Language::class);
     }
 
     public function testSessions()

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 class QuestionRepository
 {
     /**
-     * Create question with translations, answers and image
+     * Create question with answers and image
      */
     public function createQuestion(array $data): Question
     {
@@ -18,29 +18,22 @@ class QuestionRepository
             // Create question
             $question = Question::create([
                 'subject_id' => $data['subject_id'],
-                'topic_id' => $data['topic_id'],
-                'image' => $data['image'] ?? null,
-            ]);
-
-            // Create question translation
-            $question->translations()->create([
+                'topic_id'   => $data['topic_id'],
                 'language_id' => $data['language_id'],
-                'text' => $data['question_text'],
+                'text'       => $data['question_text'],
+                'image'      => $data['image'] ?? null,
             ]);
 
-            // Create answers with translations
+            // Create answers
             foreach ($data['answers'] as $answerData) {
-                $answer = $question->answers()->create([
-                    'is_correct' => $answerData['is_correct'],
-                ]);
-
-                $answer->translations()->create([
+                $question->answers()->create([
                     'language_id' => $data['language_id'],
-                    'text' => $answerData['text'],
+                    'text'        => $answerData['text'],
+                    'is_correct'  => $answerData['is_correct'],
                 ]);
             }
 
-            return $question->load(['translations', 'answers.translations']);
+            return $question->load(['answers']);
         });
     }
 
@@ -50,10 +43,10 @@ class QuestionRepository
     public function findWithRelations(int $id): ?Question
     {
         return Question::with([
-            'translations',
-            'answers.translations',
+            'answers',
             'subject',
-            'topic'
+            'topic',
+            'language'
         ])->find($id);
     }
 
@@ -70,7 +63,7 @@ class QuestionRepository
 
         // Delete image if exists
         if ($question->image && file_exists(public_path('storage/questions/' . $question->image))) {
-            unlink(public_path('storage/questions/' . $question->image));
+            @unlink(public_path('storage/questions/' . $question->image));
         }
 
         return $question->delete();
@@ -79,9 +72,14 @@ class QuestionRepository
     /**
      * Get questions with pagination
      */
-    public function getPaginated(int $perPage = 20, array $filters = [])
+    public function getPaginated($perPage = 20, $filters = [])
     {
-        $query = Question::with(['translations', 'subject', 'topic']);
+        $query = Question::query()
+            ->with(['answers', 'subject', 'topic', 'language']);
+
+        if (!empty($filters['language_id'])) {
+            $query->where('language_id', $filters['language_id']);
+        }
 
         if (!empty($filters['subject_id'])) {
             $query->where('subject_id', $filters['subject_id']);
@@ -91,21 +89,17 @@ class QuestionRepository
             $query->where('topic_id', $filters['topic_id']);
         }
 
+        if (!empty($filters['search'])) {
+            $search = $filters['search'];
+            $query->where('text', 'LIKE', "%{$search}%");
+        }
+
         return $query->latest()->paginate($perPage);
     }
 
-    public function findQuestionWithAllTranslationsAndAnswers($id)
-    {
-        return Question::with([
-            'translations.language',
-            'answers' => function ($query) {
-                $query->orderBy('created_at', 'asc');
-            },
-            'answers.translations.language'
-        ])->find($id);
-    }
-
-
+    /**
+     * Get all languages
+     */
     public function getAllLanguages()
     {
         return Language::all();

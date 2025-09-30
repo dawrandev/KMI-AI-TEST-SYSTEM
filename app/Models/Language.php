@@ -13,12 +13,12 @@ class Language extends Model
 
     public function questions()
     {
-        return $this->hasMany(QuestionTranslation::class);
+        return $this->hasMany(Question::class);
     }
 
     public function answers()
     {
-        return $this->hasMany(AnswerTranslation::class);
+        return $this->hasMany(Answer::class);
     }
 
     public function testSessions()
