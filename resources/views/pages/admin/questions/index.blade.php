@@ -486,21 +486,105 @@
         });
 
         // View Question
+        // View Question - ishlaydigan kod
         $(document).on('click', '.view-question-btn', function() {
             const questionId = $(this).data('question-id');
             const languageId = $(this).data('language-id');
 
             $('#questionModal').modal('show');
-            $('#questionModalBody').html('<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>');
+            $('#questionModalBody').html(`
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">${window.translations.loading}</span>
+            </div>
+        </div>
+    `);
 
             $.get("{{ route('admin.questions.show', '') }}/" + questionId, {
-                language_id: languageId
-            }, function(html) {
-                $('#questionModalBody').html(html);
-            }).fail(function() {
-                $('#questionModalBody').html('<div class="alert alert-danger">' + window.translations.errorLoadingDetails + '</div>');
-            });
+                    language_id: languageId
+                })
+                .done(function(response) {
+                    if (response.success) {
+                        displayQuestionDetails(response.data);
+                    } else {
+                        $('#questionModalBody').html(`
+                <div class="alert alert-danger">${response.message || window.translations.errorLoadingDetails}</div>
+            `);
+                    }
+                })
+                .fail(function(xhr) {
+                    console.error('Error:', xhr);
+                    $('#questionModalBody').html(`
+            <div class="alert alert-danger">${window.translations.errorLoadingDetails}</div>
+        `);
+                });
         });
+
+        function displayQuestionDetails(question) {
+            let html = '';
+
+            // Translation mavjudligini tekshirish
+            if (!question.translation) {
+                html = `<div class="alert alert-warning">${window.translations.noTranslation}</div>`;
+                $('#questionModalBody').html(html);
+                return;
+            }
+
+            // Rasm (Question modelidan)
+            // Image yo'lini aniqlash kerak - siz qayerda saqlaysiz?
+
+            // Savol matni
+            html += `
+        <div class="mb-4">
+            <div class="d-flex align-items-center mb-3">
+                <h6 class="text-primary mb-0 me-2">
+                    <i class="icofont icofont-question-circle me-2"></i>
+                    ${window.translations.question}
+                </h6>
+                <span class="badge bg-primary">
+                    ${question.translation.language.name}
+                </span>
+            </div>
+            <div class="p-3 bg-light rounded">
+                <p class="mb-0 fs-6 text-dark fw-semibold">
+                    ${question.translation.text}
+                </p>
+            </div>
+        </div>
+    `;
+
+            // Javoblar
+            if (question.answers && question.answers.length > 0) {
+                html += `
+            <div>
+                <h6 class="text-success mb-3">
+                    <i class="icofont icofont-ui-check me-2"></i>
+                    ${window.translations.answerOptions}
+                </h6>
+        `;
+
+                question.answers.forEach((answer, index) => {
+                    const answerText = answer.translation ? answer.translation.text : window.translations.noTranslation;
+                    const isCorrect = answer.is_correct;
+
+                    html += `
+                <div class="answer-item mb-3 p-3 rounded ${isCorrect ? 'correct bg-success bg-opacity-25 border-success' : 'incorrect bg-light border-secondary'}" style="border: 1px solid;">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge ${isCorrect ? 'bg-success' : 'bg-secondary'}">
+                            ${String.fromCharCode(65 + index)}
+                        </span>
+                        ${isCorrect ? '<i class="icofont icofont-check-circled text-success fs-5"></i>' : ''}
+                    </div>
+                    <p class="mb-0 text-dark">${answerText}</p>
+                </div>
+            `;
+                });
+
+                html += '</div>';
+            }
+
+            $('#questionModalBody').html(html);
+        }
 
         // Delete Question
         $(document).on('click', '.delete-btn', function() {

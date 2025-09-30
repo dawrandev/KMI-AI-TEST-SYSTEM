@@ -126,6 +126,7 @@ class QuestionController extends Controller
 
             $filteredQuestion = [
                 'id' => $question->id,
+                'image' => $question->image ?? 'medicaltest.png',
                 'translation' => $question->translations->where('language_id', $languageId)->first(),
                 'answers' => $question->answers->map(function ($answer) use ($languageId) {
                     return [
@@ -154,15 +155,20 @@ class QuestionController extends Controller
     /**
      * Show the form for editing the specified question
      */
-    public function edit($id)
+    public function edit(string $id)
     {
-        $question = $this->repository->findWithRelations($id);
+        try {
+            $question = $this->repository->findQuestionWithAllTranslationsAndAnswers($id);
+            if (!$question) {
+                return back()->with('error', 'Question not found');
+            }
 
-        if (!$question) {
-            abort(404);
+            $languages = $this->repository->getAllLanguages();
+
+            return view('pages.admin.questions.edit', compact('question', 'languages'));
+        } catch (Exception $e) {
+            return back()->with('error', 'An error occurred: ' . $e->getMessage());
         }
-
-        return view('pages.admin.questions.edit', compact('question'));
     }
 
     /**

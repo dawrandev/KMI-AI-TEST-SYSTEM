@@ -4,6 +4,7 @@ namespace App\Repositories\Admin;
 
 use App\Models\Question;
 use App\Models\Answer;
+use App\Models\Language;
 use Illuminate\Support\Facades\DB;
 
 class QuestionRepository
@@ -102,5 +103,11 @@ class QuestionRepository
             },
             'answers.translations.language'
         ])->find($id);
+    }
+
+
+    public function getAllLanguages()
+    {
+        return Language::all();
     }
 }
