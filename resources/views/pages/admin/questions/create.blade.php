@@ -108,19 +108,31 @@
         // Init select2
         $('.js-select2').select2();
 
-        // Load subjects by language
+        // ---------------- LANGUAGE -> FACULTY ----------------
         $('#language').on('change', function() {
             let langId = $(this).val();
 
-            // reset subject va topic
+            // reset subject, topic, faculty, group
             $('#subject').empty().append('<option value="">{{ __("Select Subject") }}</option>').prop('disabled', true);
             $('#topic').empty().append('<option value="">{{ __("Select Topic") }}</option>').prop('disabled', true);
+            $('#faculty').empty().append('<option value="">{{ __("Select Faculty") }}</option>').prop('disabled', true);
+            $('#group').empty().append('<option value="">{{ __("Select Group") }}</option>').prop('disabled', true);
 
-            if (!langId) return; // til tanlanmasa hech narsa qilmaymiz
+            if (!langId) return;
 
-            // til tanlansa subjectni aktiv qilamiz
+            // Faculty yuklash
+            $('#faculty').prop('disabled', false).append('<option value="">{{ __("Loading...") }}</option>');
+
+            $.get("{{ url('admin/ajax/faculties/by-language') }}/" + langId, function(data) {
+                $('#faculty').empty().append('<option value="">{{ __("Select Faculty") }}</option>');
+                data.forEach(faculty => {
+                    let name = faculty.translations[0]?.name ?? '{{ __("No name") }}';
+                    $('#faculty').append(`<option value="${faculty.id}">${name}</option>`);
+                });
+            });
+
+            // Subject yuklash
             $('#subject').prop('disabled', false).append('<option value="">{{ __("Loading...") }}</option>');
-
             $.get("{{ route('admin.ajax.subjects.byLanguage', '') }}/" + langId, function(data) {
                 $('#subject').empty().append('<option value="">{{ __("Select Subject") }}</option>');
                 data.forEach(subject => {
@@ -130,25 +142,47 @@
             });
         });
 
-        // Load topics by subject
+        // ---------------- FACULTY -> GROUP ----------------
+        $('#faculty').on('change', function() {
+            let facultyId = $(this).val();
+
+            $('#group').empty().append('<option value="">{{ __("Select Group") }}</option>').prop('disabled', true);
+
+            if (!facultyId) return;
+
+            $('#group').prop('disabled', false).append('<option value="">{{ __("Loading...") }}</option>');
+
+            $.get("{{ url('admin/ajax/groups/by-faculty') }}/" + facultyId, function(data) {
+                $('#group').empty().append('<option value="">{{ __("Select Group") }}</option>');
+                data.forEach(group => {
+                    $('#group').append(`<option value="${group.id}">${group.name}</option>`);
+                });
+            });
+        });
+
+        // ---------------- SUBJECT -> TOPIC ----------------
         $('#subject').on('change', function() {
             let subjectId = $(this).val();
             let langId = $('#language').val();
 
-            // reset topic
             $('#topic').empty().append('<option value="">{{ __("Select Topic") }}</option>').prop('disabled', true);
 
-            if (!subjectId) return; // subject tanlanmasa hech narsa qilmaymiz
+            if (!subjectId || !langId) return;
 
-            // subject tanlansa topicni aktiv qilamiz
             $('#topic').prop('disabled', false).append('<option value="">{{ __("Loading...") }}</option>');
 
-            $.get("{{ url('admin/ajax/topics/by-subject') }}/" + subjectId + "/" + langId, function(data) {
+            $.get("{{ route('admin.ajax.topics.bySubjectAndLanguage') }}", {
+                subject: subjectId,
+                language: langId
+            }, function(data) {
                 $('#topic').empty().append('<option value="">{{ __("Select Topic") }}</option>');
                 data.forEach(topic => {
                     let name = topic.translations[0]?.name ?? '{{ __("No name") }}';
                     $('#topic').append(`<option value="${topic.id}">${name}</option>`);
                 });
+            }).fail(function(xhr) {
+                console.error("Error loading topics:", xhr.responseText);
+                $('#topic').empty().append('<option value="">{{ __("Error loading topics") }}</option>');
             });
         });
 

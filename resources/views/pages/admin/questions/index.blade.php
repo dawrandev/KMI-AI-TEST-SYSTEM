@@ -186,9 +186,6 @@
                                     class="form-control bg-white"
                                     placeholder="{{__('Search questions...')}}"
                                     value="{{ request('search') }}">
-                                <button class="btn btn-light" type="button" id="searchButton">
-                                    <i class="icofont icofont-search"></i>
-                                </button>
                             </div>
                         </div>
                     </div>
@@ -592,6 +589,31 @@
                         alert(window.translations.deleteError);
                     }
                 });
+            }
+        });
+    });
+
+    // Live search
+    $('#searchInput').on('keyup', function() {
+        let search = $(this).val();
+        let langId = $('#languageFilter').val();
+        let subjectId = $('#subjectFilter').val();
+        let topicId = $('#topicFilter').val();
+
+        $.ajax({
+            url: "{{ route('admin.questions.index') }}",
+            type: "GET",
+            data: {
+                search: search,
+                language_id: langId,
+                subject_id: subjectId,
+                topic_id: topicId
+            },
+            success: function(data) {
+                $('#questionsContainer').html(data);
+            },
+            error: function() {
+                alert(window.translations.errorLoading);
             }
         });
     });

@@ -20,4 +20,9 @@ class Faculty extends Model
     {
         return $this->hasMany(Group::class);
     }
+
+    public function testAssignments()
+    {
+        return $this->hasMany(TestAssignment::class);
+    }
 }

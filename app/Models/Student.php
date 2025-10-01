@@ -36,4 +36,9 @@ class Student extends Authenticatable
     {
         return $this->hasMany(TestSession::class);
     }
+
+    public function testAssignments()
+    {
+        return $this->hasManyThrough(TestAssignment::class, Group::class, 'id', 'group_id', 'group_id', 'id');
+    }
 }

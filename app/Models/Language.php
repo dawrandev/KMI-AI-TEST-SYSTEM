@@ -30,4 +30,9 @@ class Language extends Model
     {
         return $this->hasMany(FacultyTranslation::class);
     }
+
+    public function testAssignments()
+    {
+        return $this->hasMany(TestAssignment::class);
+    }
 }

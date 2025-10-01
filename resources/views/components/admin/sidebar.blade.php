@@ -21,13 +21,6 @@
                         </ul>
                     </li>
                     <li class="sidebar-list">
-                        <a class="sidebar-link sidebar-title" href="#"><i data-feather="file-text"></i><span>{{__('Questions')}}</span></a>
-                        <ul class="sidebar-submenu">
-                            <li><a href="{{ route('admin.questions.index') }}">{{__('All Questions')}}</a></li>
-                            <li><a href="{{ route('admin.questions.create') }}">{{__('Question and Answers')}}</a></li>
-                        </ul>
-                    </li>
-                    <li class="sidebar-list">
                         <a class="sidebar-link sidebar-title" href="#"><i data-feather="grid"></i><span>{{__('Faculties')}}</span></a>
                         <ul class="sidebar-submenu">
                             <li><a href="{{ route('admin.faculties.index') }}">{{__('All Faculties')}}</a></li>
@@ -53,6 +46,20 @@
                         <ul class="sidebar-submenu">
                             <li><a href="{{ route('admin.topics.index') }}">{{__('All Topic')}}</a></li>
                             <li><a href="{{ route('admin.topics.create') }}">{{__('Create Subject')}}</a></li>
+                        </ul>
+                    </li>
+                    <li class="sidebar-list">
+                        <a class="sidebar-link sidebar-title" href="#"><i data-feather="help-circle"></i><span>{{__('Questions')}}</span></a>
+                        <ul class="sidebar-submenu">
+                            <li><a href="{{ route('admin.questions.index') }}">{{__('All Questions')}}</a></li>
+                            <li><a href="{{ route('admin.questions.create') }}">{{__('Question and Answers')}}</a></li>
+                        </ul>
+                    </li>
+                    <li class="sidebar-list">
+                        <a class="sidebar-link sidebar-title" href="#"><i data-feather="clipboard"></i><span>{{__('Test Assignments')}}</span></a>
+                        <ul class="sidebar-submenu">
+                            <li><a href="{{ route('admin.test-assignments.index') }}">{{__('All Assignments')}}</a></li>
+                            <li><a href="{{ route('admin.test-assignments.create') }}">{{__('Create Assignment')}}</a></li>
                         </ul>
                     </li>
                 </ul>

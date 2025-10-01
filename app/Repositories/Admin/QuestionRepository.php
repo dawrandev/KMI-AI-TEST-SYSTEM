@@ -61,7 +61,6 @@ class QuestionRepository
             return false;
         }
 
-        // Delete image if exists
         if ($question->image && file_exists(public_path('storage/questions/' . $question->image))) {
             @unlink(public_path('storage/questions/' . $question->image));
         }

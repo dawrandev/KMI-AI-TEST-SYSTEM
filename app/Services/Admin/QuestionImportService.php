@@ -107,7 +107,7 @@ class QuestionImportService
                 }
                 // Process table elements
                 elseif (method_exists($element, 'getRows')) {
-                    $this->processTableElement($element, $currentQuestion, $extractedImages, $imageIndex, $imageCounter);
+                    $this->processTableElement($element, $currentQuestion, $extractedImages, $imageIndex);
                 }
             }
         }
@@ -157,6 +157,18 @@ class QuestionImportService
         }
 
         return $images;
+    }
+
+    /**
+     * Check if element is an image
+     */
+    protected function isImageElement($element): bool
+    {
+        $isImage = get_class($element) === 'PhpOffice\PhpWord\Element\Image';
+        if ($isImage) {
+            Log::info("Detected image element!");
+        }
+        return $isImage;
     }
 
     /**
@@ -307,7 +319,7 @@ class QuestionImportService
     /**
      * Process table element
      */
-    protected function processTableElement($element, &$currentQuestion, array $extractedImages, &$imageIndex, &$imageCounter): void
+    protected function processTableElement($element, &$currentQuestion): void
     {
         if (!method_exists($element, 'getRows')) {
             return;
@@ -316,13 +328,7 @@ class QuestionImportService
         foreach ($element->getRows() as $row) {
             foreach ($row->getCells() as $cell) {
                 foreach ($cell->getElements() as $cellElement) {
-                    $cellElementType = get_class($cellElement);
-
-                    // Check for images inside table cells
-                    if ($cellElementType === 'PhpOffice\PhpWord\Element\Image') {
-                        Log::info("Found image inside table cell!");
-                        $this->processImageInCell($cellElement, $currentQuestion, $extractedImages, $imageIndex, $imageCounter);
-                    } elseif (method_exists($cellElement, 'getText')) {
+                    if (method_exists($cellElement, 'getText')) {
                         $text = $this->cleanText($cellElement->getText());
                         if (!empty($text) && $currentQuestion && empty($currentQuestion['answers'])) {
                             $currentQuestion['text'] .= ' ' . $text;
@@ -330,58 +336,6 @@ class QuestionImportService
                     }
                 }
             }
-        }
-    }
-
-    /**
-     * Process image inside table cell
-     */
-    protected function processImageInCell($element, &$currentQuestion, array $extractedImages, &$imageIndex, &$imageCounter): void
-    {
-        if (!$currentQuestion) {
-            Log::info("Skipping table image: No current question");
-            $imageIndex++;
-            return;
-        }
-
-        if (!empty($currentQuestion['answers'])) {
-            Log::info("Skipping table image: Answers already added");
-            $imageIndex++;
-            return;
-        }
-
-        if ($currentQuestion['image']) {
-            Log::info("Skipping table image: Question already has image");
-            $imageIndex++;
-            return;
-        }
-
-        try {
-            if (isset($extractedImages[$imageIndex])) {
-                $imageData = $extractedImages[$imageIndex];
-
-                $fileName = 'question_' . time() . '_' . $imageCounter . '.' . $imageData['extension'];
-                $destinationPath = public_path('storage/questions/' . $fileName);
-
-                $directory = public_path('storage/questions');
-                if (!file_exists($directory)) {
-                    mkdir($directory, 0755, true);
-                }
-
-                $bytesWritten = file_put_contents($destinationPath, $imageData['data']);
-
-                if ($bytesWritten !== false) {
-                    $currentQuestion['image'] = $fileName;
-                    $imageCounter++;
-                    Log::info("✓ Table image saved: {$fileName} ({$bytesWritten} bytes) for question #{$currentQuestion['number']}");
-                } else {
-                    Log::error("✗ Failed to save table image");
-                }
-
-                $imageIndex++;
-            }
-        } catch (\Exception $e) {
-            Log::error('Error processing table image: ' . $e->getMessage());
         }
     }
 
@@ -417,6 +371,11 @@ class QuestionImportService
             }
 
             try {
+                // 🔥 Default rasmni qo‘shish
+                if (empty($question['image'])) {
+                    $question['image'] = 'medicaltest.png';
+                }
+
                 $this->repository->createQuestion([
                     'subject_id'   => $this->currentSubjectId,
                     'topic_id'     => $this->currentTopicId,

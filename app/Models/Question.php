@@ -38,4 +38,9 @@ class Question extends Model
     {
         return $this->belongsTo(Topic::class);
     }
+
+    public function studentAnswers()
+    {
+        return $this->hasMany(StudentAnswer::class);
+    }
 }

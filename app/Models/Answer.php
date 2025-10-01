@@ -27,4 +27,9 @@ class Answer extends Model
     {
         return $this->belongsToMany(TestSession::class);
     }
+
+    public function studentAnswers()
+    {
+        return $this->hasMany(StudentAnswer::class);
+    }
 }

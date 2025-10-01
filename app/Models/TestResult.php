@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class TestResult extends Model
+{
+    protected $fillable = [
+        'test_assignment_id',
+        'student_id',
+        'score',
+        'total_questions',
+        'correct_answers',
+        'started_at',
+        'completed_at',
+        'status',
+    ];
+
+    public function testAssignment()
+    {
+        return $this->belongsTo(TestAssignment::class);
+    }
+
+    public function student()
+    {
+        return $this->belongsTo(Student::class);
+    }
+
+    public function studentAnswers()
+    {
+        return $this->hasMany(StudentAnswer::class);
+    }
+}

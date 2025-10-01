@@ -19,4 +19,9 @@ class Subject extends Model
     {
         return $this->hasMany(Question::class);
     }
+
+    public function testAssignments()
+    {
+        return $this->hasMany(TestAssignment::class);
+    }
 }

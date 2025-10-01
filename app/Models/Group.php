@@ -20,4 +20,9 @@ class Group extends Model
     {
         return $this->belongsTo(Faculty::class);
     }
+
+    public function testAssignments()
+    {
+        return $this->hasMany(TestAssignment::class);
+    }
 }
