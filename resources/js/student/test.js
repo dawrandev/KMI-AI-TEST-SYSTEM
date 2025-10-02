@@ -2,61 +2,52 @@ document.addEventListener("DOMContentLoaded", function () {
     const questions = window.questions || [];
     const testData = window.testData || {};
 
-    // Default translations as fallback
     const defaultTranslations = {
-        timeUpTitle: "Time is up!",
-        timeUpText: "Test is being completed automatically...",
-        warningTitle: "Warning!",
-        selectAnswer: "Please select an answer!",
-        errorTitle: "Error!",
-        errorOccurred: "An error occurred",
-        serverError: "Could not connect to server",
+        timeUpTitle: "Vaqt tugadi!",
+        timeUpText: "Test avtomatik yakunlanmoqda...",
+        warningTitle: "Ogohlantirish!",
+        selectAnswer: "Iltimos javob tanlang!",
+        errorTitle: "Xato!",
+        errorOccurred: "Xatolik yuz berdi",
+        serverError: "Serverga ulanib bo'lmadi",
         noFinishRoute:
-            "Error: Test completion route not found. Please reload the page.",
-        correctAnswer: "Correct answer!",
-        wrongAnswer: "Wrong answer",
-        finishTitle: "Finish Test",
-        finishText: "Do you want to finish the test?",
-        yesFinish: "Yes, finish",
-        cancel: "Cancel",
-        testFinished: "Test finished!",
-        answeredQuestions: "Answered questions",
-        correctAnswers: "Correct answers",
-        wrongAnswers: "Wrong answers",
-        timeUsed: "Time used",
+            "Xato: Test yakunlash yo'li topilmadi. Iltimos sahifani yangilang.",
+        correctAnswer: "To'g'ri javob!",
+        wrongAnswer: "Noto'g'ri javob",
+        finishTitle: "Testni yakunlash",
+        finishText: "Testni yakunlamoqchimisiz?",
+        yesFinish: "Ha, yakunlash",
+        cancel: "Bekor qilish",
+        testFinished: "Test yakunlandi!",
+        answeredQuestions: "Javob berilgan savollar",
+        correctAnswers: "To'g'ri javoblar",
+        wrongAnswers: "Noto'g'ri javoblar",
+        timeUsed: "Sarflangan vaqt",
     };
 
-    // Get translations from blade or use defaults
     const translations = window.translations || defaultTranslations;
 
     function t(key) {
-        // First check if window.translations exists and has the key
         if (
             window.translations &&
             typeof window.translations[key] !== "undefined"
         ) {
             return window.translations[key];
         }
-        // Then check local translations object
         if (translations && typeof translations[key] !== "undefined") {
             return translations[key];
         }
-        // Finally use default translations or return the key itself
         return defaultTranslations[key] || key;
     }
 
     let currentQuestionId = questions.length > 0 ? questions[0].id : 0;
-    let currentQuestionIndex = 0; // Yangi: hozirgi savol indeksi
+    let currentQuestionIndex = 0;
     let selectedAnswers = {};
     let completedQuestions = 0;
-    let answeredQuestions = new Set(); // Javob berilgan savollar ro'yxati
+    let answeredQuestions = new Set();
 
-    let totalTimeInSeconds =
-        typeof testData.timeLimit !== "undefined" &&
-        !isNaN(Number(testData.timeLimit)) &&
-        Number(testData.timeLimit) > 0
-            ? Number(testData.timeLimit)
-            : 15 * 60;
+    // ✅ ДИНАМИК ВАҚТ - testData дан олади
+    let totalTimeInSeconds = testData.timeLimit || 0;
     let remainingTime = totalTimeInSeconds;
     let timerInterval;
     let isTimerActive = true;
@@ -69,12 +60,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         let circumference = 0;
         if (progressCircle) {
-            if (typeof progressCircle.getTotalLength === "function") {
-                circumference = progressCircle.getTotalLength();
-            } else {
-                circumference = 2 * Math.PI * 35;
-            }
-            progressCircle.style.strokeDasharray = `${circumference} ${circumference}   `;
+            circumference = 2 * Math.PI * 35;
+            progressCircle.style.strokeDasharray = `${circumference} ${circumference}`;
             progressCircle.style.strokeDashoffset = 0;
             progressCircle.style.transition = "stroke-dashoffset 1s linear";
         }
@@ -85,7 +72,6 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!isTimerActive || testFinished) return;
 
             remainingTime--;
-
             timerDisplay.textContent = formatTime(remainingTime);
 
             if (progressCircle && circumference > 0) {
@@ -122,7 +108,6 @@ document.addEventListener("DOMContentLoaded", function () {
         isTimerActive = false;
         testFinished = true;
 
-        // Barcha savollarning javob variantlarini bloklash
         document.querySelectorAll(".variant-card").forEach((card) => {
             card.style.pointerEvents = "none";
             card.classList.add("disabled");
@@ -142,9 +127,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }).then(() => finishTest(true));
     }
 
-    // Navigation tugmalari uchun event listener
     function setupNavigationButtons() {
-        // Previous button
         const prevBtn = document.getElementById("prevQuestionBtn");
         if (prevBtn) {
             prevBtn.addEventListener("click", function () {
@@ -156,7 +139,6 @@ document.addEventListener("DOMContentLoaded", function () {
             });
         }
 
-        // Next button
         const nextBtn = document.getElementById("nextQuestionBtn");
         if (nextBtn) {
             nextBtn.addEventListener("click", function () {
@@ -171,11 +153,9 @@ document.addEventListener("DOMContentLoaded", function () {
             });
         }
 
-        // Question navigation buttons (1, 2, 3, ...)
         document.querySelectorAll(".nav-btn").forEach(function (btn) {
             btn.addEventListener("click", function () {
-                if (testFinished) return; // Test tugaganda navigation ishlamasin
-
+                if (testFinished) return;
                 const questionId = parseInt(this.dataset.questionId, 10);
                 const questionIndex = questions.findIndex(
                     (q) => q.id === questionId
@@ -253,6 +233,15 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     function submitAnswerToServer(questionId, answerId, submitBtn) {
+        // ✅ Тўғри ma'lumotlar
+        const questionContainer = document.getElementById(
+            `question-${questionId}`
+        );
+        const selectedCard = questionContainer?.querySelector(
+            `[data-answer-id="${answerId}"]`
+        );
+        const studentAnswerId = selectedCard?.dataset.studentAnswerId; // Blade дан olish kerak
+
         fetch(testData.routes.submitAnswer, {
             method: "POST",
             headers: {
@@ -260,8 +249,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 "X-CSRF-TOKEN": testData.csrfToken,
             },
             body: JSON.stringify({
-                session_id: testData.sessionId,
-                question_id: questionId,
+                student_answer_id: studentAnswerId, // ✅
                 answer_id: answerId,
             }),
         })
@@ -285,9 +273,9 @@ document.addEventListener("DOMContentLoaded", function () {
         const questionContainer = document.getElementById(
             `question-${questionId}`
         );
-        const selectedCard = questionContainer
-            ? questionContainer.querySelector(`[data-answer-id="${answerId}"]`)
-            : null;
+        const selectedCard = questionContainer?.querySelector(
+            `[data-answer-id="${answerId}"]`
+        );
         const isCorrect =
             selectedCard && selectedCard.dataset.isCorrect === "true";
         handleAnswerResult(questionId, isCorrect, submitBtn);
@@ -367,7 +355,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function setupFinishButton() {
-        // Class selector yoki id selector bilan finish tugmasini topish
         const finishBtn = document.querySelector(".btn-danger, #finishTestBtn");
         if (finishBtn) finishBtn.addEventListener("click", handleFinishClick);
         return finishBtn;
@@ -396,37 +383,30 @@ document.addEventListener("DOMContentLoaded", function () {
     function showQuestion(questionId, questionNumber) {
         if (testFinished) return;
 
-        // Hamma savollarni yashirish
         document
             .querySelectorAll(".question-container")
             .forEach((q) => q.classList.remove("active"));
 
-        // Ko'rsatiladigan savolni faollashtirish
         const targetQuestion = document.getElementById(
             `question-${questionId}`
         );
         if (targetQuestion) targetQuestion.classList.add("active");
 
-        // Navigation tugmalarni yangilash
         document
             .querySelectorAll(".nav-btn")
             .forEach((btn) => btn.classList.remove("current"));
 
         const navBtn = document.getElementById(`navBtn${questionId}`);
-        if (navBtn) {
-            // Agar javob berilmagan bo'lsa, current qilish
-            if (
-                !navBtn.classList.contains("correct") &&
-                !navBtn.classList.contains("incorrect")
-            ) {
-                navBtn.classList.add("current");
-            }
+        if (
+            navBtn &&
+            !navBtn.classList.contains("correct") &&
+            !navBtn.classList.contains("incorrect")
+        ) {
+            navBtn.classList.add("current");
         }
 
-        // Global o'zgaruvchilarni yangilash
         currentQuestionId = questionId;
 
-        // Question number ni yangilash
         const currentQuestionElement =
             document.getElementById("currentQuestion");
         if (currentQuestionElement) {
@@ -576,7 +556,7 @@ document.addEventListener("DOMContentLoaded", function () {
             confirmButtonText: "OK",
             allowOutsideClick: false,
         }).then(() => {
-            window.location.href = "/student/";
+            window.location.href = "/student/home";
         });
     }
 

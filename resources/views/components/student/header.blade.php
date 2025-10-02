@@ -15,7 +15,7 @@
                         <a class="nav-link" href="{{ route('student.home') }}">{{ __('Home')}}</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ route('student.results') }}">{{ __('Results')}}</a>
+                        <a class="nav-link" href="#">{{ __('Results')}}</a>
                     </li>
                     <li class="nav-item d-flex justify-content-center">
                         <form method="POST" action="{{ route('logout') }}" class="d-inline m-0 p-0">

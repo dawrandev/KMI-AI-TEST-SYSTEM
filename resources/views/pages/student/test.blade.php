@@ -220,16 +220,17 @@ return [
 })->values();
 
 $testData = [
-'sessionId' => $testSession->id,
-'languageId' => $language->id,
-'totalQuestions' => count($questions),
-'timeLimit' => 15 * 60,
-'startTime' => strtotime($testSession->started_at) * 1000, // JS uchun ms format
+'testAssignmentId' => $testAssignment->id,
+'testResultId' => $testResult->id,
+'languageId' => $testAssignment->language_id,
+'totalQuestions' => $questions->count(),
+'timeLimit' => $remainingMinutes * 60, // ✅ ДИНАМИК ВАҚТ (seconds)
 'csrfToken' => csrf_token(),
 'routes' => [
-'submitAnswer' => route("student.test.submitAnswer"),
-'finish' => route("student.test.finish", $testSession->id),
+'submitAnswer' => route('student.test.submit-answer', $testAssignment), // ✅
+'finish' => route('student.test.submit', $testAssignment), // ✅
 ],
+];
 ];
 $translations = [
 'timeUpTitle' => __('Time is up!'),

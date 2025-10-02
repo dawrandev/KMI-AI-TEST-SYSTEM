@@ -92,7 +92,6 @@ Route::middleware('auth', 'admin')->group(function () {
             Route::put('/{testAssignment}', 'update')->name('update');
             Route::delete('/{testAssignment}', 'destroy')->name('destroy');
             Route::post('/{testAssignment}/toggle-status', 'toggleStatus')->name('toggle-status');
-
             Route::get('groups/by-faculty', 'getGroupsByFaculty')->name('groups.by-faculty');
             Route::get('questions/available', 'getAvailableQuestions')->name('questions.available');
         });

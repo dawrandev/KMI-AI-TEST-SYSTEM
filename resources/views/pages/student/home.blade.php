@@ -12,11 +12,9 @@
                             <!-- Header -->
                             <div class="row mb-5">
                                 <div class="col-12 text-center">
-                                    <h1 class="display-4 mb-3 text-primary">{{ __('My Tests') }}</h1>
-                                    <p class="lead text-muted">{{ __('Available tests for you') }}</p>
+                                    <!--  -->
                                 </div>
                             </div>
-
                             @if($tests->isEmpty())
                             <!-- Bo'sh holat -->
                             <div class="row justify-content-center">
@@ -29,7 +27,6 @@
                                 </div>
                             </div>
                             @else
-                            <!-- Test kartalaчи -->
                             <div class="row justify-content-center">
                                 @foreach($tests as $test)
                                 <div class="col-lg-6 col-md-10 mb-4">
