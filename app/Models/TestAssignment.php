@@ -25,6 +25,11 @@ class TestAssignment extends Model
         'end_time'   => 'datetime',
     ];
 
+    public function getRouteKeyName()
+    {
+        return 'id'; // yoki primary key ustun nomi
+    }
+
     public function language()
     {
         return $this->belongsTo(Language::class);

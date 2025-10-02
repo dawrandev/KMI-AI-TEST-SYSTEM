@@ -8,6 +8,7 @@ use App\Models\TestAssignment;
 use App\Models\TestResult;
 use App\Models\Topic;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -52,9 +53,20 @@ class StudentTestController extends Controller
     }
     public function startTest(Request $request, $id)
     {
+        // Manual ravishda topish
         $testAssignment = TestAssignment::findOrFail($id);
-        $user = auth()->user();
+
+        $user = Auth::user();
         $student = $user->student;
+
+        // DEBUG
+        Log::info('Start Test Debug', [
+            'test_assignment_id' => $testAssignment->id,
+            'test_group_id' => $testAssignment->group_id,
+            'user_id' => $user->id,
+            'student' => $student ? 'exists' : 'null',
+            'student_group_id' => $student ? $student->group_id : 'no student'
+        ]);
 
         // 1. Асосий текширишлар
         if (!$student) {
@@ -67,7 +79,7 @@ class StudentTestController extends Controller
         if ($testAssignment->group_id != $student->group_id) {
             return response()->json([
                 'success' => false,
-                'message' => 'Сиз бу тестга рухсат йўқ!'
+                'message' => "Сиз бу тестга рухсат йўқ! Test group: {$testAssignment->group_id}, Student group: {$student->group_id}"
             ], 403);
         }
 
@@ -94,7 +106,7 @@ class StudentTestController extends Controller
 
         // 2. TestResult текшириш
         $testResult = TestResult::where('test_assignment_id', $testAssignment->id)
-            ->where('student_id', $user->id)
+            ->where('student_id', $student->id)
             ->first();
 
         if (!$testResult) {
@@ -114,20 +126,16 @@ class StudentTestController extends Controller
         if ($testResult->status == 'in_progress') {
             return response()->json([
                 'success' => true,
-                'redirect_url' => route('student.test.take', $testAssignment)
+                'redirect_url' => route('student.test.take', $testAssignment->id)
             ]);
         }
 
         // 3. Саволларни танлаш ва тестни бошлаш
         DB::beginTransaction();
         try {
-            Log::info('Fetching topics for subject: ' . $testAssignment->subject_id);
-
             $topics = Topic::where('subject_id', $testAssignment->subject_id)
                 ->has('questions')
                 ->get();
-
-            Log::info('Topics found: ' . $topics->count());
 
             if ($topics->isEmpty()) {
                 throw new \Exception('Бу фан учун мавзулар топилмади!');
@@ -153,14 +161,9 @@ class StudentTestController extends Controller
                     ->limit($count)
                     ->get();
 
-                if ($topicQuestions->count() < $count) {
-                    Log::warning("Мавзу '{$topic->name}' учун етарли савол йўқ. Керак: {$count}, Мавжуд: {$topicQuestions->count()}");
-                }
-
                 $selectedQuestions = $selectedQuestions->merge($topicQuestions);
             }
 
-            // Агар етишмаса - қўшимча олиш
             if ($selectedQuestions->count() < $totalQuestions) {
                 $usedQuestionIds = $selectedQuestions->pluck('id')->toArray();
                 $needed = $totalQuestions - $selectedQuestions->count();
@@ -184,17 +187,11 @@ class StudentTestController extends Controller
                 );
             }
 
-            Log::info('Selected questions: ' . $selectedQuestions->count());
-
-            // TestResult янгилаш
             $testResult->update([
                 'status' => 'in_progress',
                 'started_at' => now()
             ]);
 
-            Log::info('Creating student answers...');
-
-            // StudentAnswer яратиш
             foreach ($selectedQuestions->shuffle() as $question) {
                 StudentAnswer::create([
                     'test_result_id' => $testResult->id,
@@ -204,19 +201,16 @@ class StudentTestController extends Controller
                 ]);
             }
 
-            Log::info('Student answers created successfully');
-
             DB::commit();
 
             return response()->json([
                 'success' => true,
-                'redirect_url' => route('student.test.take', $testAssignment)
+                'redirect_url' => route('student.test.take', $testAssignment->id)
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
 
             Log::error('Start test error: ' . $e->getMessage());
-            Log::error('Line: ' . $e->getLine());
 
             return response()->json([
                 'success' => false,
@@ -225,27 +219,26 @@ class StudentTestController extends Controller
         }
     }
 
-    public function takeTest(TestAssignment $testAssignment)
+    public function takeTest($id)
     {
         $user = auth()->user();
         $student = $user->student;
-
+        $testAssignment = TestAssignment::findOrFail($id);
         if (!$student) {
             return redirect()->route('student.home')->with('error', 'Студент маълумотлари топилмади');
         }
 
         $testResult = TestResult::where('test_assignment_id', $testAssignment->id)
-            ->where('student_id', $user->id)
+            ->where('student_id', $student->id)
             ->where('status', 'in_progress')
             ->firstOrFail();
-
         // Саволларни олиш (StudentAnswer дан)
         $studentAnswers = StudentAnswer::where('test_result_id', $testResult->id)
             ->with([
-                'question.translations' => function ($query) use ($testAssignment) {
+                'question' => function ($query) use ($testAssignment) {
                     $query->where('language_id', $testAssignment->language_id);
                 },
-                'question.answers.translations' => function ($query) use ($testAssignment) {
+                'question.answers' => function ($query) use ($testAssignment) {
                     $query->where('language_id', $testAssignment->language_id);
                 }
             ])
@@ -264,7 +257,7 @@ class StudentTestController extends Controller
                 ->with('warning', 'Вақт тугади!');
         }
 
-        return view('student.test.take', [
+        return view('pages.student.test', [
             'testAssignment' => $testAssignment,
             'testResult' => $testResult,
             'questions' => $questions,

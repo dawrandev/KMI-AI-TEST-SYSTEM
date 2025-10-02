@@ -128,7 +128,7 @@
                                                     <i data-feather="alert-circle" style="width: 20px; height: 20px;"></i>
                                                     <strong>{{ __('Test in progress') }}</strong>
                                                 </div>
-                                                <a href="{{ route('student.test.take', $test) }}" class="btn btn-warning btn-lg px-5 py-3">
+                                                <a href="{{ route('student.test.take', $id) }}" class="btn btn-warning btn-lg px-5 py-3">
                                                     <i data-feather="play" style="width: 20px; height: 20px;" class="me-2"></i>
                                                     {{ __('Continue Test') }}
                                                 </a>
@@ -213,6 +213,11 @@
     function startTest(testId) {
         const button = document.querySelector(`[data-test-id="${testId}"]`);
 
+        // Route'ni console'da ko'rish uchun
+        const url = "{{ route('student.test.start', ':testId') }}".replace(':testId', testId);
+        console.log('Test URL:', url);
+        console.log('Test ID:', testId);
+
         Swal.fire({
             title: '{{ __("Are you sure?") }}',
             text: '{{ __("Once started, the test cannot be paused or restarted") }}',
@@ -227,15 +232,22 @@
                 button.disabled = true;
                 button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>{{ __("Starting...") }}';
 
-                fetch(`/student/test/${testId}/start`, {
+                fetch(url, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                        }
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                            'Accept': 'application/json',
+                        },
+                        credentials: 'same-origin'
                     })
-                    .then(response => response.json())
+                    .then(response => {
+                        console.log('Response status:', response.status);
+                        console.log('Response headers:', response.headers);
+                        return response.json();
+                    })
                     .then(data => {
+                        console.log('Response data:', data);
                         if (data.success) {
                             window.location.href = data.redirect_url;
                         } else {
@@ -245,26 +257,23 @@
                                 text: data.message || '{{ __("An error occurred") }}'
                             });
                             button.disabled = false;
-                            button.innerHTML = '<i data-feather="play-circle" style="width: 20px; height: 20px;" class="me-2"></i>{{ __("Start Test") }}';
-                            feather.replace();
+                            button.innerHTML = '{{ __("Start Test") }}';
                         }
                     })
                     .catch(error => {
-                        console.error('Error:', error);
+                        console.error('Fetch Error:', error);
                         Swal.fire({
                             icon: 'error',
                             title: '{{ __("Error") }}',
                             text: '{{ __("An error occurred") }}'
                         });
                         button.disabled = false;
-                        button.innerHTML = '<i data-feather="play-circle" style="width: 20px; height: 20px;" class="me-2"></i>{{ __("Start Test") }}';
-                        feather.replace();
+                        button.innerHTML = '{{ __("Start Test") }}';
                     });
             }
         });
     }
 
-    // Feather icons ni initialize qilish
     document.addEventListener('DOMContentLoaded', function() {
         if (typeof feather !== 'undefined') {
             feather.replace();

@@ -17,7 +17,6 @@
                                                 <div class="d-flex align-items-center">
                                                     <div>
                                                         <h5 class="mb-0">{{ __('Test') }}</h5>
-                                                        <small class="text-muted d-block">{{ $language->name }}</small>
                                                         <small class="fw-bold text-primary d-block">{{ Auth::user()->full_name }}</small>
                                                     </div>
                                                 </div>
@@ -56,10 +55,8 @@
                         <div class="container-fluid">
                             @foreach($questions as $index => $question)
                             @php
-                            $questionTranslation = $question->translations->where('language_id', $language->id)->first();
-                            $questionAnswers = $question->answers->load(['translations' => function($query) use ($language) {
-                            $query->where('language_id', $language->id);
-                            }]);
+                            $questionAnswers = $question->answers;
+                            $letters = ['A','B','C','D','E','F','G','H','I','J'];
                             @endphp
 
                             <div class="question-container {{ $index == 0 ? 'active' : '' }}"
@@ -67,7 +64,7 @@
                                 data-question-number="{{ $index + 1 }}">
 
                                 <div class="row">
-                                    <!-- Question Card - 8 columns -->
+                                    <!-- Question Card -->
                                     <div class="col-lg-8">
                                         <div class="card question-card">
                                             <div class="card-body">
@@ -76,11 +73,11 @@
                                                     <small class="text-muted">{{ count($questions) }} {{ __('questions') }}</small>
                                                 </div>
 
-                                                <h6 class="mb-3 question-text">{{ $questionTranslation->text ?? __('Question text not found') }}</h6>
+                                                <h6 class="mb-3 question-text">{{ $question->text ?? __('Question text not found') }}</h6>
 
-                                                @if($questionTranslation && $questionTranslation->image)
+                                                @if($question->image)
                                                 <div class="text-center mb-3">
-                                                    <img src="{{ asset('storage/' . $questionTranslation->image) }}"
+                                                    <img src="{{ asset('storage/questions/' . $question->image) }}"
                                                         class="img-fluid w-100 rounded border question-image"
                                                         alt="{{ __('Question image') }}">
                                                 </div>
@@ -89,32 +86,14 @@
                                         </div>
                                     </div>
 
-                                    <!-- Answers Card - 4 columns, always on the right -->
+                                    <!-- Answers Card -->
                                     <div class="col-lg-4">
                                         <div class="card answers-card">
                                             <div class="card-header py-2">
                                                 <h6 class="mb-0 small">{{ __('Please select an answer') }}</h6>
                                             </div>
                                             <div class="card-body">
-                                                @php
-                                                // 1. Avval tarjimasi bor javoblarni filter qilamiz
-                                                $validAnswers = $questionAnswers->filter(function($answer) use ($language) {
-                                                return $answer->translations->where('language_id', $language->id)->isNotEmpty();
-                                                });
-
-                                                // 2. Keyin unique qilamiz va indekslarni qayta tartiblaymiz
-                                                $filteredAnswers = $validAnswers->unique('id')->values();
-
-                                                // 3. Letters array'ini kengaytiramiz (xavfsizlik uchun)
-                                                $letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P'];
-                                                @endphp
-
-                                                @foreach($filteredAnswers as $answerIndex => $answer)
-                                                @php
-                                                $answerTranslation = $answer->translations->where('language_id', $language->id)->first();
-                                                @endphp
-
-                                                {{-- Bu yerda translation guaranteed mavjud --}}
+                                                @foreach($questionAnswers as $answerIndex => $answer)
                                                 <div class="variant-card mb-2"
                                                     data-answer-id="{{ $answer->id }}"
                                                     data-question-id="{{ $question->id }}"
@@ -130,7 +109,7 @@
                                                                 for="q{{ $question->id }}{{ $letters[$answerIndex] }}">
                                                                 <div class="d-flex align-items-center">
                                                                     <span class="badge me-2">{{ $letters[$answerIndex] }}</span>
-                                                                    <span class="answer-text">{{ $answerTranslation->text }}</span>
+                                                                    <span class="answer-text">{{ $answer->text }}</span>
                                                                 </div>
                                                             </label>
                                                         </div>
@@ -170,10 +149,8 @@
                                                 <i class="icofont icofont-racing-flag-alt"></i>
                                                 {{ __('Finish Test') }}
                                             </button>
-
                                         </div>
 
-                                        <!-- Progress Bar -->
                                         <div class="progress mb-3" style="height: 6px;">
                                             <div class="progress-bar bg-success"
                                                 role="progressbar"
@@ -185,7 +162,6 @@
                                             </div>
                                         </div>
 
-                                        <!-- Navigation Buttons -->
                                         <div class="d-flex flex-wrap gap-1">
                                             @foreach($questions as $index => $question)
                                             <button type="button"
@@ -208,30 +184,16 @@
         </div>
     </div>
 </section>
+
 @php
-$questionsData = $questions->map(function($question, $index) use ($language) {
-$translation = $question->translations->where('language_id', $language->id)->first();
+$questionsData = $questions->map(function($question, $index) {
 return [
 'id' => $question->id,
 'index' => $index,
-'text' => $translation ? $translation->text : 'Question text not found',
-'image' => $translation ? $translation->image : null
+'text' => $question->text ?? 'Question text not found',
+'image' => $question->image ?? null
 ];
 })->values();
-
-$testData = [
-'testAssignmentId' => $testAssignment->id,
-'testResultId' => $testResult->id,
-'languageId' => $testAssignment->language_id,
-'totalQuestions' => $questions->count(),
-'timeLimit' => $remainingMinutes * 60, // ✅ ДИНАМИК ВАҚТ (seconds)
-'csrfToken' => csrf_token(),
-'routes' => [
-'submitAnswer' => route('student.test.submit-answer', $testAssignment), // ✅
-'finish' => route('student.test.submit', $testAssignment), // ✅
-],
-];
-];
 $translations = [
 'timeUpTitle' => __('Time is up!'),
 'timeUpText' => __('Test is being completed automatically...'),
@@ -254,11 +216,23 @@ $translations = [
 'timeUsed' => __('Time used'),
 ];
 
+
+$testData = [
+'testAssignmentId' => $testAssignment->id,
+'testResultId' => $testResult->id,
+'totalQuestions' => $questions->count(),
+'timeLimit' => $remainingMinutes * 60,
+'csrfToken' => csrf_token(),
+'routes' => [
+'submitAnswer' => route('student.test.submit-answer', $testAssignment),
+'finish' => route('student.test.submit', $testAssignment),
+],
+];
 @endphp
+
 <script>
     window.questions = @json($questionsData);
     window.testData = @json($testData);
-    window.translations = @json($translations);
 </script>
 @vite(['resources/js/student/test.js'])
 @endsection

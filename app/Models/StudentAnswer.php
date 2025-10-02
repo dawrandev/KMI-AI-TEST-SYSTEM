@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class StudentAnswer extends Model
 {
+    public $timestamps = false;
+
     protected $fillable = [
         'test_result_id',
         'question_id',
