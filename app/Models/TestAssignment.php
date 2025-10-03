@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class TestAssignment extends Model
 {
+    protected $table = 'test_assignments';
+
     protected $fillable = [
         'id',
         'language_id',

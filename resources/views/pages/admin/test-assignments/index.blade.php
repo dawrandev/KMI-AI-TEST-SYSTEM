@@ -1,4 +1,36 @@
 @extends('layouts.admin.main')
+@push('css')
+<link rel="stylesheet" type="text/css" href="{{ asset('assets/css/vendors/select2.css') }}">
+<style>
+    .border-left-primary {
+        border-left: 4px solid #4e73df;
+    }
+
+    .border-left-success {
+        border-left: 4px solid #1cc88a;
+    }
+
+    .border-left-warning {
+        border-left: 4px solid #f6c23e;
+    }
+
+    .border-left-secondary {
+        border-left: 4px solid #858796;
+    }
+
+    .icofont-3x {
+        font-size: 3rem;
+    }
+
+    .icofont-5x {
+        font-size: 5rem;
+    }
+
+    .progress {
+        background-color: #e9ecef;
+    }
+</style>
+@endpush
 @section('title', __('Test Assignments'))
 @section('content')
 
@@ -31,7 +63,7 @@
     <div class="row mb-4">
         <div class="col-md-3">
             <div class="card border-left-primary shadow h-100">
-                <div class="card-body">
+                <div class="card-body p-3"> <!-- p-4 o‘rniga p-3 -->
                     <div class="row align-items-center">
                         <div class="col">
                             <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
@@ -49,7 +81,7 @@
 
         <div class="col-md-3">
             <div class="card border-left-success shadow h-100">
-                <div class="card-body">
+                <div class="card-body p-3"> <!-- padding kamaytirildi -->
                     <div class="row align-items-center">
                         <div class="col">
                             <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
@@ -69,7 +101,7 @@
 
         <div class="col-md-3">
             <div class="card border-left-warning shadow h-100">
-                <div class="card-body">
+                <div class="card-body p-3">
                     <div class="row align-items-center">
                         <div class="col">
                             <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
@@ -89,7 +121,7 @@
 
         <div class="col-md-3">
             <div class="card border-left-secondary shadow h-100">
-                <div class="card-body">
+                <div class="card-body p-3">
                     <div class="row align-items-center">
                         <div class="col">
                             <div class="text-xs font-weight-bold text-secondary text-uppercase mb-1">
@@ -108,13 +140,23 @@
         </div>
     </div>
 
+
     <!-- Filter Section -->
     <div class="card shadow-sm mb-4">
         <div class="card-body">
             <form method="GET" action="{{ route('admin.test-assignments.index') }}" class="row g-3">
+                <div class="col-md-2">
+                    <label class="form-label">{{ __('Language') }}</label>
+                    <select name="language_id" id="language" class="form-select js-select2">
+                        <option value="">{{ __('Select Language') }}</option>
+                        @foreach(getLanguages() as $lang)
+                        <option value="{{ $lang->id }}">{{ $lang->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="col-md-3">
                     <label class="form-label">{{ __('Group') }}</label>
-                    <select name="group_id" class="form-select">
+                    <select name="group_id" id="group" class="form-select js-select2">
                         <option value="">{{ __('All Groups') }}</option>
                         @foreach(getGroups() as $group)
                         <option value="{{ $group->id }}" {{ request('group_id') == $group->id ? 'selected' : '' }}>
@@ -126,11 +168,8 @@
 
                 <div class="col-md-3">
                     <label class="form-label">{{ __('Subject') }}</label>
-                    <select name="subject_id" class="form-select">
+                    <select name="subject_id" id="subject" class="form-select js-select2">
                         <option value="">{{ __('All Subjects') }}</option>
-                        <option value="1" {{ request('subject_id') == 1 ? 'selected' : '' }}>Дастурлаш асослари</option>
-                        <option value="2" {{ request('subject_id') == 2 ? 'selected' : '' }}>Маълумотлар базаси</option>
-                        <option value="3" {{ request('subject_id') == 3 ? 'selected' : '' }}>Веб-дасутрлаш</option>
                     </select>
                 </div>
 
@@ -144,20 +183,11 @@
                     </select>
                 </div>
 
-                <div class="col-md-2">
-                    <label class="form-label">{{ __('Language') }}</label>
-                    <select name="language_id" class="form-select">
-                        <option value="">{{ __('All') }}</option>
-                        <option value="1" {{ request('language_id') == 1 ? 'selected' : '' }}>O'zbekcha</option>
-                        <option value="2" {{ request('language_id') == 2 ? 'selected' : '' }}>Русский</option>
-                        <option value="3" {{ request('language_id') == 3 ? 'selected' : '' }}>English</option>
-                    </select>
-                </div>
+
 
                 <div class="col-md-2 d-flex align-items-end">
                     <button type="submit" class="btn btn-primary me-2">
-                        <i class="icofont icofont-filter">
-                        </i>
+                        <i class="icofont icofont-filter"></i>
                     </button>
                     <a href="{{ route('admin.test-assignments.index') }}" class="btn btn-outline-secondary">
                         <i class="icofont icofont-refresh"></i>
@@ -171,7 +201,7 @@
     <div class="card shadow-sm">
         <div class="card-header bg-light d-flex justify-content-between align-items-center">
             <h5 class="mb-0 text-dark">{{ __('Test Assignments List') }}</h5>
-            <span class="badge bg-primary">{{ $assignments->total() }} {{ __('items') }}</span>
+            <span class="badge bg-primary text-white">{{ $assignments->total() }} </span>
         </div>
         <div class="card-body p-0">
             @if($assignments->count() > 0)
@@ -379,36 +409,86 @@
     </div>
 </div>
 
-@push('styles')
-<style>
-    .border-left-primary {
-        border-left: 4px solid #4e73df;
-    }
+@push('js')
+<script src="{{ asset('assets/js/select2/select2-custom.js') }}"></script>
+<script src="{{ asset('assets/js/select2/select2.full.min.js') }}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if ($.fn.select2) {
+            $('.js-select2').select2({
+                width: '100%'
+            });
+        }
 
-    .border-left-success {
-        border-left: 4px solid #1cc88a;
-    }
+        const $language = $('#language');
+        const $subject = $('#subject');
 
-    .border-left-warning {
-        border-left: 4px solid #f6c23e;
-    }
+        const urls = {
+            subjects: "{{ route('admin.ajax.subjects.byLanguage', '__LANG__') }}"
+        };
 
-    .border-left-secondary {
-        border-left: 4px solid #858796;
-    }
+        function reset($el, placeholder, disable = true) {
+            $el.empty().append($('<option>', {
+                value: '',
+                text: placeholder
+            }));
+            $el.prop('disabled', disable);
+            if ($.fn.select2) $el.val('').trigger('change.select2');
+        }
 
-    .icofont-3x {
-        font-size: 3rem;
-    }
+        // LANGUAGE -> Subjects
+        $language.on('change', function() {
+            const langId = $(this).val();
+            reset($subject, "{{ __('All Subjects') }}", true);
 
-    .icofont-5x {
-        font-size: 5rem;
-    }
+            // Agar til tanlanmagan bo‘lsa barcha fanlarni chiqarish
+            if (!langId) {
+                @foreach(getSubjects() as $subj)
+                $subject.append($('<option>', {
+                    value: "{{ $subj->id }}",
+                    text: "{{ $subj->name }}"
+                }));
+                @endforeach
+                $subject.prop('disabled', false);
+                if ($.fn.select2) $subject.trigger('change.select2');
+                return;
+            }
 
-    .progress {
-        background-color: #e9ecef;
-    }
-</style>
+            document.addEventListener('DOMContentLoaded', function() {
+                if ($.fn.select2) {
+                    $('#group').select2({
+                        width: '100%',
+                        placeholder: "{{ __('All Groups') }}"
+                    });
+                }
+            });
+
+            const subjectsUrl = urls.subjects.replace('__LANG__', langId);
+            $.get(subjectsUrl)
+                .done(function(data) {
+                    reset($subject, "{{ __('All Subjects') }}", false);
+                    if (Array.isArray(data) && data.length) {
+                        data.forEach(s => {
+                            let name = (s.translations && s.translations.length > 0) ? s.translations[0].name : '';
+                            $subject.append($('<option>', {
+                                value: s.id,
+                                text: name
+                            }));
+                        });
+                    }
+                    if ($.fn.select2) $subject.trigger('change.select2');
+                })
+                .fail(function(xhr) {
+                    console.error('subjects load error', xhr);
+                    reset($subject, "{{ __('All Subjects') }}", true);
+                });
+        });
+
+        // Sahifa ochilganda til = 1 bo‘lsa avtomatik subjectlarni yuklash
+        if ($language.val() == 1) {
+            $language.trigger('change');
+        }
+    });
+</script>
 @endpush
-
 @endsection

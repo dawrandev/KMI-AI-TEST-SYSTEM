@@ -1,17 +1,17 @@
 @extends('layouts.admin.main')
 @section('title', __('Test Results'))
 @section('content')
-
 <x-admin.breadcrumb :title="__('Test Results')">
-    <a href="{{ route('admin.test-assignments.index') }}" class="btn btn-outline-primary">
+    <a href="{{ route('admin.test-assignments.index') }}" class="btn btn-outline-primary btn-sm me-2">
         <i class="icofont icofont-arrow-left"></i>
         {{ __('Back to Assignments') }}
     </a>
-    <a href="{{ route('admin.test-assignments.show', $testAssignment) }}" class="btn btn-outline-info">
+    <a href="{{ route('admin.test-assignments.show', $testAssignment) }}" class="btn btn-outline-info btn-sm">
         <i class="icofont icofont-eye"></i>
         {{ __('View Details') }}
     </a>
 </x-admin.breadcrumb>
+
 
 <div class="container-fluid">
     <!-- Test Info Card -->
@@ -52,91 +52,6 @@
         </div>
     </div>
 
-    <!-- Statistics Cards -->
-    <div class="row mb-4">
-        <div class="col-md-3">
-            <div class="card border-left-primary shadow h-100">
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="col">
-                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
-                                {{ __('Total Students') }}
-                            </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">
-                                {{ $results->count() }}
-                            </div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="icofont icofont-users icofont-3x text-primary"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="card border-left-success shadow h-100">
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="col">
-                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
-                                {{ __('Completed') }}
-                            </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">
-                                {{ $results->where('status', 'completed')->count() }}
-                            </div>
-                            <small class="text-muted">
-                                {{ $results->count() > 0 ? round(($results->where('status', 'completed')->count() / $results->count()) * 100) : 0 }}%
-                            </small>
-                        </div>
-                        <div class="col-auto">
-                            <i class="icofont icofont-check-circled icofont-3x text-success"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="card border-left-info shadow h-100">
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="col">
-                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
-                                {{ __('Average Score') }}
-                            </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">
-                                {{ $results->where('status', 'completed')->count() > 0 ? round($results->where('status', 'completed')->avg('score'), 1) : 0 }}%
-                            </div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="icofont icofont-chart-line icofont-3x text-info"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="card border-left-warning shadow h-100">
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="col">
-                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
-                                {{ __('Highest Score') }}
-                            </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">
-                                {{ $results->where('status', 'completed')->count() > 0 ? $results->where('status', 'completed')->max('score') : 0 }}%
-                            </div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="icofont icofont-trophy icofont-3x text-warning"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <!-- Filter & Search -->
     <div class="row mb-3">
@@ -171,7 +86,7 @@
     <!-- Results Table -->
     <div class="card shadow-sm">
         <div class="card-header bg-light">
-            <h5 class="mb-0">{{ __('Student Results') }}</h5>
+            <h5 class="mb-0 text-dark">{{ __('Student Results') }}</h5>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -198,9 +113,7 @@
                             <!-- Student Name -->
                             <td>
                                 <div class="d-flex align-items-center">
-                                    <div class="avatar-circle bg-primary text-white me-2">
-                                        {{ substr($result->student->full_name, 0, 1) }}
-                                    </div>
+
                                     <div>
                                         <strong>{{ $result->student->full_name }}</strong>
                                         <br>
@@ -264,8 +177,8 @@
 
                             <!-- Started At -->
                             <td class="text-center">
-                                @if($result->started_at)
-                                <small>{{ $result->started_at->format('d.m.Y H:i') }}</small>
+                                @if($result->start_time)
+                                <small>{{ $result->start_time->format('d.m.Y H:i') }}</small>
                                 @else
                                 <span class="text-muted">-</span>
                                 @endif
@@ -282,9 +195,9 @@
 
                             <!-- Duration -->
                             <td class="text-center">
-                                @if($result->started_at && $result->completed_at)
+                                @if($result->start_time && $result->completed_at)
                                 @php
-                                $duration = $result->started_at->diffInMinutes($result->completed_at);
+                                $duration = $result->start_time->diffInMinutes($result->completed_at);
                                 @endphp
                                 <span class="badge bg-light text-dark">
                                     {{ $duration }} {{ __('min') }}
@@ -345,7 +258,7 @@
         <div class="col-md-6">
             <div class="card shadow-sm">
                 <div class="card-header bg-light">
-                    <h5 class="mb-0">{{ __('Score Distribution') }}</h5>
+                    <h5 class="mb-0 text-dark">{{ __('Score Distribution') }}</h5>
                 </div>
                 <div class="card-body">
                     <canvas id="scoreChart" height="200"></canvas>
@@ -355,7 +268,7 @@
         <div class="col-md-6">
             <div class="card shadow-sm">
                 <div class="card-header bg-light">
-                    <h5 class="mb-0">{{ __('Status Distribution') }}</h5>
+                    <h5 class="mb-0 text-dark">{{ __('Status Distribution') }}</h5>
                 </div>
                 <div class="card-body">
                     <canvas id="statusChart" height="200"></canvas>
@@ -525,9 +438,7 @@ $completedResults = $results->where('status', 'completed')->values();
     });
 
     // Export to Excel
-    function exportToExcel() {
-        window.location.href = '{{ route("admin.test-assignments.export", $testAssignment) }}';
-    }
+    function exportToExcel() {}
 </script>
 @endpush
 

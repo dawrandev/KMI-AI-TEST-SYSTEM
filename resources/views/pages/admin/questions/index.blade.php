@@ -409,7 +409,6 @@
                 return;
             }
 
-            // til tanlansa subjectni aktiv qilamiz
             subjectSelect.prop('disabled', false).empty().append('<option value="">{{__("Loading...")}}</option>');
 
             $.get("{{ route('admin.ajax.subjects.byLanguage', '') }}/" + langId, function(data) {
@@ -430,7 +429,6 @@
             let langId = $('#languageFilter').val();
             const topicSelect = $('#topicFilter');
 
-            // reset topic
             topicSelect.empty().append('<option value="">{{__("All Topics")}}</option>').prop('disabled', true);
 
             if (!subjectId) {
@@ -438,10 +436,12 @@
                 return;
             }
 
-            // subject tanlansa topicni aktiv qilamiz
             topicSelect.prop('disabled', false).empty().append('<option value="">{{__("Loading...")}}</option>');
 
-            $.get("{{ url('admin/ajax/topics/by-subject') }}/" + subjectId + "/" + langId, function(data) {
+            $.get("{{ route('admin.ajax.topics.bySubjectAndLanguage') }}", {
+                subject: subjectId,
+                language: langId
+            }, function(data) {
                 topicSelect.empty().append('<option value="">{{__("All Topics")}}</option>');
                 data.forEach(topic => {
                     let name = topic.translations[0]?.name ?? '{{__("No name")}}';
@@ -484,19 +484,18 @@
         });
 
         // View Question
-        // View Question - ishlaydigan kod
         $(document).on('click', '.view-question-btn', function() {
             const questionId = $(this).data('question-id');
             const languageId = $(this).data('language-id');
 
             $('#questionModal').modal('show');
             $('#questionModalBody').html(`
-        <div class="text-center py-5">
-            <div class="spinner-border text-primary" role="status">
-                <span class="visually-hidden">${window.translations.loading}</span>
-            </div>
-        </div>
-    `);
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">${window.translations.loading}</span>
+                    </div>
+                </div>
+            `);
 
             $.get("{{ route('admin.questions.show', '') }}/" + questionId, {
                     language_id: languageId
@@ -505,66 +504,54 @@
                     if (response.success) {
                         displayQuestionDetails(response.data);
                     } else {
-                        $('#questionModalBody').html(`
-                <div class="alert alert-danger">${response.message || window.translations.errorLoadingDetails}</div>
-            `);
+                        $('#questionModalBody').html(`<div class="alert alert-danger">${response.message || window.translations.errorLoadingDetails}</div>`);
                     }
                 })
-                .fail(function(xhr) {
-                    console.error('Error:', xhr);
-                    $('#questionModalBody').html(`
-            <div class="alert alert-danger">${window.translations.errorLoadingDetails}</div>
-        `);
+                .fail(function() {
+                    $('#questionModalBody').html(`<div class="alert alert-danger">${window.translations.errorLoadingDetails}</div>`);
                 });
         });
 
         function displayQuestionDetails(question) {
-            let html = '';
+            let html = `
+                <div class="mb-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <h6 class="text-primary mb-0 me-2">
+                            <i class="icofont icofont-question-circle me-2"></i>
+                            ${window.translations.question}
+                        </h6>
+                    </div>
+                    <div class="p-3 bg-light rounded">
+                        <p class="mb-0 fs-6 text-dark fw-semibold">
+                            ${question.text ?? 'No text available'}
+                        </p>
+                    </div>
+                </div>
+            `;
 
-            // Savol matni
-            html += `
-        <div class="mb-4">
-            <div class="d-flex align-items-center mb-3">
-                <h6 class="text-primary mb-0 me-2">
-                    <i class="icofont icofont-question-circle me-2"></i>
-                    ${window.translations.question}
-                </h6>
-            </div>
-            <div class="p-3 bg-light rounded">
-                <p class="mb-0 fs-6 text-dark fw-semibold">
-                    ${question.text ?? 'No text available'}
-                </p>
-            </div>
-        </div>
-    `;
-
-            // Javoblar
             if (question.answers && question.answers.length > 0) {
                 html += `
-            <div>
-                <h6 class="text-success mb-3">
-                    <i class="icofont icofont-ui-check me-2"></i>
-                    ${window.translations.answerOptions}
-                </h6>
-        `;
-
+                    <div>
+                        <h6 class="text-success mb-3">
+                            <i class="icofont icofont-ui-check me-2"></i>
+                            ${window.translations.answerOptions}
+                        </h6>
+                `;
                 question.answers.forEach((answer, index) => {
                     const answerText = answer.text ?? 'No text available';
                     const isCorrect = answer.is_correct;
-
                     html += `
-                <div class="answer-item mb-3 p-3 rounded ${isCorrect ? 'correct bg-success bg-opacity-25 border-success' : 'incorrect bg-light border-secondary'}" style="border: 1px solid;">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="badge ${isCorrect ? 'bg-success' : 'bg-secondary'}">
-                            ${String.fromCharCode(65 + index)}
-                        </span>
-                        ${isCorrect ? '<i class="icofont icofont-check-circled text-success fs-5"></i>' : ''}
-                    </div>
-                    <p class="mb-0 text-dark">${answerText}</p>
-                </div>
-            `;
+                        <div class="answer-item mb-3 p-3 rounded ${isCorrect ? 'correct bg-success bg-opacity-25 border-success' : 'incorrect bg-light border-secondary'}" style="border: 1px solid;">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge ${isCorrect ? 'bg-success' : 'bg-secondary'}">
+                                    ${String.fromCharCode(65 + index)}
+                                </span>
+                                ${isCorrect ? '<i class="icofont icofont-check-circled text-success fs-5"></i>' : ''}
+                            </div>
+                            <p class="mb-0 text-dark">${answerText}</p>
+                        </div>
+                    `;
                 });
-
                 html += '</div>';
             }
 
@@ -604,7 +591,7 @@
             url: "{{ route('admin.questions.index') }}",
             type: "GET",
             data: {
-                search: search,
+                search,
                 language_id: langId,
                 subject_id: subjectId,
                 topic_id: topicId
@@ -618,4 +605,5 @@
         });
     });
 </script>
+
 @endpush

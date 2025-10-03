@@ -31,4 +31,9 @@ class TestResult extends Model
     {
         return $this->hasMany(StudentAnswer::class);
     }
+
+    public function results()
+    {
+        return $this->hasMany(StudentAnswer::class);
+    }
 }

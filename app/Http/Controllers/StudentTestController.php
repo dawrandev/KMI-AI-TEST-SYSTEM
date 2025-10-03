@@ -19,8 +19,7 @@ class StudentTestController extends Controller
 
         $user = auth()->user();
 
-        // User дан Student га ўтиш
-        $student = $user->student; // Relationship керак
+        $student = $user->student;
 
         if (!$student) {
             return view('student.home', [

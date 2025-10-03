@@ -47,13 +47,15 @@ document.addEventListener("DOMContentLoaded", function () {
     let answeredQuestions = new Set();
 
     // ✅ ДИНАМИК ВАҚТ - testData дан олади
-    let totalTimeInSeconds = testData.timeLimit || 0;
-    let remainingTime = totalTimeInSeconds;
+    let totalTimeInSeconds = Math.floor(testData.timeLimit || 0); // ✅
+    let remainingTime = totalTimeInSeconds; //
     let timerInterval;
     let isTimerActive = true;
     let testFinished = false;
 
     function startTimer() {
+        remainingTime = Math.floor(remainingTime); // ✅ Bu qatorni qo'shing
+        totalTimeInSeconds = Math.floor(totalTimeInSeconds);
         const timerDisplay = document.getElementById("timerDisplay");
         const progressCircle = document.getElementById("progressCircle");
         if (!timerDisplay) return;
@@ -70,13 +72,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
         timerInterval = setInterval(function () {
             if (!isTimerActive || testFinished) return;
-
-            remainingTime--;
-            timerDisplay.textContent = formatTime(remainingTime);
+            remainingTime = Math.max(0, remainingTime - 1); // ✅ O'zgartiring
+            timerDisplay.textContent = formatTime(Math.floor(remainingTime)); //
 
             if (progressCircle && circumference > 0) {
                 const progress =
-                    (totalTimeInSeconds - remainingTime) / totalTimeInSeconds;
+                    (totalTimeInSeconds - Math.floor(remainingTime)) /
+                    totalTimeInSeconds;
                 const offset = circumference * progress;
                 progressCircle.style.strokeDashoffset = offset;
 

@@ -103,7 +103,7 @@
                                     {{ __('Start Time') }} <span class="text-danger">*</span>
                                 </label>
                                 <input type="datetime-local" name="start_time" id="start_time"
-                                    class="form-control" value="2025-09-30T09:00" required>
+                                    class="form-control" value="{{ now()->format('Y-m-d\TH:i') }}" required>
                                 @error('start_time')
                                 <div class="text-danger small mt-1">{{ $message }}</div>
                                 @enderror
@@ -115,7 +115,7 @@
                                     {{ __('End Time') }} <span class="text-danger">*</span>
                                 </label>
                                 <input type="datetime-local" name="end_time" id="end_time"
-                                    class="form-control" value="2025-09-30T17:00" required>
+                                    class="form-control" value="{{ now()->addHours(1)->format('Y-m-d\TH:i') }}" required>
                                 @error('end_time')
                                 <div class="text-danger small mt-1">{{ $message }}</div>
                                 @enderror
@@ -124,6 +124,7 @@
                                     Студентлар бу вақт ораида тест топшириш имкониятига эга бўладилар
                                 </small>
                             </div>
+
                         </div>
 
                         <!-- Description -->

@@ -104,8 +104,10 @@ class TestAssignmentController extends Controller
             ->with('success', 'Тест топшириқ муваффақиятли яратилди!');
     }
 
-    public function show(TestAssignment $testAssignment)
+    public function show($id)
     {
+        $testAssignment = TestAssignment::findOrFail($id);
+
         $testAssignment->load([
             'group.faculty',
             'subject',
@@ -121,7 +123,7 @@ class TestAssignmentController extends Controller
             'average_score' => $testAssignment->testResults->where('status', 'completed')->avg('score') ?? 0,
         ];
 
-        return view('admin.test-assignments.show', compact('testAssignment', 'statistics'));
+        return view('pages.admin.test-assignments.show', compact('testAssignment', 'statistics'));
     }
 
     public function edit($testAssignment)
@@ -200,8 +202,10 @@ class TestAssignmentController extends Controller
         return back()->with('success', "Тест {$status}.");
     }
 
-    public function results(TestAssignment $testAssignment)
+    public function results($testAssignment)
     {
+        $testAssignment = TestAssignment::findOrFail($testAssignment);
+
         $results = $testAssignment->testResults()
             ->with('student')
             ->orderByDesc('score')
