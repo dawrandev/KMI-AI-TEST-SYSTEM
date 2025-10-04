@@ -20,7 +20,7 @@ return new class extends Migration
             $table->integer('correct_answers')->default(0);
             $table->timestamp('started_at')->useCurrent();
             $table->timestamp('completed_at')->nullable();
-            $table->enum('status', ['not_started', 'in_progress ', 'completed'])->default('in_progress');
+            $table->enum('status', ['not_started', 'in_progress', 'completed'])->default('not_started');
             $table->timestamps();
         });
     }

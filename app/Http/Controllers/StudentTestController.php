@@ -16,9 +16,7 @@ class StudentTestController extends Controller
 {
     public function home()
     {
-
         $user = auth()->user();
-
         $student = $user->student;
 
         if (!$student) {
@@ -27,7 +25,6 @@ class StudentTestController extends Controller
             ])->with('error', 'Студент маълумотлари топилмади');
         }
 
-        // Энди student->group_id ишлайди
         $availableTests = TestAssignment::where('group_id', $student->group_id)
             ->where('is_active', true)
             ->where('start_time', '<=', now())
@@ -37,7 +34,7 @@ class StudentTestController extends Controller
 
         $testsWithStatus = $availableTests->map(function ($test) use ($student) {
             $testResult = TestResult::where('test_assignment_id', $test->id)
-                ->where('student_id', $student->user_id) // ёки $student->user_id
+                ->where('student_id', $student->user_id)
                 ->first();
 
             $test->student_status = $testResult ? $testResult->status : 'not_started';
@@ -50,24 +47,13 @@ class StudentTestController extends Controller
             'tests' => $testsWithStatus
         ]);
     }
+
     public function startTest(Request $request, $id)
     {
-        // Manual ravishda topish
         $testAssignment = TestAssignment::findOrFail($id);
-
         $user = Auth::user();
         $student = $user->student;
 
-        // DEBUG
-        Log::info('Start Test Debug', [
-            'test_assignment_id' => $testAssignment->id,
-            'test_group_id' => $testAssignment->group_id,
-            'user_id' => $user->id,
-            'student' => $student ? 'exists' : 'null',
-            'student_group_id' => $student ? $student->group_id : 'no student'
-        ]);
-
-        // 1. Асосий текширишлар
         if (!$student) {
             return response()->json([
                 'success' => false,
@@ -78,7 +64,7 @@ class StudentTestController extends Controller
         if ($testAssignment->group_id != $student->group_id) {
             return response()->json([
                 'success' => false,
-                'message' => "Сиз бу тестга рухсат йўқ! Test group: {$testAssignment->group_id}, Student group: {$student->group_id}"
+                'message' => "Сиз бу тестга рухсат йўқ!"
             ], 403);
         }
 
@@ -103,7 +89,6 @@ class StudentTestController extends Controller
             ], 403);
         }
 
-        // 2. TestResult текшириш
         $testResult = TestResult::where('test_assignment_id', $testAssignment->id)
             ->where('student_id', $student->id)
             ->first();
@@ -129,7 +114,6 @@ class StudentTestController extends Controller
             ]);
         }
 
-        // 3. Саволларни танлаш ва тестни бошлаш
         DB::beginTransaction();
         try {
             $topics = Topic::where('subject_id', $testAssignment->subject_id)
@@ -208,7 +192,6 @@ class StudentTestController extends Controller
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
-
             Log::error('Start test error: ' . $e->getMessage());
 
             return response()->json([
@@ -223,6 +206,7 @@ class StudentTestController extends Controller
         $user = auth()->user();
         $student = $user->student;
         $testAssignment = TestAssignment::findOrFail($id);
+
         if (!$student) {
             return redirect()->route('student.home')->with('error', 'Студент маълумотлари топилмади');
         }
@@ -231,26 +215,27 @@ class StudentTestController extends Controller
             ->where('student_id', $student->id)
             ->where('status', 'in_progress')
             ->firstOrFail();
-        // Саволларни олиш (StudentAnswer дан)
+
         $studentAnswers = StudentAnswer::where('test_result_id', $testResult->id)
             ->with([
                 'question' => function ($query) use ($testAssignment) {
                     $query->where('language_id', $testAssignment->language_id);
                 },
                 'question.answers' => function ($query) use ($testAssignment) {
-                    $query->where('language_id', $testAssignment->language_id);
+                    $query->where('language_id', $testAssignment->language_id)
+                        ->inRandomOrder(); // ✅ Har safar random tartib
                 }
             ])
             ->get();
 
-        // Саволлар коллекцияси
         $questions = $studentAnswers->pluck('question')->unique('id');
 
-        // Қолган вақт
-        $elapsedMinutes = now()->diffInMinutes($testResult->started_at);
-        $remainingMinutes = max(0, $testAssignment->duration - $elapsedMinutes);
+        // ✅ To'g'ri vaqt hisoblash (sekundlarda)
+        $elapsedSeconds = now()->diffInSeconds($testResult->started_at);
+        $totalSeconds = $testAssignment->duration * 60; // daqiqadan sekundga
+        $remainingSeconds = max(0, $totalSeconds - $elapsedSeconds);
 
-        if ($remainingMinutes == 0) {
+        if ($remainingSeconds == 0) {
             $this->finishTest($testResult);
             return redirect()->route('student.test.result', $testAssignment)
                 ->with('warning', 'Вақт тугади!');
@@ -262,7 +247,7 @@ class StudentTestController extends Controller
             'questions' => $questions,
             'studentAnswers' => $studentAnswers,
             'language' => $testAssignment->language,
-            'remainingMinutes' => $remainingMinutes
+            'remainingSeconds' => $remainingSeconds // ✅ Sekundda yuboramiz
         ]);
     }
 
@@ -274,19 +259,16 @@ class StudentTestController extends Controller
         ]);
 
         $studentAnswer = StudentAnswer::findOrFail($validated['student_answer_id']);
-
-        // Тестнинг вақти ўтмаган-ўтганини текшириш
         $testResult = $studentAnswer->testResult;
         $elapsedMinutes = now()->diffInMinutes($testResult->started_at);
 
-        if ($elapsedMinutes >= $testAssignment->duration) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Вақт тугади!'
-            ], 400);
-        }
+        // if ($elapsedMinutes >= $testAssignment->duration) {
+        //     return response()->json([
+        //         'success' => false,
+        //         'message' => 'Вақт тугади!'
+        //     ], 400);
+        // }
 
-        // Жавобнинг тўғрилигини текшириш
         $answer = \App\Models\Answer::findOrFail($validated['answer_id']);
 
         $studentAnswer->update([
@@ -295,19 +277,17 @@ class StudentTestController extends Controller
         ]);
 
         return response()->json([
-            'success' => true,
-            'is_correct' => $answer->is_correct
+            'success' => true
         ]);
     }
-    public function finishTest(TestResult $testResult)
+
+    public function finishTest($testResult)
     {
-        // Натижани ҳисоблаш
         $correctAnswers = StudentAnswer::where('test_result_id', $testResult->id)
             ->where('is_correct', true)
             ->count();
 
         $totalQuestions = StudentAnswer::where('test_result_id', $testResult->id)->count();
-
         $score = round(($correctAnswers / $totalQuestions) * 100, 2);
 
         $testResult->update([
@@ -320,26 +300,68 @@ class StudentTestController extends Controller
         return $testResult;
     }
 
-    public function submitTest(Request $request, TestAssignment $testAssignment)
+    public function submitTest(Request $request, $id)
     {
-        $student = auth()->user();
+        try {
+            $testAssignment = TestAssignment::findOrFail($id);
+            $student = auth()->user()->student;
 
-        $testResult = TestResult::where('test_assignment_id', $testAssignment->id)
-            ->where('student_id', $student->id)
-            ->where('status', 'in_progress')
-            ->firstOrFail();
+            if (!$student) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Студент маълумотлари топилмади!'
+                ], 403);
+            }
 
-        $this->finishTest($testResult);
+            Log::info('Submit test - Student ID: ' . $student->id);
+            Log::info('Submit test - Test Assignment ID: ' . $testAssignment->id);
 
-        return response()->json([
-            'success' => true,
-            'redirect_url' => route('student.test.result', $testAssignment)
-        ]);
+            $testResult = TestResult::where('test_assignment_id', $testAssignment->id)
+                ->where('student_id', $student->id)
+                ->first();
+
+            if (!$testResult) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Test topilmadi!'
+                ], 404);
+            }
+
+            if ($testResult->status === 'completed') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Test allaqachon yakunlangan!',
+                    'redirect_url' => route('student.home')
+                ], 400);
+            }
+
+            if ($testResult->status === 'not_started') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Test boshlanmagan!'
+                ], 400);
+            }
+
+            $this->finishTest($testResult);
+
+            return response()->json([
+                'success' => true,
+                'correct_answers' => $testResult->correct_answers,
+                'score' => $testResult->score,
+                'redirect_url' => route('student.home')
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Submit test error: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Xatolik yuz berdi: ' . $e->getMessage()
+            ], 500);
+        }
     }
 
     public function result(TestAssignment $testAssignment)
     {
-        $student = auth()->user();
+        $student = auth()->user()->student;
 
         $testResult = TestResult::where('test_assignment_id', $testAssignment->id)
             ->where('student_id', $student->id)

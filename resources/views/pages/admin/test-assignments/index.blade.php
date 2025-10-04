@@ -145,6 +145,7 @@
     <div class="card shadow-sm mb-4">
         <div class="card-body">
             <form method="GET" action="{{ route('admin.test-assignments.index') }}" class="row g-3">
+                <!-- Language -->
                 <div class="col-md-2">
                     <label class="form-label">{{ __('Language') }}</label>
                     <select name="language_id" id="language" class="form-select js-select2">
@@ -154,9 +155,11 @@
                         @endforeach
                     </select>
                 </div>
+
+                <!-- Group -->
                 <div class="col-md-3">
                     <label class="form-label">{{ __('Group') }}</label>
-                    <select name="group_id" id="group" class="form-select js-select2">
+                    <select name="group_id" id="filter_group" class="form-select js-select2">
                         <option value="">{{ __('All Groups') }}</option>
                         @foreach(getGroups() as $group)
                         <option value="{{ $group->id }}" {{ request('group_id') == $group->id ? 'selected' : '' }}>
@@ -166,13 +169,15 @@
                     </select>
                 </div>
 
+                <!-- Subject -->
                 <div class="col-md-3">
                     <label class="form-label">{{ __('Subject') }}</label>
-                    <select name="subject_id" id="subject" class="form-select js-select2">
+                    <select name="subject_id" id="filter_subject" class="form-select">
                         <option value="">{{ __('All Subjects') }}</option>
                     </select>
                 </div>
 
+                <!-- Status -->
                 <div class="col-md-2">
                     <label class="form-label">{{ __('Status') }}</label>
                     <select name="status" class="form-select">
@@ -183,8 +188,7 @@
                     </select>
                 </div>
 
-
-
+                <!-- Buttons -->
                 <div class="col-md-2 d-flex align-items-end">
                     <button type="submit" class="btn btn-primary me-2">
                         <i class="icofont icofont-filter"></i>
@@ -414,79 +418,79 @@
 <script src="{{ asset('assets/js/select2/select2.full.min.js') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        const $filterLanguage = $('#filter_language');
+        const $filterGroup = $('#filter_group');
+        const $filterSubject = $('#filter_subject');
+
+        // Initialize Select2 for Group
         if ($.fn.select2) {
             $('.js-select2').select2({
                 width: '100%'
             });
         }
 
-        const $language = $('#language');
-        const $subject = $('#subject');
+        const subjectsUrl = "{{ route('admin.ajax.subjects.byLanguage', '__LANG__') }}";
 
-        const urls = {
-            subjects: "{{ route('admin.ajax.subjects.byLanguage', '__LANG__') }}"
-        };
-
-        function reset($el, placeholder, disable = true) {
-            $el.empty().append($('<option>', {
-                value: '',
-                text: placeholder
-            }));
-            $el.prop('disabled', disable);
-            if ($.fn.select2) $el.val('').trigger('change.select2');
+        // Language filter default to 1
+        if (!$filterLanguage.val()) {
+            $filterLanguage.val('1');
+            loadSubjects('1');
+        } else if ($filterLanguage.val()) {
+            loadSubjects($filterLanguage.val());
         }
 
-        // LANGUAGE -> Subjects
-        $language.on('change', function() {
+        // Language change event
+        $filterLanguage.on('change', function() {
             const langId = $(this).val();
-            reset($subject, "{{ __('All Subjects') }}", true);
 
-            // Agar til tanlanmagan bo‘lsa barcha fanlarni chiqarish
-            if (!langId) {
-                @foreach(getSubjects() as $subj)
-                $subject.append($('<option>', {
-                    value: "{{ $subj->id }}",
-                    text: "{{ $subj->name }}"
+            if (langId) {
+                loadSubjects(langId);
+            } else {
+                // If no language selected, show all subjects
+                $filterSubject.empty().append($('<option>', {
+                    value: '',
+                    text: "{{ __('All Subjects') }}"
                 }));
-                @endforeach
-                $subject.prop('disabled', false);
-                if ($.fn.select2) $subject.trigger('change.select2');
-                return;
             }
+        });
 
-            document.addEventListener('DOMContentLoaded', function() {
-                if ($.fn.select2) {
-                    $('#group').select2({
-                        width: '100%',
-                        placeholder: "{{ __('All Groups') }}"
-                    });
-                }
-            });
+        function loadSubjects(langId) {
+            $filterSubject.empty().append($('<option>', {
+                value: '',
+                text: "{{ __('Loading...') }}"
+            }));
 
-            const subjectsUrl = urls.subjects.replace('__LANG__', langId);
-            $.get(subjectsUrl)
+            const url = subjectsUrl.replace('__LANG__', langId);
+
+            $.get(url)
                 .done(function(data) {
-                    reset($subject, "{{ __('All Subjects') }}", false);
+                    $filterSubject.empty().append($('<option>', {
+                        value: '',
+                        text: "{{ __('All Subjects') }}"
+                    }));
+
                     if (Array.isArray(data) && data.length) {
                         data.forEach(s => {
-                            let name = (s.translations && s.translations.length > 0) ? s.translations[0].name : '';
-                            $subject.append($('<option>', {
+                            let name = (s.translations && s.translations.length > 0) ?
+                                s.translations[0].name : '';
+
+                            const isSelected = "{{ request('subject_id') }}" == s.id;
+
+                            $filterSubject.append($('<option>', {
                                 value: s.id,
-                                text: name
+                                text: name,
+                                selected: isSelected
                             }));
                         });
                     }
-                    if ($.fn.select2) $subject.trigger('change.select2');
                 })
                 .fail(function(xhr) {
                     console.error('subjects load error', xhr);
-                    reset($subject, "{{ __('All Subjects') }}", true);
+                    $filterSubject.empty().append($('<option>', {
+                        value: '',
+                        text: "{{ __('All Subjects') }}"
+                    }));
                 });
-        });
-
-        // Sahifa ochilganda til = 1 bo‘lsa avtomatik subjectlarni yuklash
-        if ($language.val() == 1) {
-            $language.trigger('change');
         }
     });
 </script>

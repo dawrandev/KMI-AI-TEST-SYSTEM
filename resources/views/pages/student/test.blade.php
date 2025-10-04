@@ -39,7 +39,7 @@
                                                                 id="progressCircle" stroke-dasharray="220" stroke-dashoffset="0" />
                                                         </svg>
                                                         <div class="timer-text">
-                                                            <span id="timerDisplay">15:00</span>
+                                                            <span id="timerDisplay">{{ floor($remainingSeconds / 60) }}:{{ str_pad($remainingSeconds % 60, 2, '0', STR_PAD_LEFT) }}</span>
                                                             <small>{{ __('Remaining') }}</small>
                                                         </div>
                                                     </div>
@@ -57,6 +57,12 @@
                             @php
                             $questionAnswers = $question->answers;
                             $letters = ['A','B','C','D','E','F','G','H','I','J'];
+
+                            // ✅ Har safar random qilish uchun
+                            $shuffledAnswers = $questionAnswers->shuffle();
+
+                            // StudentAnswer ni topish
+                            $studentAnswer = $studentAnswers->firstWhere('question_id', $question->id);
                             @endphp
 
                             <div class="question-container {{ $index == 0 ? 'active' : '' }}"
@@ -93,11 +99,11 @@
                                                 <h6 class="mb-0 small">{{ __('Please select an answer') }}</h6>
                                             </div>
                                             <div class="card-body">
-                                                @foreach($questionAnswers as $answerIndex => $answer)
+                                                @foreach($shuffledAnswers as $answerIndex => $answer)
                                                 <div class="variant-card mb-2"
                                                     data-answer-id="{{ $answer->id }}"
                                                     data-question-id="{{ $question->id }}"
-                                                    data-is-correct="{{ $answer->is_correct ? 'true' : 'false' }}">
+                                                    data-student-answer-id="{{ $studentAnswer->id ?? '' }}">
                                                     <div class="card-body p-2">
                                                         <div class="form-check">
                                                             <input class="form-check-input"
@@ -145,7 +151,7 @@
                                                     {{ __('Completed') }}: <span id="completedCount">0</span>/{{ count($questions) }}
                                                 </small>
                                             </div>
-                                            <button type="button" class="btn btn-danger">
+                                            <button type="button" class="btn btn-danger" id="finishTestBtn">
                                                 <i class="icofont icofont-racing-flag-alt"></i>
                                                 {{ __('Finish Test') }}
                                             </button>
@@ -194,6 +200,7 @@ return [
 'image' => $question->image ?? null
 ];
 })->values();
+
 $translations = [
 'timeUpTitle' => __('Time is up!'),
 'timeUpText' => __('Test is being completed automatically...'),
@@ -203,8 +210,6 @@ $translations = [
 'errorOccurred' => __('An error occurred'),
 'serverError' => __('Could not connect to server'),
 'noFinishRoute' => __('Error: Test completion route not found. Please reload the page.'),
-'correctAnswer' => __('Correct answer!'),
-'wrongAnswer' => __('Wrong answer'),
 'finishTitle' => __('Finish Test'),
 'finishText' => __('Do you want to finish the test?'),
 'yesFinish' => __('Yes, finish'),
@@ -212,20 +217,21 @@ $translations = [
 'testFinished' => __('Test finished!'),
 'answeredQuestions' => __('Answered questions'),
 'correctAnswers' => __('Correct answers'),
-'wrongAnswers' => __('Wrong answers'),
+'score' => __('Score'),
 'timeUsed' => __('Time used'),
+'logout' => __('Logout'),
 ];
-
 
 $testData = [
 'testAssignmentId' => $testAssignment->id,
 'testResultId' => $testResult->id,
 'totalQuestions' => $questions->count(),
-'timeLimit' => $remainingMinutes * 60,
+'timeLimit' => $remainingSeconds, // ✅ Sekundda
 'csrfToken' => csrf_token(),
 'routes' => [
-'submitAnswer' => route('student.test.submit-answer', $testAssignment),
-'finish' => route('student.test.submit', $testAssignment),
+'submitAnswer' => route('student.test.submit-answer', $testAssignment->id),
+'finish' => route('student.test.submit', $testAssignment->id),
+'logout' => route('logout'),
 ],
 ];
 @endphp
@@ -233,6 +239,7 @@ $testData = [
 <script>
     window.questions = @json($questionsData);
     window.testData = @json($testData);
+    window.translations = @json($translations);
 </script>
 @vite(['resources/js/student/test.js'])
 @endsection

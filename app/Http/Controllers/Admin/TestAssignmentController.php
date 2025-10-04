@@ -8,6 +8,8 @@ use App\Models\Group;
 use App\Models\Subject;
 use App\Models\Language;
 use App\Models\Question;
+use App\Models\StudentAnswer;
+use App\Models\TestResult;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -21,7 +23,6 @@ class TestAssignmentController extends Controller
             }])
             ->latest()
             ->paginate(15);
-
         return view('pages.admin.test-assignments.index', compact('assignments'));
     }
 
@@ -238,5 +239,56 @@ class TestAssignmentController extends Controller
             ->count();
 
         return response()->json(['count' => $count]);
+    }
+
+    public function studentDetail($testAssignmentId, $testResultId)
+    {
+        $testAssignment = TestAssignment::findOrFail($testAssignmentId);
+        $testResult = TestResult::where('id', $testResultId)
+            ->where('test_assignment_id', $testAssignmentId)
+            ->firstOrFail();
+        $studentAnswers = StudentAnswer::where('test_result_id', $testResult->id)
+            ->with([
+                'question' => function ($query) use ($testAssignment) {
+                    $query->where('language_id', $testAssignment->language_id);
+                },
+                'question.answers' => function ($query) use ($testAssignment) {
+                    $query->where('language_id', $testAssignment->language_id);
+                },
+                'answer' => function ($query) use ($testAssignment) {
+                    $query->where('language_id', $testAssignment->language_id);
+                }
+            ])
+            ->get();
+        return view('pages.admin.test-assignments.student-detail', [
+            'testAssignment' => $testAssignment,
+            'testResult' => $testResult,
+            'studentAnswers' => $studentAnswers
+        ]);
+    }
+
+    public function downloadPdf(TestAssignment $testAssignment, TestResult $testResult)
+    {
+        if ($testResult->test_assignment_id != $testAssignment->id) {
+            abort(404);
+        }
+
+        $studentAnswers = StudentAnswer::where('test_result_id', $testResult->id)
+            ->with([
+                'question.translations',
+                'question.answers.translations',
+                'answer.translations'
+            ])
+            ->get();
+
+        $pdf = Pdf::loadView('admin.test-assignments.student-pdf', [
+            'testAssignment' => $testAssignment,
+            'testResult' => $testResult,
+            'studentAnswers' => $studentAnswers
+        ]);
+
+        $filename = "test_result_{$testResult->student->full_name}_{$testAssignment->id}.pdf";
+
+        return $pdf->download($filename);
     }
 }

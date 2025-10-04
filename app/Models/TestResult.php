@@ -17,6 +17,11 @@ class TestResult extends Model
         'status',
     ];
 
+    protected $casts = [
+        'started_at'   => 'datetime',
+        'completed_at' => 'datetime',
+    ];
+
     public function testAssignment()
     {
         return $this->belongsTo(TestAssignment::class);

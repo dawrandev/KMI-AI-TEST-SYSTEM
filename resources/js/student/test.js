@@ -10,10 +10,6 @@ document.addEventListener("DOMContentLoaded", function () {
         errorTitle: "Xato!",
         errorOccurred: "Xatolik yuz berdi",
         serverError: "Serverga ulanib bo'lmadi",
-        noFinishRoute:
-            "Xato: Test yakunlash yo'li topilmadi. Iltimos sahifani yangilang.",
-        correctAnswer: "To'g'ri javob!",
-        wrongAnswer: "Noto'g'ri javob",
         finishTitle: "Testni yakunlash",
         finishText: "Testni yakunlamoqchimisiz?",
         yesFinish: "Ha, yakunlash",
@@ -21,8 +17,9 @@ document.addEventListener("DOMContentLoaded", function () {
         testFinished: "Test yakunlandi!",
         answeredQuestions: "Javob berilgan savollar",
         correctAnswers: "To'g'ri javoblar",
-        wrongAnswers: "Noto'g'ri javoblar",
+        score: "Ball",
         timeUsed: "Sarflangan vaqt",
+        logout: "Chiqish",
     };
 
     const translations = window.translations || defaultTranslations;
@@ -46,16 +43,14 @@ document.addEventListener("DOMContentLoaded", function () {
     let completedQuestions = 0;
     let answeredQuestions = new Set();
 
-    // ✅ ДИНАМИК ВАҚТ - testData дан олади
-    let totalTimeInSeconds = Math.floor(testData.timeLimit || 0); // ✅
-    let remainingTime = totalTimeInSeconds; //
+    // ✅ Vaqt sekundlarda keladi
+    let totalTimeInSeconds = Math.floor(testData.timeLimit || 0);
+    let remainingTime = totalTimeInSeconds;
     let timerInterval;
     let isTimerActive = true;
     let testFinished = false;
 
     function startTimer() {
-        remainingTime = Math.floor(remainingTime); // ✅ Bu qatorni qo'shing
-        totalTimeInSeconds = Math.floor(totalTimeInSeconds);
         const timerDisplay = document.getElementById("timerDisplay");
         const progressCircle = document.getElementById("progressCircle");
         if (!timerDisplay) return;
@@ -72,13 +67,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
         timerInterval = setInterval(function () {
             if (!isTimerActive || testFinished) return;
-            remainingTime = Math.max(0, remainingTime - 1); // ✅ O'zgartiring
-            timerDisplay.textContent = formatTime(Math.floor(remainingTime)); //
+
+            remainingTime--;
+
+            if (remainingTime < 0) {
+                remainingTime = 0;
+            }
+
+            timerDisplay.textContent = formatTime(remainingTime);
 
             if (progressCircle && circumference > 0) {
                 const progress =
-                    (totalTimeInSeconds - Math.floor(remainingTime)) /
-                    totalTimeInSeconds;
+                    (totalTimeInSeconds - remainingTime) / totalTimeInSeconds;
                 const offset = circumference * progress;
                 progressCircle.style.strokeDashoffset = offset;
 
@@ -228,21 +228,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (testData.routes && testData.routes.submitAnswer) {
                 submitAnswerToServer(questionId, selectedAnswerId, this);
-            } else {
-                handleAnswerLocally(questionId, selectedAnswerId, this);
             }
         });
     });
 
     function submitAnswerToServer(questionId, answerId, submitBtn) {
-        // ✅ Тўғри ma'lumotlar
         const questionContainer = document.getElementById(
             `question-${questionId}`
         );
         const selectedCard = questionContainer?.querySelector(
             `[data-answer-id="${answerId}"]`
         );
-        const studentAnswerId = selectedCard?.dataset.studentAnswerId; // Blade дан olish kerak
+        const studentAnswerId = selectedCard?.dataset.studentAnswerId;
+
+        if (!studentAnswerId) {
+            console.error("Student answer ID not found");
+            return;
+        }
 
         fetch(testData.routes.submitAnswer, {
             method: "POST",
@@ -251,14 +253,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 "X-CSRF-TOKEN": testData.csrfToken,
             },
             body: JSON.stringify({
-                student_answer_id: studentAnswerId, // ✅
+                student_answer_id: studentAnswerId,
                 answer_id: answerId,
             }),
         })
             .then((response) => response.json())
             .then((data) => {
                 if (data.success) {
-                    handleAnswerResult(questionId, data.is_correct, submitBtn);
+                    handleAnswerResult(questionId, submitBtn);
                 } else {
                     Swal.fire({
                         title: t("errorTitle"),
@@ -268,22 +270,17 @@ document.addEventListener("DOMContentLoaded", function () {
                     });
                 }
             })
-            .catch(() => handleAnswerLocally(questionId, answerId, submitBtn));
+            .catch(() => {
+                Swal.fire({
+                    title: t("errorTitle"),
+                    text: t("serverError"),
+                    icon: "error",
+                    confirmButtonText: "OK",
+                });
+            });
     }
 
-    function handleAnswerLocally(questionId, answerId, submitBtn) {
-        const questionContainer = document.getElementById(
-            `question-${questionId}`
-        );
-        const selectedCard = questionContainer?.querySelector(
-            `[data-answer-id="${answerId}"]`
-        );
-        const isCorrect =
-            selectedCard && selectedCard.dataset.isCorrect === "true";
-        handleAnswerResult(questionId, isCorrect, submitBtn);
-    }
-
-    function handleAnswerResult(questionId, isCorrect, submitBtn) {
+    function handleAnswerResult(questionId, submitBtn) {
         if (testFinished) return;
 
         answeredQuestions.add(questionId);
@@ -291,13 +288,11 @@ document.addEventListener("DOMContentLoaded", function () {
         const navBtn = document.getElementById(`navBtn${questionId}`);
         if (navBtn) {
             navBtn.classList.remove("current");
-            if (isCorrect) {
-                navBtn.classList.remove("incorrect");
-                navBtn.classList.add("correct");
-            } else {
-                navBtn.classList.remove("correct");
-                navBtn.classList.add("incorrect");
+            // ✅ Faqat "answered" klassini qo'shamiz (ko'k rang)
+            if (!navBtn.classList.contains("answered")) {
+                navBtn.classList.add("answered");
             }
+
             if (!navBtn.dataset.completed) {
                 completedQuestions++;
                 navBtn.dataset.completed = "true";
@@ -319,13 +314,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (submitBtn) {
             submitBtn.disabled = true;
-            submitBtn.innerHTML = isCorrect
-                ? `<i class="icofont icofont-check me-2"></i>${t(
-                      "correctAnswer"
-                  )}`
-                : `<i class="icofont icofont-close me-2"></i>${t(
-                      "wrongAnswer"
-                  )}`;
+            submitBtn.innerHTML = `<i class="icofont icofont-check me-1"></i><small>Javob berildi</small>`;
         }
 
         setTimeout(() => {
@@ -338,7 +327,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 const nextQuestionId = questions[currentQuestionIndex].id;
                 showQuestion(nextQuestionId, currentQuestionIndex + 1);
             }
-        }, 1500);
+        }, 1000);
     }
 
     function updateProgress() {
@@ -357,7 +346,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function setupFinishButton() {
-        const finishBtn = document.querySelector(".btn-danger, #finishTestBtn");
+        const finishBtn = document.querySelector("#finishTestBtn");
         if (finishBtn) finishBtn.addEventListener("click", handleFinishClick);
         return finishBtn;
     }
@@ -399,11 +388,7 @@ document.addEventListener("DOMContentLoaded", function () {
             .forEach((btn) => btn.classList.remove("current"));
 
         const navBtn = document.getElementById(`navBtn${questionId}`);
-        if (
-            navBtn &&
-            !navBtn.classList.contains("correct") &&
-            !navBtn.classList.contains("incorrect")
-        ) {
+        if (navBtn && !navBtn.classList.contains("answered")) {
             navBtn.classList.add("current");
         }
 
@@ -472,10 +457,12 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!testData || !testData.routes || !testData.routes.finish) {
             Swal.fire({
                 title: t("errorTitle"),
-                text: t("noFinishRoute"),
+                text: "Test yakunlash uchun yo'l topilmadi!",
                 icon: "error",
                 confirmButtonText: "OK",
-            }).then(() => showLocalResults());
+            }).then(() => {
+                window.location.href = "/student/home";
+            });
             return;
         }
 
@@ -489,46 +476,46 @@ document.addEventListener("DOMContentLoaded", function () {
             },
             body: JSON.stringify({}),
         })
-            .then((response) => response.json())
+            .then((response) => {
+                // ✅ Response statusni tekshiramiz
+                if (!response.ok) {
+                    return response.json().then((err) => {
+                        throw new Error(err.message || "Server xatosi");
+                    });
+                }
+                return response.json();
+            })
             .then((data) => {
                 if (data.success) {
-                    if (data.redirect_url)
-                        window.location.href = data.redirect_url;
-                    else showLocalResults();
+                    showResultsModal(data);
                 } else {
                     Swal.fire({
                         title: t("errorTitle"),
                         text: data.message || t("errorOccurred"),
                         icon: "error",
                         confirmButtonText: "OK",
-                    }).then(() => showLocalResults());
+                    }).then(() => {
+                        if (data.redirect_url) {
+                            window.location.href = data.redirect_url;
+                        }
+                    });
                 }
             })
-            .catch(() => {
+            .catch((error) => {
+                console.error("Finish test error:", error);
                 Swal.fire({
                     title: t("errorTitle"),
-                    text: t("serverError"),
+                    text: error.message || t("serverError"),
                     icon: "error",
                     confirmButtonText: "OK",
-                }).then(() => showLocalResults());
+                }).then(() => {
+                    window.location.href = "/student/home";
+                });
             });
     }
 
-    function showLocalResults() {
-        let totalAnswered = Object.keys(selectedAnswers || {}).length;
-        let correctCount = 0;
-        let incorrectCount = 0;
-
-        for (let questionId in selectedAnswers || {}) {
-            const answerId = selectedAnswers[questionId];
-            const selectedCard = document.querySelector(
-                `[data-question-id="${questionId}"][data-answer-id="${answerId}"]`
-            );
-            if (selectedCard && selectedCard.dataset.isCorrect === "true")
-                correctCount++;
-            else incorrectCount++;
-        }
-
+    function showResultsModal(data) {
+        const totalAnswered = completedQuestions;
         const usedMinutes = Math.floor(
             (totalTimeInSeconds - remainingTime) / 60
         );
@@ -540,13 +527,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 <div class="text-start">
                     <p><strong>${t(
                         "answeredQuestions"
-                    )}:</strong> ${totalAnswered}</p>
-                    <p><strong>${t(
-                        "correctAnswers"
-                    )}:</strong> ${correctCount}</p>
-                    <p><strong>${t(
-                        "wrongAnswers"
-                    )}:</strong> ${incorrectCount}</p>
+                    )}:</strong> ${totalAnswered} / ${questions.length}</p>
+                    <p><strong>${t("correctAnswers")}:</strong> ${
+                data.correct_answers || 0
+            }</p>
+                    <p><strong>${t("score")}:</strong> ${data.score || 0}%</p>
                     <p><strong>${t(
                         "timeUsed"
                     )}:</strong> ${usedMinutes}:${usedSeconds
@@ -554,11 +539,16 @@ document.addEventListener("DOMContentLoaded", function () {
                 .padStart(2, "0")}</p>
                 </div>
             `,
-            icon: "info",
-            confirmButtonText: "OK",
+            icon: "success",
+            confirmButtonText: t("logout"),
             allowOutsideClick: false,
+            allowEscapeKey: false,
         }).then(() => {
-            window.location.href = "/student/home";
+            if (testData.routes && testData.routes.logout) {
+                window.location.href = testData.routes.logout;
+            } else {
+                window.location.href = "/student/home";
+            }
         });
     }
 
