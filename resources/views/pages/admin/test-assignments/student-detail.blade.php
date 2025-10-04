@@ -7,11 +7,14 @@
         <i class="icofont icofont-arrow-left"></i>
         {{ __('Back to Assignment') }}
     </a>
-    <button onclick="window.print()" class="btn btn-outline-secondary btn-sm ms-2">
-        <i class="icofont icofont-print"></i>
-        {{ __('Print') }}
-    </button>
+    <a href="{{ route('admin.test-assignments.student-pdf', ['testAssignment' => $testAssignment, 'testResult' => $testResult]) }}"
+        class="btn btn-outline-dark btn-sm ms-2">
+        <i class="icofont icofont-file-pdf"></i>
+        {{ __('Download PDF') }}
+    </a>
+
 </x-admin.breadcrumb>
+
 
 
 <div class="container-fluid">
@@ -241,20 +244,20 @@
                     <div class="row">
                         <div class="col-md-4">
                             <strong>{{ __('Started At') }}:</strong>
-                            <p class="mb-0">{{ $testResult->started_at->format('d.m.Y H:i:s') }}</p>
+                            <p class="mb-0">{{ $testResult->started_at->format('d.m.Y H:i') }}</p>
                         </div>
                         <div class="col-md-4">
                             <strong>{{ __('Completed At') }}:</strong>
-                            <p class="mb-0">{{ $testResult->completed_at->format('d.m.Y H:i:s') }}</p>
+                            <p class="mb-0">{{ $testResult->completed_at->format('d.m.Y H:i') }}</p>
                         </div>
                         <div class="col-md-4">
                             <strong>{{ __('Duration') }}:</strong>
                             <p class="mb-0">
-                                {{ $testResult->started_at->diffInMinutes($testResult->completed_at) }} {{ __('minutes') }}
-                                {{ $testResult->started_at->diffInSeconds($testResult->completed_at) % 60 }} {{ __('seconds') }}
+                                {{ round($testResult->started_at->diffInSeconds($testResult->completed_at) / 60, 1) }} {{ __('minutes') }}
                             </p>
                         </div>
                     </div>
+
                 </div>
             </div>
         </div>

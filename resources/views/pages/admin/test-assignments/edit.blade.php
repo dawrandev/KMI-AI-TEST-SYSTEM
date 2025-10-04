@@ -64,7 +64,7 @@
                                 @enderror
                                 <small class="text-muted" id="student-count">
                                     <i class="icofont icofont-info-circle"></i>
-                                    Студентлар: <span id="student-count-value">{{ $testAssignment->group->students->count() ?? 0 }}</span> талаба
+                                    {{(__('Number of Students'))}}: <span id="student-count-value">{{ $testAssignment->group->students->count() ?? 0 }}</span>
                                 </small>
                             </div>
                         </div>
@@ -123,7 +123,7 @@
                                 <div class="text-danger small mt-1">{{ $message }}</div>
                                 @enderror
                                 <small class="text-muted" id="available-questions">
-                                    Мавжуд саволлар: <span id="questions-count">-</span> та
+                                    {{__('Existing questions')}}: <span id="questions-count">-</span> та
                                 </small>
                             </div>
 
@@ -171,7 +171,7 @@
                                 @enderror
                                 <small class="text-muted">
                                     <i class="icofont icofont-info-circle"></i>
-                                    Студентлар бу вақт ораида тест топшириш имкониятига эга бўладилар
+                                    {{__('Students will have the opportunity to take the test during this period')}}
                                 </small>
                             </div>
                         </div>
@@ -199,7 +199,7 @@
                                 </label>
                             </div>
                             <small class="text-muted ms-4">
-                                Фаоллаштирилса, студентлар дарҳол тестга кириш имкониятига эга бўладилар
+                                {{ __('If activated, students will immediately have access to the test.') }}
                             </small>
                         </div>
 
@@ -222,16 +222,16 @@
                             <div class="row">
                                 <div class="col-md-6">
                                     <ul class="mb-0">
-                                        <li><strong>Гуруҳ:</strong> <span id="summary-group">{{ $testAssignment->group->name }}</span></li>
-                                        <li><strong>Фан:</strong> <span id="summary-subject">{{ optional($testAssignment->subject->translations->firstWhere('language_id', currentLanguageId()))->name }}</span></li>
-                                        <li><strong>Тил:</strong> <span id="summary-language">{{ $testAssignment->language->name }}</span></li>
+                                        <li><strong>{{ __('Group') }}:</strong> <span id="summary-group">{{ $testAssignment->group->name }}</span></li>
+                                        <li><strong>{{ __('Subject') }}:</strong> <span id="summary-subject">{{ optional($testAssignment->subject->translations->firstWhere('language_id', currentLanguageId()))->name }}</span></li>
+                                        <li><strong>{{ __('Language') }}:</strong> <span id="summary-language">{{ $testAssignment->language->name }}</span></li>
                                     </ul>
                                 </div>
                                 <div class="col-md-6">
                                     <ul class="mb-0">
-                                        <li><strong>Саволлар сони:</strong> <span id="summary-questions">{{ $testAssignment->question_count }}</span> та</li>
-                                        <li><strong>Давомийлиги:</strong> <span id="summary-duration">{{ $testAssignment->duration }}</span> дақиқа</li>
-                                        <li><strong>Ҳолат:</strong>
+                                        <li><strong>{{ __('Number of Questions') }}:</strong> <span id="summary-questions">{{ $testAssignment->question_count }}</span> </li>
+                                        <li><strong>{{ __('Duration') }}:</strong> <span id="summary-duration">{{ $testAssignment->duration }}</span> {{ __('minutes') }}</li>
+                                        <li><strong>{{ __('Status') }}:</strong>
                                             <span class="badge bg-{{ $testAssignment->is_active ? 'success' : 'secondary' }}">
                                                 {{ $testAssignment->is_active ? __('Active') : __('Inactive') }}
                                             </span>
@@ -253,45 +253,6 @@
                             </button>
                         </div>
                     </form>
-                </div>
-            </div>
-
-            <!-- Progress Card -->
-            <div class="card shadow-sm mt-4">
-                <div class="card-header bg-light">
-                    <h5 class="mb-0">{{ __('Test Progress') }}</h5>
-                </div>
-                <div class="card-body">
-                    <div class="row">
-                        <div class="col-md-3 text-center mb-3">
-                            <div class="border rounded p-3">
-                                <i class="icofont icofont-users icofont-3x text-primary mb-2"></i>
-                                <div class="fw-bold fs-4">{{ $testAssignment->testResults->count() }}</div>
-                                <div class="text-muted small">{{ __('Total Students') }}</div>
-                            </div>
-                        </div>
-                        <div class="col-md-3 text-center mb-3">
-                            <div class="border rounded p-3">
-                                <i class="icofont icofont-check-circled icofont-3x text-success mb-2"></i>
-                                <div class="fw-bold fs-4">{{ $testAssignment->testResults->where('status', 'completed')->count() }}</div>
-                                <div class="text-muted small">{{ __('Completed') }}</div>
-                            </div>
-                        </div>
-                        <div class="col-md-3 text-center mb-3">
-                            <div class="border rounded p-3">
-                                <i class="icofont icofont-spinner icofont-3x text-warning mb-2"></i>
-                                <div class="fw-bold fs-4">{{ $testAssignment->testResults->where('status', 'in_progress')->count() }}</div>
-                                <div class="text-muted small">{{ __('In Progress') }}</div>
-                            </div>
-                        </div>
-                        <div class="col-md-3 text-center mb-3">
-                            <div class="border rounded p-3">
-                                <i class="icofont icofont-minus-circle icofont-3x text-secondary mb-2"></i>
-                                <div class="fw-bold fs-4">{{ $testAssignment->testResults->where('status', 'not_started')->count() }}</div>
-                                <div class="text-muted small">{{ __('Not Started') }}</div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>

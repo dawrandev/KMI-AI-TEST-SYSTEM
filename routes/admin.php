@@ -80,6 +80,7 @@ Route::middleware('auth', 'admin')->group(function () {
             Route::get('groups/by-faculty/{faculty}', 'getGroupsByFaculty')->name('groups.byFaculty');
             Route::get('subjects/by-language/{language}', 'getSubjectsByLanguage')->name('subjects.byLanguage');
             Route::get('topics/by-subject-and-language', 'getTopicsBySubjectAndLanguage')->name('topics.bySubjectAndLanguage');
+            Route::get('questions/available', 'getAvailableQuestions')->name('questions.available');
         });
 
         Route::controller(TestAssignmentController::class)->prefix('test-assignments')->as('test-assignments.')->group(function () {

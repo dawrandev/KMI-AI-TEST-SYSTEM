@@ -44,4 +44,13 @@ class AjaxController extends Controller
 
         return response()->json($topics);
     }
+
+    public function getAvailableQuestions(Request $request)
+    {
+        $count = Question::where('subject_id', $request->subject_id)
+            ->where('language_id', $request->language_id)
+            ->count();
+
+        return response()->json(['count' => $count]);
+    }
 }

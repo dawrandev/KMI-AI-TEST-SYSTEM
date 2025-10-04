@@ -80,7 +80,7 @@
                                 @error('question_count')
                                 <div class="text-danger small mt-1">{{ $message }}</div>
                                 @enderror
-                                <small class="text-muted">Мавжуд саволлар: 150 та</small>
+                                <small class="text-muted">{{ __('Available Questions: 150') }}</small>
                             </div>
 
                             <!-- Duration -->
@@ -121,7 +121,7 @@
                                 @enderror
                                 <small class="text-muted">
                                     <i class="icofont icofont-info-circle"></i>
-                                    Студентлар бу вақт ораида тест топшириш имкониятига эга бўладилар
+                                    {{ __('Students will be able to take the test within this time range.') }}
                                 </small>
                             </div>
 
@@ -133,7 +133,7 @@
                                 {{ __('Description') }} <span class="text-muted">({{ __('Optional') }})</span>
                             </label>
                             <textarea name="description" id="description" class="form-control" rows="3"
-                                placeholder="{{ __('Enter additional instructions or notes...') }}">Диққат! Тест топшириш вақтида браузерни ёпманг ва бошқа саҳифаларга ўтманг. Тест фақат 1 марта топширилади.</textarea>
+                                placeholder="{{ __('Enter additional instructions or notes...') }}">{{ __('Attention! Do not close the browser or navigate to another page during the test. You can only submit the test once') }}</textarea>
                             @error('description')
                             <div class="text-danger small mt-1">{{ $message }}</div>
                             @enderror
@@ -149,7 +149,7 @@
                                 </label>
                             </div>
                             <small class="text-muted ms-4">
-                                Фаоллаштирилса, студентлар дарҳол тестга кириш имкониятига эга бўладилар
+                                {{ __('If activated, students will immediately have access to the test') }}
                             </small>
                         </div>
 
@@ -186,7 +186,7 @@
                 width: '100%'
             });
         } else {
-            console.warn('Select2 topilmadi — select2 skriptini yuklang.');
+            console.warn('Select2 not found — please load the select2 script.');
         }
 
         const urls = {

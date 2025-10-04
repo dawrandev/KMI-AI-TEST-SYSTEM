@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="utf-8">
-    <title>Test Result</title>
+    <title>{{ __('Test Result') }}</title>
     <style>
         body {
             font-family: DejaVu Sans, sans-serif;
@@ -61,46 +61,63 @@
 
 <body>
     <div class="header">
-        <h2>Тест натижаси</h2>
+        <h2>{{ __('Test Result') }}</h2>
     </div>
 
-    <!-- Студент маълумотлари -->
+    <!-- Student Information -->
     <table class="info-table">
         <tr>
-            <td width="50%"><strong>Студент:</strong> {{ $testResult->student->full_name }}</td>
-            <td><strong>Логин:</strong> {{ $testResult->student->login }}</td>
+            <td width="50%"><strong>{{ __('Student') }}:</strong> {{ $testResult->student->full_name }}</td>
         </tr>
         <tr>
-            <td><strong>Гуруҳ:</strong> {{ $testAssignment->group->name }}</td>
-            <td><strong>Фан:</strong> {{ $testAssignment->subject->translations->first()->name }}</td>
+            <td>
+                <strong>{{ __('Group') }}:</strong>
+                {{ $testAssignment->group?->name ?? __('No group') }}
+            </td>
+            <td>
+                <strong>{{ __('Subject') }}:</strong>
+                {{ $testAssignment->subject?->translations?->firstWhere('language_id', $testAssignment->language_id)?->name ?? __('No subject') }}
+            </td>
+
         </tr>
     </table>
 
-    <!-- Натижа -->
+    <!-- Result -->
     <div class="summary">
-        <strong>Натижа:</strong> {{ $testResult->score }}%
+        <strong>{{ __('Score') }}:</strong> {{ $testResult->score }}%
         ({{ $testResult->correct_answers }}/{{ $testResult->total_questions }})
     </div>
 
-    <!-- Саволлар -->
+    <!-- Questions -->
     @foreach($studentAnswers as $index => $sa)
     <div class="question">
         <div class="question-header">
-            <strong>{{ $index + 1 }}.</strong> {{ $sa->question->translations->first()->text }}
+            <strong>{{ $index + 1 }}.</strong> {{ $sa->question->text }}
         </div>
 
         @foreach($sa->question->answers as $answer)
         @php
         $isStudent = $sa->answer_id == $answer->id;
         $isCorrect = $answer->is_correct;
-        $class = $isStudent && $isCorrect ? 'correct' : ($isStudent ? 'wrong' : '');
+
+        if ($isStudent && !$isCorrect) {
+        // Student noto‘g‘ri javobni tanlagan — qizil
+        $class = 'wrong';
+        } elseif ($isCorrect) {
+        // To‘g‘ri javob — yashil bo‘lsin (hatto student tanlamagan bo‘lsa ham)
+        $class = 'correct';
+        } else {
+        $class = '';
+        }
         @endphp
+
         <div class="answer {{ $class }}">
-            {{ $answer->translations->first()->text }}
-            @if($isStudent) ← Студент жавоби @endif
-            @if($isCorrect) ✓ Тўғри @endif
+            {{ $answer->text }}
+            @if($isStudent) ← {{ __('Student answer') }} @endif
+            @if($isCorrect) ✓ {{ __('Correct answer') }} @endif
         </div>
         @endforeach
+
     </div>
     @endforeach
 </body>

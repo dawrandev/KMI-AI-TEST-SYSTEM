@@ -10,6 +10,7 @@ use App\Models\Language;
 use App\Models\Question;
 use App\Models\StudentAnswer;
 use App\Models\TestResult;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -232,14 +233,7 @@ class TestAssignmentController extends Controller
         return response()->json($groups);
     }
 
-    public function getAvailableQuestions(Request $request)
-    {
-        $count = Question::where('subject_id', $request->subject_id)
-            ->where('language_id', $request->language_id)
-            ->count();
-
-        return response()->json(['count' => $count]);
-    }
+    
 
     public function studentDetail($testAssignmentId, $testResultId)
     {
@@ -267,28 +261,30 @@ class TestAssignmentController extends Controller
         ]);
     }
 
-    public function downloadPdf(TestAssignment $testAssignment, TestResult $testResult)
+    public function downloadPdf($testAssignmentId, $testResultId)
     {
-        if ($testResult->test_assignment_id != $testAssignment->id) {
-            abort(404);
+        $testAssignment = TestAssignment::findOrFail($testAssignmentId);
+        $testResult = TestResult::findOrFail($testResultId);
+
+        if ($testAssignment->language_id == 1) {
+            app()->setLocale('kk');
+        } elseif ($testAssignment->language_id == 2) {
+            app()->setLocale('uz');
+        } elseif ($testAssignment->language_id == 3) {
+            app()->setLocale('ru');
         }
 
         $studentAnswers = StudentAnswer::where('test_result_id', $testResult->id)
-            ->with([
-                'question.translations',
-                'question.answers.translations',
-                'answer.translations'
-            ])
+            ->with(['question.answers', 'answer'])
             ->get();
 
-        $pdf = Pdf::loadView('admin.test-assignments.student-pdf', [
+        $pdf = Pdf::loadView('pages.admin.test-assignments.student-pdf', [
             'testAssignment' => $testAssignment,
             'testResult' => $testResult,
             'studentAnswers' => $studentAnswers
         ]);
 
         $filename = "test_result_{$testResult->student->full_name}_{$testAssignment->id}.pdf";
-
         return $pdf->download($filename);
     }
 }
