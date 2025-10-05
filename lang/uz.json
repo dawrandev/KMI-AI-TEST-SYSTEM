@@ -508,5 +508,8 @@
     "questions uploaded successfully": "та савол муваффақиятли юкланди",
     "questions with errors": "та саволда хатолик",
     "Question #": "Савол №",
-    "Please fix the file and upload again.": "Илтимос файлни тўғрилаб қайта юкланг."
+    "Please fix the file and upload again.": "Илтимос файлни тўғрилаб қайта юкланг.",
+    "Try adjusting your filters or create new questions": "Фильтрларингизни ўзгартириб кўринг ёки янги саволлар яратинг",
+    "Create Question": "Савол яратиш",
+    "No Statistics Available": "Ҳеч қандай статистика мавжуд эмас"
 }

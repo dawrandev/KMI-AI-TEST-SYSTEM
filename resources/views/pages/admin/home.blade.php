@@ -1,15 +1,23 @@
 @extends('layouts.admin.main')
 
+@section('title', __('Dashboard'))
+
 @section('content')
-<div class="container-fluid">
+<div class="container-fluid mt-1">
     <div class="row">
         <div class="col-sm-12">
             <div class="card">
-                <div class="card-header">
-                    <h5>Sample Card</h5><span>lorem ipsum dolor sit amet, consectetur adipisicing elit</span>
+                <div class="card-header pb-0">
+                    <h5>{{ __('Dashboard') }}</h5>
                 </div>
                 <div class="card-body">
-                    <p>"Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."</p>
+                    <div class="text-center py-5">
+                        <div class="mb-4">
+                            <i class="icofont icofont-chart-bar-graph" style="font-size: 80px; color: #7366ff; opacity: 0.3;"></i>
+                        </div>
+                        <h4 class="mb-3">{{ __('No Statistics Available') }}</h4>
+
+                    </div>
                 </div>
             </div>
         </div>

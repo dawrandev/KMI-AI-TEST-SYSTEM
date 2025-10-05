@@ -487,5 +487,10 @@
     "questions uploaded successfully": "сораўлар табыслы жүкленди",
     "questions with errors": "сораўда қәте",
     "Question #": "Сораў №",
-    "Please fix the file and upload again.": "Илтимас, файлды дурыслап қайта жүклең"
+    "Please fix the file and upload again.": "Илтимас, файлды дурыслап қайта жүклең",
+    "Try adjusting your filters or create new questions": "Филтрлериңизди өзгертип көриң ямаса жаңа сораўлар жаратың",
+    "Create Question": "Сораў жаратыў",
+    "No Statistics Available": "Ҳеш қандай статистика жоқ",
+    "No test assignments found": "Ҳеш қандай тест тапсырмасы табылмады.",
+    "Create your first test assignment to get started": "Баслаў ушын дәслепки тест бирикпениңизди жаратың"
 }

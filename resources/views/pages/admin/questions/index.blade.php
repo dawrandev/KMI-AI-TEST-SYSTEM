@@ -236,7 +236,6 @@
                         <div class="col-lg-3 col-md-6 d-flex gap-2">
                             <button type="button" id="applyFilters" class="btn btn-primary">
                                 <i class="icofont icofont-filter me-1"></i>
-                                {{__('Apply')}}
                             </button>
                             <button type="button" id="resetFilters" class="btn btn-outline-secondary">
                                 <i class="icofont icofont-refresh me-1"></i>

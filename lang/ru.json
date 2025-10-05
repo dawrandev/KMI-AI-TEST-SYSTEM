@@ -510,5 +510,8 @@
     "questions uploaded successfully": "вопросов успешно загружено",
     "questions with errors": "вопросов с ошибками",
     "Question #": "Вопрос №",
-    "Please fix the file and upload again.": "Пожалуйста, исправьте файл и загрузите снова."
+    "Please fix the file and upload again.": "Пожалуйста, исправьте файл и загрузите снова.",
+    "Try adjusting your filters or create new questions": "Попробуйте изменить фильтры или создать новые вопросы",
+    "Create Question": "Создать вопрос",
+    "No Statistics Available": "Статистика недоступна"
 }
