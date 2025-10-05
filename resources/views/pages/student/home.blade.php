@@ -73,16 +73,16 @@
                                                 <div class="col-4 text-center">
                                                     <div class="cke_tpl_stat">
                                                         <i data-feather="calendar" style="width: 32px; height: 32px;" class="text-info mb-2"></i>
-                                                        <div class="fw-bold fs-6">{{ $test->end_time->format('H:i') }}</div>
+                                                        <div class="fw-bold fs-4">{{ $test->end_time->format('H:i') }}</div> <!-- fs-6 -> fs-4 -->
                                                         <div class="text-muted small">{{ __('Until') }}</div>
                                                     </div>
                                                 </div>
                                             </div>
 
+
                                             <!-- Vaqt oralig'i -->
                                             <div class="alert alert-info mb-4">
                                                 <div class="d-flex align-items-center">
-                                                    <i data-feather="info" style="width: 20px; height: 20px;" class="me-2"></i>
                                                     <div>
                                                         <small>
                                                             <strong>{{ __('Available time') }}:</strong>
@@ -144,12 +144,12 @@
                                                 <button class="btn btn-primary btn-lg px-5 py-3 cke_tpl_start_btn"
                                                     onclick="startTest({{ $test->id }})"
                                                     data-test-id="{{ $test->id }}">
-                                                    <i data-feather="play-circle" style="width: 20px; height: 20px;" class="me-2"></i>
+                                                    <i class="icofont icofont-play-alt-1"></i>
                                                     {{ __('Start Test') }}
                                                 </button>
                                                 <div class="mt-3">
                                                     <small class="text-danger">
-                                                        <i data-feather="alert-triangle" style="width: 14px; height: 14px;"></i>
+                                                        <i class="icofont icofont-warning-alt"></i>
                                                         {{ __('Once started, the test cannot be paused') }}
                                                     </small>
                                                 </div>
@@ -161,13 +161,12 @@
                                 @endforeach
                             </div>
 
-                            <!-- Maslahatlar -->
                             <div class="row justify-content-center mt-5">
                                 <div class="col-lg-8 col-md-10">
                                     <div class="card border-0 bg-light">
                                         <div class="card-body p-4 text-center">
                                             <h6 class="text-primary mb-3">
-                                                <i data-feather="info" style="width: 18px; height: 18px;"></i>
+                                                <i class="icofont icofont-info-circle"></i>
                                                 {{ __('Important Tips') }}
                                             </h6>
                                             <div class="row">

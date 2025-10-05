@@ -14,9 +14,6 @@
                     <li class="nav-item">
                         <a class="nav-link" href="{{ route('student.home') }}">{{ __('Home')}}</a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#">{{ __('Results')}}</a>
-                    </li>
                     <li class="nav-item d-flex justify-content-center">
                         <form method="POST" action="{{ route('logout') }}" class="d-inline m-0 p-0">
                             @csrf
@@ -36,7 +33,7 @@
                             <li>
                                 @foreach(config('app.locales') as $code => $name)
                                 <a class="dropdown-item" href="{{ route('set.locale', $code) }}">
-                                    <i class="flag-icon flag-icon-{{ $code }}"></i> {{ $name }}
+                                    {{ $name }}
                                 </a>
                                 @endforeach
                             </li>

@@ -27,9 +27,6 @@ class QuestionController extends Controller
         $this->repository = $repository;
     }
 
-    /**
-     * Display a listing of questions
-     */
     public function index(Request $request)
     {
         $filters = [
@@ -48,18 +45,11 @@ class QuestionController extends Controller
         return view('pages.admin.questions.index', compact('questions'));
     }
 
-
-    /**
-     * Show the form for creating a new question
-     */
     public function create()
     {
         return view('pages.admin.questions.create');
     }
 
-    /**
-     * Store a newly created question (via file upload)
-     */
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -68,21 +58,21 @@ class QuestionController extends Controller
             'topic_id' => 'required|exists:topics,id',
             'file' => 'required|file|mimes:docx|max:10240',
         ], [
-            'language_id.required' => 'Til tanlanishi shart',
-            'language_id.exists' => 'Noto\'g\'ri til tanlangan',
-            'subject_id.required' => 'Fan tanlanishi shart',
-            'subject_id.exists' => 'Noto\'g\'ri fan tanlangan',
-            'topic_id.required' => 'Mavzu tanlanishi shart',
-            'topic_id.exists' => 'Noto\'g\'ri mavzu tanlangan',
-            'file.required' => 'Fayl yuklanishi shart',
-            'file.mimes' => 'Faqat .docx formatdagi fayllar qabul qilinadi',
-            'file.max' => 'Fayl hajmi 10MB dan oshmasligi kerak',
+            'language_id.required' => __('Language is required'),
+            'language_id.exists' => __('Invalid language selected'),
+            'subject_id.required' => __('Subject is required'),
+            'subject_id.exists' => __('Invalid subject selected'),
+            'topic_id.required' => __('Topic is required'),
+            'topic_id.exists' => __('Invalid topic selected'),
+            'file.required' => __('File upload is required'),
+            'file.mimes' => __('Only .docx files are accepted'),
+            'file.max' => __('File size must not exceed 10MB'),
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validatsiya xatosi',
+                'message' => __('Validation error'),
                 'errors' => $validator->errors()
             ], 422);
         }
@@ -92,23 +82,19 @@ class QuestionController extends Controller
         try {
             $file = $request->file('file');
 
-            // Store file in Laravel storage (local disk)
             $tempPath = $file->store('temp', 'local');
             $fullPath = storage_path('app/' . $tempPath);
 
-            // Check if file was saved
             if (!file_exists($fullPath)) {
-                throw new \Exception('Faylni saqlashda xatolik');
+                throw new \Exception(__('Error saving file'));
             }
 
-            // Import questions
             $result = $this->importService->importFromDocx($fullPath, [
                 'language_id' => $request->language_id,
                 'subject_id' => $request->subject_id,
                 'topic_id' => $request->topic_id,
             ]);
 
-            // Delete temporary file
             if ($tempPath) {
                 Storage::disk('local')->delete($tempPath);
             }
@@ -116,7 +102,7 @@ class QuestionController extends Controller
             if ($result['success']) {
                 return response()->json([
                     'success' => true,
-                    'message' => 'Savollar muvaffaqiyatli yuklandi',
+                    'message' => __('Questions uploaded successfully'),
                     'uploaded_count' => $result['uploaded_count'],
                     'error_count' => $result['error_count'],
                     'errors' => $result['errors'],
@@ -124,27 +110,24 @@ class QuestionController extends Controller
             } else {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Faylni yuklashda xatolik',
+                    'message' => __('Error uploading file'),
                     'uploaded_count' => $result['uploaded_count'],
                     'error_count' => $result['error_count'],
                     'errors' => $result['errors'],
                 ], 422);
             }
         } catch (\Exception $e) {
-            // Clean up temp file on error
             if ($tempPath && Storage::disk('local')->exists($tempPath)) {
                 Storage::disk('local')->delete($tempPath);
             }
 
             return response()->json([
                 'success' => false,
-                'message' => 'Server xatosi: ' . $e->getMessage()
+                'message' => __('Server error') . ': ' . $e->getMessage()
             ], 500);
         }
     }
-    /**
-     * Display the specified question
-     */
+
     public function show(string $id)
     {
         try {
@@ -153,7 +136,7 @@ class QuestionController extends Controller
             if (!$question) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Savol topilmadi'
+                    'message' => __('Question not found')
                 ], 404);
             }
 
@@ -179,39 +162,31 @@ class QuestionController extends Controller
             Log::error('Question show error: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => 'Xatolik: ' . $e->getMessage()
+                'message' => __('Error') . ': ' . $e->getMessage()
             ], 500);
         }
     }
 
-
-    /**
-     * Show the form for editing the specified question
-     */
     public function edit(string $id)
     {
         try {
             $question = $this->repository->findWithRelations($id);
 
             if (!$question) {
-                return back()->with('error', 'Savol topilmadi');
+                return back()->with('error', __('Question not found'));
             }
 
             $languages = $this->repository->getAllLanguages();
 
             return view('pages.admin.questions.edit', compact('question', 'languages'));
         } catch (Exception $e) {
-            return back()->with('error', 'Xatolik: ' . $e->getMessage());
+            return back()->with('error', __('Error') . ': ' . $e->getMessage());
         }
     }
-
-
-
 
     public function update(Request $request, string $id)
     {
         try {
-            // Validation
             $validated = $request->validate([
                 'text' => 'required|string|max:1000',
                 'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
@@ -224,25 +199,18 @@ class QuestionController extends Controller
 
             DB::beginTransaction();
 
-            // Question topish
             $question = Question::findOrFail($id);
-
-            // Question text yangilash
             $question->text = $validated['text'];
 
-            // Image bilan ishlash
             if ($request->hasFile('image')) {
-                // Eski rasmni o'chirish
                 if ($question->image) {
                     Storage::disk('public')->delete('questions/' . $question->image);
                 }
 
-                // Yangi rasmni saqlash
                 $imageName = time() . '_' . uniqid() . '.' . $request->file('image')->extension();
                 $request->file('image')->storeAs('questions', $imageName, 'public');
                 $question->image = $imageName;
             } elseif ($request->input('remove_current_image') == '1') {
-                // Rasmni o'chirish
                 if ($question->image) {
                     Storage::disk('public')->delete('questions/' . $question->image);
                     $question->image = null;
@@ -251,25 +219,21 @@ class QuestionController extends Controller
 
             $question->save();
 
-            // Mavjud answer ID larni yig'ish
             $incomingAnswerIds = collect($validated['answers'])
                 ->pluck('id')
                 ->filter()
                 ->toArray();
 
-            // O'chirilgan answerlarni topish va o'chirish
             Answer::where('question_id', $question->id)
                 ->whereNotIn('id', $incomingAnswerIds)
                 ->delete();
 
-            // Answerlarni yangilash yoki yaratish
             $correctAnswerIndex = (int) $validated['correct_answer'];
 
             foreach ($validated['answers'] as $index => $answerData) {
                 $isCorrect = ($index == $correctAnswerIndex);
 
                 if (!empty($answerData['id'])) {
-                    // Mavjud answerni yangilash
                     $answer = Answer::find($answerData['id']);
                     if ($answer && $answer->question_id == $question->id) {
                         $answer->text = $answerData['text'];
@@ -277,7 +241,6 @@ class QuestionController extends Controller
                         $answer->save();
                     }
                 } else {
-                    // Yangi answer yaratish
                     Answer::create([
                         'question_id' => $question->id,
                         'text' => $answerData['text'],
@@ -308,9 +271,6 @@ class QuestionController extends Controller
         }
     }
 
-    /**
-     * Remove the specified question
-     */
     public function destroy($id)
     {
         $deleted = $this->repository->delete($id);
@@ -318,13 +278,13 @@ class QuestionController extends Controller
         if ($deleted) {
             return response()->json([
                 'success' => true,
-                'message' => 'Savol o\'chirildi'
+                'message' => __('Question deleted successfully')
             ]);
         }
 
         return response()->json([
             'success' => false,
-            'message' => 'Savol topilmadi'
+            'message' => __('Question not found')
         ], 404);
     }
 }

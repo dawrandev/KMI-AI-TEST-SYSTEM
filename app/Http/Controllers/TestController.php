@@ -62,7 +62,6 @@ class TestController extends Controller
                 ], 400);
             }
 
-            // Test session yaratish (question_ids siz)
             $testSession = TestSession::create([
                 'student_id' => $student->id,
                 'language_id' => $languageId,
@@ -72,12 +71,11 @@ class TestController extends Controller
                 'incorrect_answers' => 0
             ]);
 
-            // Savollarni test_session_answers jadvaliga yozish
             foreach ($questions as $question) {
                 TestSessionAnswer::create([
                     'test_session_id' => $testSession->id,
                     'question_id' => $question->id,
-                    'answer_id' => null, // hali javob berilmagan
+                    'answer_id' => null,
                     'is_correct' => null
                 ]);
             }
@@ -96,9 +94,6 @@ class TestController extends Controller
         }
     }
 
-    /**
-     * Test sahifasini ko'rsatish
-     */
     public function showTest($sessionId)
     {
         $student = Auth::user()->student;
@@ -107,12 +102,10 @@ class TestController extends Controller
             ->whereNull('finished_at')
             ->firstOrFail();
 
-        // Test vaqti tugagan-yo'qligini tekshirish (25 daqiqa)
-        $timeLimit = 25 * 60; // 25 daqiqa (sekund)
+        $timeLimit = 25 * 60;
         $timeElapsed = Carbon::now()->diffInSeconds($testSession->started_at);
 
         if ($timeElapsed > $timeLimit) {
-            // Vaqt tugagan bo'lsa avtomatik yakunlash
             $this->autoFinishTest($testSession);
             return redirect()->route('student.test.result', $sessionId)
                 ->with('warning', __('Test time has expired.'));
@@ -120,7 +113,6 @@ class TestController extends Controller
 
         $language = Language::findOrFail($testSession->language_id);
 
-        // Test_session_answers dan savollarni olish
         $sessionAnswers = $testSession->sessionAnswers()
             ->with([
                 'question.translations' => function ($query) use ($language) {
@@ -130,10 +122,9 @@ class TestController extends Controller
                     $query->where('language_id', $language->id);
                 }
             ])
-            ->orderBy('id') // yoki created_at bo'yicha
+            ->orderBy('id')
             ->get();
 
-        // MUHIM TUZATISH: Savollar ro'yxatini to'g'ri olish
         $questions = collect();
         foreach ($sessionAnswers as $sessionAnswer) {
             if ($sessionAnswer->question) {
@@ -141,19 +132,11 @@ class TestController extends Controller
             }
         }
 
-        // Debug uchun
-        Log::info('Questions count in controller: ' . $questions->count());
-        Log::info('Questions data: ', $questions->toArray());
-
-        // Javob berilgan savollar
         $answeredQuestions = $sessionAnswers->whereNotNull('answer_id')->pluck('question_id')->toArray();
 
         return view('pages.student.test', compact('testSession', 'language', 'questions', 'answeredQuestions'));
     }
 
-    /**
-     * Javob yuborish
-     */
     public function submitAnswer(Request $request)
     {
         try {
@@ -168,8 +151,7 @@ class TestController extends Controller
                 ->whereNull('finished_at')
                 ->firstOrFail();
 
-            // Vaqt tugagan-yo'qligini tekshirish
-            $timeLimit = 25 * 60; // 25 daqiqa
+            $timeLimit = 25 * 60;
             $timeElapsed = Carbon::now()->diffInSeconds($testSession->started_at);
 
             if ($timeElapsed > $timeLimit) {
@@ -179,11 +161,9 @@ class TestController extends Controller
                 ], 400);
             }
 
-            // Javob to'g'ri-yo'qligini tekshirish
             $answer = Answer::findOrFail($request->answer_id);
             $isCorrect = $answer->is_correct;
 
-            // Test_session_answers da mavjud yozuvni yangilash
             $sessionAnswer = TestSessionAnswer::where('test_session_id', $testSession->id)
                 ->where('question_id', $request->question_id)
                 ->firstOrFail();
@@ -193,7 +173,6 @@ class TestController extends Controller
                 'is_correct' => $isCorrect
             ]);
 
-            // Test session statistikasini yangilash
             $this->updateTestSessionStats($testSession);
 
             return response()->json([
@@ -209,49 +188,28 @@ class TestController extends Controller
         }
     }
 
-    /**
-     * Testni yakunlash
-     */
     public function finishTest($sessionId)
     {
         try {
-            // Debug qo'shish
-            Log::info("=== FINISH TEST DEBUG ===");
-            Log::info("Session ID: " . $sessionId);
-            Log::info("User ID: " . Auth::id());
-            Log::info("Student ID: " . (Auth::user()->student ? Auth::user()->student->id : 'null'));
-
             $testSession = TestSession::where('id', $sessionId)
                 ->where('student_id', Auth::user()->student->id)
                 ->whereNull('finished_at')
                 ->first();
 
             if (!$testSession) {
-                Log::error("Test session topilmadi yoki allaqachon yakunlangan");
                 return response()->json([
                     'success' => false,
-                    'message' => __('Test session topilmadi yoki allaqachon yakunlangan')
+                    'message' => __('Test session not found or already finished')
                 ], 404);
             }
 
-            Log::info("Test session topildi: " . $testSession->id);
-
-            // Testni yakunlash
-            $updated = $testSession->update([
+            $testSession->update([
                 'finished_at' => Carbon::now()
             ]);
 
-            Log::info("Test session update result: " . ($updated ? 'success' : 'failed'));
-
-            // Oxirgi marta statistikani yangilash
             $this->updateTestSessionStats($testSession);
 
-            // Refresh qilib updated ma'lumotlarni olish
             $testSession->refresh();
-
-            Log::info("Final stats - Correct: " . $testSession->correct_answers .
-                ", Incorrect: " . $testSession->incorrect_answers .
-                ", Finished at: " . $testSession->finished_at);
 
             return response()->json([
                 'success' => true,
@@ -259,9 +217,6 @@ class TestController extends Controller
                 'redirect_url' => route('student.test.result', $sessionId)
             ]);
         } catch (\Exception $e) {
-            Log::error("Finish test error: " . $e->getMessage());
-            Log::error("Stack trace: " . $e->getTraceAsString());
-
             return response()->json([
                 'success' => false,
                 'message' => __('An error occurred while finishing the test: ') . $e->getMessage()
@@ -269,9 +224,6 @@ class TestController extends Controller
         }
     }
 
-    /**
-     * Test natijasini ko'rsatish
-     */
     public function showResult($sessionId)
     {
         $student = Auth::user()->student;
@@ -288,19 +240,15 @@ class TestController extends Controller
 
         $language = $testSession->language;
 
-        // Natijalarni hisoblash
         $totalQuestions = $testSession->total_questions;
         $correctAnswers = $testSession->correct_answers;
         $incorrectAnswers = $testSession->incorrect_answers;
         $unansweredQuestions = $totalQuestions - ($correctAnswers + $incorrectAnswers);
 
-        // Foiz hisobini chiqarish
         $percentage = $totalQuestions > 0 ? round(($correctAnswers / $totalQuestions) * 100, 2) : 0;
 
-        // Daraja aniqlash
         $level = $this->determineLevel($percentage);
 
-        // Test davomiyligini hisoblash
         $duration = Carbon::parse($testSession->started_at)->diffInSeconds($testSession->finished_at);
         $durationFormatted = gmdate('H:i:s', $duration);
 
@@ -317,9 +265,6 @@ class TestController extends Controller
         ));
     }
 
-    /**
-     * Test natijalarini PDF formatda yuklab olish
-     */
     public function downloadResultPdf($sessionId)
     {
         $student = Auth::user()->student;
@@ -336,7 +281,6 @@ class TestController extends Controller
 
         $language = $testSession->language;
 
-        // Natijalarni hisoblash
         $totalQuestions = $testSession->total_questions;
         $correctAnswers = $testSession->correct_answers;
         $incorrectAnswers = $testSession->incorrect_answers;
@@ -348,7 +292,6 @@ class TestController extends Controller
         $duration = Carbon::parse($testSession->started_at)->diffInSeconds($testSession->finished_at);
         $durationFormatted = gmdate('H:i:s', $duration);
 
-        // PDF yaratish uchun view
         $pdf = app('dompdf.wrapper');
         $pdf->loadView('pages.student.result-pdf', compact(
             'testSession',
@@ -367,10 +310,6 @@ class TestController extends Controller
         return $pdf->download($fileName);
     }
 
-
-    /**
-     * Random savollarni tanlash
-     */
     private function getRandomQuestions($languageId, $count = 20)
     {
         return Question::whereHas('translations', function ($query) use ($languageId) {
@@ -392,15 +331,9 @@ class TestController extends Controller
             ->get();
     }
 
-    /**
-     * Test session statistikasini yangilash
-     */
     private function updateTestSessionStats(TestSession $testSession)
     {
         try {
-            Log::info("=== UPDATE STATS DEBUG ===");
-            Log::info("Test session ID: " . $testSession->id);
-
             $correctCount = TestSessionAnswer::where('test_session_id', $testSession->id)
                 ->where('is_correct', true)
                 ->count();
@@ -409,30 +342,15 @@ class TestController extends Controller
                 ->where('is_correct', false)
                 ->count();
 
-            Log::info("Calculated stats - Correct: $correctCount, Incorrect: $incorrectCount");
-
-            // Test session answers debug
-            $allAnswers = TestSessionAnswer::where('test_session_id', $testSession->id)->get();
-            Log::info("Total session answers: " . $allAnswers->count());
-
-            foreach ($allAnswers as $answer) {
-                Log::info("Answer ID: {$answer->id}, Question: {$answer->question_id}, " .
-                    "Answer: {$answer->answer_id}, Is Correct: " . ($answer->is_correct ?? 'null'));
-            }
-
-            $updated = $testSession->update([
+            $testSession->update([
                 'correct_answers' => $correctCount,
                 'incorrect_answers' => $incorrectCount
             ]);
-
-            Log::info("Stats update result: " . ($updated ? 'success' : 'failed'));
         } catch (\Exception $e) {
-            Log::error("Update stats error: " . $e->getMessage());
+            // Error handling
         }
     }
-    /**
-     * Vaqt tugaganda avtomatik yakunlash
-     */
+
     private function autoFinishTest(TestSession $testSession)
     {
         $testSession->update([
@@ -442,9 +360,6 @@ class TestController extends Controller
         $this->updateTestSessionStats($testSession);
     }
 
-    /**
-     * Natija bo'yicha darajani aniqlash
-     */
     private function determineLevel($percentage)
     {
         if ($percentage >= 90) {
@@ -458,9 +373,6 @@ class TestController extends Controller
         }
     }
 
-
-
-
     public function results(Request $request)
     {
         $student = Auth::user()->student;
@@ -469,22 +381,18 @@ class TestController extends Controller
             return redirect()->route('student.home')->with('error', __('Student profile not found.'));
         }
 
-        // Filter parametrlarini olish
         $languageId = $request->get('language_id');
         $dateFrom = $request->get('date_from');
         $dateTo = $request->get('date_to');
 
-        // Base query
         $query = TestSession::where('student_id', $student->id)
             ->whereNotNull('finished_at')
             ->with(['language']);
 
-        // Language filter
         if ($languageId) {
             $query->where('language_id', $languageId);
         }
 
-        // Date range filter
         if ($dateFrom) {
             $query->whereDate('finished_at', '>=', $dateFrom);
         }
@@ -493,10 +401,8 @@ class TestController extends Controller
             $query->whereDate('finished_at', '<=', $dateTo);
         }
 
-        // Test sessionlarini olish (yangilaridan eskisigacha)
         $testSessions = $query->orderBy('finished_at', 'desc')->paginate(10);
 
-        // Har bir session uchun level va duration hisoblash
         $testSessions->getCollection()->transform(function ($session) {
             $percentage = $session->total_questions > 0
                 ? round(($session->correct_answers / $session->total_questions) * 100, 2)
@@ -511,7 +417,6 @@ class TestController extends Controller
             return $session;
         });
 
-        // Statistikalarni hisoblash
         $allSessions = TestSession::where('student_id', $student->id)
             ->whereNotNull('finished_at')
             ->get();
@@ -535,11 +440,9 @@ class TestController extends Controller
             $averageScore = $totalPercentage / $allSessions->count();
             $bestScore = max($scores);
 
-            // Nechta turli tilda test yechganligini hisoblash
             $languageCount = $allSessions->pluck('language_id')->unique()->count();
         }
 
-        // Filter uchun barcha tillarni olish
         $languages = Language::all();
 
         return view('pages.student.results', compact(
@@ -551,7 +454,6 @@ class TestController extends Controller
         ));
     }
 
-
     public function deleteResult($sessionId)
     {
         try {
@@ -561,10 +463,8 @@ class TestController extends Controller
                 ->where('student_id', $student->id)
                 ->firstOrFail();
 
-            // Session answers o'chirish
             TestSessionAnswer::where('test_session_id', $testSession->id)->delete();
 
-            // Test session o'chirish
             $testSession->delete();
 
             return response()->json([
@@ -579,15 +479,12 @@ class TestController extends Controller
         }
     }
 
-    /**
-     * Test statistikalarini dashboard uchun olish
-     */
     public function getTestStatistics()
     {
         $student = Auth::user()->student;
 
         if (!$student) {
-            return response()->json(['error' => 'Student not found'], 404);
+            return response()->json(['error' => __('Student not found')], 404);
         }
 
         $testSessions = TestSession::where('student_id', $student->id)
@@ -602,10 +499,10 @@ class TestController extends Controller
             'languages_count' => 0,
             'recent_tests' => [],
             'score_distribution' => [
-                'excellent' => 0,  // 90%+
-                'good' => 0,       // 75-89%
-                'average' => 0,    // 60-74%
-                'poor' => 0        // <60%
+                'excellent' => 0,
+                'good' => 0,
+                'average' => 0,
+                'poor' => 0
             ]
         ];
 
@@ -620,7 +517,6 @@ class TestController extends Controller
                 $totalPercentage += $percentage;
                 $scores[] = $percentage;
 
-                // Score distribution
                 if ($percentage >= 90) {
                     $stats['score_distribution']['excellent']++;
                 } elseif ($percentage >= 75) {

@@ -52,18 +52,16 @@ class TestAssignmentController extends Controller
             'is_active' => 'boolean'
         ]);
 
-        // Проверяем наличие достаточного количества вопросов
         $availableQuestions = Question::where('subject_id', $validated['subject_id'])
             ->where('language_id', $validated['language_id'])
             ->count();
 
         if ($availableQuestions < $validated['question_count']) {
             return back()->withErrors([
-                'question_count' => "Бу фан ва тил учун фақат {$availableQuestions} та савол мавжуд. Камроқ савол сони киритинг."
+                'question_count' => __('Only :count questions available for this subject and language. Please enter fewer questions.', ['count' => $availableQuestions])
             ])->withInput();
         }
 
-        // Проверяем, нет ли уже активного теста для этой группы в это время
         $conflictExists = TestAssignment::where('group_id', $validated['group_id'])
             ->where('is_active', true)
             ->where(function ($query) use ($validated) {
@@ -78,7 +76,7 @@ class TestAssignmentController extends Controller
 
         if ($conflictExists) {
             return back()->withErrors([
-                'start_time' => 'Бу гуруҳ учун шу вақтда бошқа фаол тест мавжуд.'
+                'start_time' => __('Another active test exists for this group at this time.')
             ])->withInput();
         }
 
@@ -86,7 +84,6 @@ class TestAssignmentController extends Controller
 
         $assignment = TestAssignment::create($validated);
 
-        // Создаем записи test_results для всех студентов группы
         $students = DB::table('students')
             ->where('group_id', $validated['group_id'])
             ->get();
@@ -103,7 +100,7 @@ class TestAssignmentController extends Controller
         }
 
         return redirect()->route('admin.test-assignments.index')
-            ->with('success', 'Тест топшириқ муваффақиятли яратилди!');
+            ->with('success', __('Test assignment created successfully!'));
     }
 
     public function show($id)
@@ -132,16 +129,15 @@ class TestAssignmentController extends Controller
     {
         $testAssignment = TestAssignment::findOrFail($testAssignment);
         if ($testAssignment->start_time <= now() && $testAssignment->testResults()->where('status', '!=', 'not_started')->exists()) {
-            return back()->with('error', 'Бошланган ёки тугалланган тестни таҳрирлаб бўлмайди.');
+            return back()->with('error', __('Cannot edit a test that has started or completed.'));
         }
         return view('pages.admin.test-assignments.edit', compact('testAssignment'));
     }
 
     public function update(Request $request, TestAssignment $testAssignment)
     {
-        // Проверяем, не начался ли тест
         if ($testAssignment->testResults()->where('status', '!=', 'not_started')->exists()) {
-            return back()->with('error', 'Бошланган тестни таҳрирлаб бўлмайди.');
+            return back()->with('error', __('Cannot edit a started test.'));
         }
 
         $validated = $request->validate([
@@ -156,14 +152,13 @@ class TestAssignmentController extends Controller
             'is_active' => 'boolean'
         ]);
 
-        // Проверяем наличие вопросов
         $availableQuestions = Question::where('subject_id', $validated['subject_id'])
             ->where('language_id', $validated['language_id'])
             ->count();
 
         if ($availableQuestions < $validated['question_count']) {
             return back()->withErrors([
-                'question_count' => "Бу фан ва тил учун фақат {$availableQuestions} та савол мавжуд."
+                'question_count' => __('Only :count questions available for this subject and language.', ['count' => $availableQuestions])
             ])->withInput();
         }
 
@@ -171,26 +166,24 @@ class TestAssignmentController extends Controller
 
         $testAssignment->update($validated);
 
-        // Обновляем total_questions для всех результатов
         $testAssignment->testResults()->update([
             'total_questions' => $validated['question_count']
         ]);
 
         return redirect()->route('admin.test-assignments.index')
-            ->with('success', 'Тест топшириқ муваффақиятли янгиланди!');
+            ->with('success', __('Test assignment updated successfully!'));
     }
 
     public function destroy(TestAssignment $testAssignment)
     {
-        // Проверяем, есть ли завершенные тесты
         if ($testAssignment->testResults()->where('status', 'completed')->exists()) {
-            return back()->with('error', 'Тугалланган натижалари бўлган тестни ўчириб бўлмайди.');
+            return back()->with('error', __('Cannot delete a test with completed results.'));
         }
 
         $testAssignment->delete();
 
         return redirect()->route('admin.test-assignments.index')
-            ->with('success', 'Тест топшириқ ўчирилди.');
+            ->with('success', __('Test assignment deleted.'));
     }
 
     public function toggleStatus(TestAssignment $testAssignment)
@@ -199,9 +192,9 @@ class TestAssignmentController extends Controller
             'is_active' => !$testAssignment->is_active
         ]);
 
-        $status = $testAssignment->is_active ? 'фаоллаштирилди' : 'нофаол қилинди';
+        $status = $testAssignment->is_active ? __('activated') : __('deactivated');
 
-        return back()->with('success', "Тест {$status}.");
+        return back()->with('success', __('Test :status.', ['status' => $status]));
     }
 
     public function results($testAssignment)
@@ -216,7 +209,6 @@ class TestAssignmentController extends Controller
         return view('pages.admin.test-assignments.results', compact('testAssignment', 'results'));
     }
 
-    // AJAX методы для динамической загрузки
     public function getGroupsByFaculty(Request $request)
     {
         $groups = Group::where('faculty_id', $request->faculty_id)
@@ -232,8 +224,6 @@ class TestAssignmentController extends Controller
 
         return response()->json($groups);
     }
-
-    
 
     public function studentDetail($testAssignmentId, $testResultId)
     {

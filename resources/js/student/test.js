@@ -545,7 +545,18 @@ document.addEventListener("DOMContentLoaded", function () {
             allowEscapeKey: false,
         }).then(() => {
             if (testData.routes && testData.routes.logout) {
-                window.location.href = testData.routes.logout;
+                const form = document.createElement("form");
+                form.method = "POST";
+                form.action = testData.routes.logout;
+
+                const csrfInput = document.createElement("input");
+                csrfInput.type = "hidden";
+                csrfInput.name = "_token";
+                csrfInput.value = testData.csrfToken;
+                form.appendChild(csrfInput);
+
+                document.body.appendChild(form);
+                form.submit();
             } else {
                 window.location.href = "/student/home";
             }

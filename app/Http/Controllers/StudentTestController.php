@@ -22,7 +22,7 @@ class StudentTestController extends Controller
         if (!$student) {
             return view('student.home', [
                 'tests' => collect()
-            ])->with('error', 'Студент маълумотлари топилмади');
+            ])->with('error', __('Student information not found'));
         }
 
         $availableTests = TestAssignment::where('group_id', $student->group_id)
@@ -57,35 +57,35 @@ class StudentTestController extends Controller
         if (!$student) {
             return response()->json([
                 'success' => false,
-                'message' => 'Студент маълумотлари топилмади!'
+                'message' => __('Student information not found')
             ], 403);
         }
 
         if ($testAssignment->group_id != $student->group_id) {
             return response()->json([
                 'success' => false,
-                'message' => "Сиз бу тестга рухсат йўқ!"
+                'message' => __('You are not allowed to take this test')
             ], 403);
         }
 
         if (!$testAssignment->is_active) {
             return response()->json([
                 'success' => false,
-                'message' => 'Тест фаол эмас!'
+                'message' => __('The test is not active')
             ], 403);
         }
 
         if ($testAssignment->start_time > now()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Тест ҳали бошланмаган!'
+                'message' => __('The test has not started yet')
             ], 403);
         }
 
         if ($testAssignment->end_time < now()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Тест вақти тугаган!'
+                'message' => __('The test time has expired')
             ], 403);
         }
 
@@ -96,14 +96,14 @@ class StudentTestController extends Controller
         if (!$testResult) {
             return response()->json([
                 'success' => false,
-                'message' => 'Тест топилмади!'
+                'message' => __('Test not found')
             ], 404);
         }
 
         if ($testResult->status == 'completed') {
             return response()->json([
                 'success' => false,
-                'message' => 'Сиз аллақачон бу тестни топшириб бўлгансиз!'
+                'message' => __('You have already completed this test')
             ], 403);
         }
 
@@ -121,7 +121,7 @@ class StudentTestController extends Controller
                 ->get();
 
             if ($topics->isEmpty()) {
-                throw new \Exception('Бу фан учун мавзулар топилмади!');
+                throw new \Exception(__('No topics found for this subject'));
             }
 
             $totalQuestions = $testAssignment->question_count;
@@ -166,7 +166,7 @@ class StudentTestController extends Controller
 
             if ($selectedQuestions->count() < $totalQuestions) {
                 throw new \Exception(
-                    "Етарли савол йўқ! Керак: {$totalQuestions}, Мавжуд: {$selectedQuestions->count()}"
+                    __("Not enough questions available") . " ({$selectedQuestions->count()} / {$totalQuestions})"
                 );
             }
 
@@ -208,7 +208,7 @@ class StudentTestController extends Controller
         $testAssignment = TestAssignment::findOrFail($id);
 
         if (!$student) {
-            return redirect()->route('student.home')->with('error', 'Студент маълумотлари топилмади');
+            return redirect()->route('student.home')->with('error', __('Student information not found'));
         }
 
         $testResult = TestResult::where('test_assignment_id', $testAssignment->id)
@@ -223,22 +223,21 @@ class StudentTestController extends Controller
                 },
                 'question.answers' => function ($query) use ($testAssignment) {
                     $query->where('language_id', $testAssignment->language_id)
-                        ->inRandomOrder(); // ✅ Har safar random tartib
+                        ->inRandomOrder();
                 }
             ])
             ->get();
 
         $questions = $studentAnswers->pluck('question')->unique('id');
 
-        // ✅ To'g'ri vaqt hisoblash (sekundlarda)
         $elapsedSeconds = now()->diffInSeconds($testResult->started_at);
-        $totalSeconds = $testAssignment->duration * 60; // daqiqadan sekundga
+        $totalSeconds = $testAssignment->duration * 60;
         $remainingSeconds = max(0, $totalSeconds - $elapsedSeconds);
 
         if ($remainingSeconds == 0) {
             $this->finishTest($testResult);
             return redirect()->route('student.test.result', $testAssignment)
-                ->with('warning', 'Вақт тугади!');
+                ->with('warning', __('Time is over'));
         }
 
         return view('pages.student.test', [
@@ -247,7 +246,7 @@ class StudentTestController extends Controller
             'questions' => $questions,
             'studentAnswers' => $studentAnswers,
             'language' => $testAssignment->language,
-            'remainingSeconds' => $remainingSeconds // ✅ Sekundda yuboramiz
+            'remainingSeconds' => $remainingSeconds
         ]);
     }
 
@@ -260,14 +259,6 @@ class StudentTestController extends Controller
 
         $studentAnswer = StudentAnswer::findOrFail($validated['student_answer_id']);
         $testResult = $studentAnswer->testResult;
-        $elapsedMinutes = now()->diffInMinutes($testResult->started_at);
-
-        // if ($elapsedMinutes >= $testAssignment->duration) {
-        //     return response()->json([
-        //         'success' => false,
-        //         'message' => 'Вақт тугади!'
-        //     ], 400);
-        // }
 
         $answer = \App\Models\Answer::findOrFail($validated['answer_id']);
 
@@ -309,7 +300,7 @@ class StudentTestController extends Controller
             if (!$student) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Студент маълумотлари топилмади!'
+                    'message' => __('Student information not found')
                 ], 403);
             }
 
@@ -323,14 +314,14 @@ class StudentTestController extends Controller
             if (!$testResult) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Test topilmadi!'
+                    'message' => __('Test not found')
                 ], 404);
             }
 
             if ($testResult->status === 'completed') {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Test allaqachon yakunlangan!',
+                    'message' => __('The test has already been completed'),
                     'redirect_url' => route('student.home')
                 ], 400);
             }
@@ -338,7 +329,7 @@ class StudentTestController extends Controller
             if ($testResult->status === 'not_started') {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Test boshlanmagan!'
+                    'message' => __('The test has not started yet')
                 ], 400);
             }
 
@@ -354,7 +345,7 @@ class StudentTestController extends Controller
             Log::error('Submit test error: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => 'Xatolik yuz berdi: ' . $e->getMessage()
+                'message' => __('An error occurred') . ': ' . $e->getMessage()
             ], 500);
         }
     }
