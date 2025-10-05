@@ -458,5 +458,17 @@
     "Not enough questions available": "Сораўлар жеткиликли емес",
     "Time is up": "ўақыт питти",
     "Test has already been completed": "Тест әллеқашан тамамланған",
-    "The test has not started yet": "Тест еле басланбады"
+    "The test has not started yet": "Тест еле басланбады",
+    "Only :count questions available for this subject and language. Please enter fewer questions.": "Бул пән ҳәм тил ушын тек :count сораў бар. Азырақ сораўлар санын киргизиң",
+    "Another active test exists for this group at this time.": "Бул топар ушын ҳәзирги ўақытта басқа актив тест бар",
+    "Test assignment created successfully!": "Тест тапсырмасы жаратылды!",
+    "Cannot edit a test that has started or completed.": "Басланган яки тамамланган тестти редакторлаў мүмкин емес",
+    "Cannot edit a started test.": "Басланған тестти редакторлаў мүмкин емес",
+    "Only :count questions available for this subject and language.": "Бул пән ҳәм тил ушын тек :count сораў бар.",
+    "Test assignment updated successfully!": "Тест тапсырмасы табыслы жаңаланды!",
+    "Cannot delete a test with completed results.": "Тамамланган нәтийжелери болган тестти өширип болмайды",
+    "Test assignment deleted.": "Тест тапсырмасы өширилди",
+    "activated": "активлестирилди",
+    "deactivated": "өширилди",
+    "Test :status.": "Тест :status."
 }
