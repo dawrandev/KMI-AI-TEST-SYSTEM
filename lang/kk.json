@@ -470,5 +470,22 @@
     "Test assignment deleted.": "Тест тапсырмасы өширилди",
     "activated": "активлестирилди",
     "deactivated": "өширилди",
-    "Test :status.": "Тест :status."
+    "Test :status.": "Тест :status.",
+    "Could not connect to server": "Серверге жалғанып болмайды",
+    "Test": "Тест",
+    "Add Question": "Сораў қосыў",
+    "Topic": "Тема",
+    "Select Topic": "Темани танлаң.",
+    "Upload File": "Файл жүклеў",
+    "Supported: .docx (Max: 10MB)": "Қоллап-қуўатланады: .docx (Макс: 10МБ)",
+    "Upload Questions": "Сораўларды жүклеў",
+    "Import Result": "Импорт нәтийжеси",
+    "No name": "Аты жоқ",
+    "Error loading topics": "Темаларды жүклеўде қәтелик",
+    "Uploading...": "Жүкленип атыр...",
+    "Server error occurred": "Сервер қәтеси жүз берди",
+    "questions uploaded successfully": "сораўлар табыслы жүкленди",
+    "questions with errors": "сораўда қәте",
+    "Question #": "Сораў №",
+    "Please fix the file and upload again.": "Илтимас, файлды дурыслап қайта жүклең"
 }

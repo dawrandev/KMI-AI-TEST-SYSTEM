@@ -259,22 +259,22 @@
             if (response.uploaded_count > 0) {
                 html += `<div class="alert alert-success">
                 <i class="icofont icofont-check-circled"></i> 
-                <strong>${response.uploaded_count}</strong> ta savol muvaffaqiyatli yuklandi
+                <strong>${response.uploaded_count}</strong> {{ __('questions uploaded successfully') }}
             </div>`;
             }
 
             if (response.error_count > 0) {
                 html += `<div class="alert alert-danger">
                 <i class="icofont icofont-close-circled"></i> 
-                <strong>${response.error_count}</strong> ta savolda xatolik
+                <strong>${response.error_count}</strong> {{ __('questions with errors') }}
             </div>`;
 
                 html += `<div class="table-responsive">
                 <table class="table table-bordered table-sm">
                     <thead>
                         <tr>
-                            <th width="100">Savol #</th>
-                            <th>Xatolik</th>
+                            <th width="100">{{ __('Question #') }}</th>
+                            <th>{{ __('Error') }}</th>
                         </tr>
                     </thead>
                     <tbody>`;
@@ -287,7 +287,7 @@
                 });
 
                 html += `</tbody></table></div>`;
-                html += `<p class="text-muted mt-3"><i class="icofont icofont-info-circle"></i> Iltimos, faylni to'g'rilab qayta yuklang.</p>`;
+                html += `<p class="text-muted mt-3"><i class="icofont icofont-info-circle"></i> {{ __('Please fix the file and upload again.') }}</p>`;
             }
 
             $('#resultContent').html(html);
