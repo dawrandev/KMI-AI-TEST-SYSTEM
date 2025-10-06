@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Repositories\Admin\QuestionRepository;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use PhpOffice\PhpWord\IOFactory;
 use Illuminate\Support\Facades\Storage;
@@ -37,12 +38,10 @@ class QuestionImportService
             // Set custom temp directory for PHPWord
             $customTempDir = storage_path('app/temp');
 
-            // Create directory if not exists
             if (!file_exists($customTempDir)) {
                 mkdir($customTempDir, 0755, true);
             }
 
-            // Override PHP temp directory for this process
             putenv('TMPDIR=' . $customTempDir);
             putenv('TEMP=' . $customTempDir);
             putenv('TMP=' . $customTempDir);
@@ -55,7 +54,36 @@ class QuestionImportService
             $questions = $this->parseQuestionsWithImages($phpWord, $filePath);
             Log::info('Questions parsed: ' . count($questions));
 
-            $this->saveQuestions($questions);
+            // BIRINCHI: BARCHA savollarni validatsiya qilish (saqlashdan OLDIN)
+            $this->validateAllQuestions($questions);
+
+            // Agar xatolar bo'lsa - to'xtat
+            if (!empty($this->errors)) {
+                Log::warning('Validation failed, found ' . count($this->errors) . ' errors');
+                return [
+                    'success' => false,
+                    'uploaded_count' => 0,
+                    'error_count' => count($this->errors),
+                    'errors' => $this->errors,
+                ];
+            }
+
+            // IKKINCHI: Agar hamma narsa to'g'ri bo'lsa - saqlash
+            DB::beginTransaction();
+
+            try {
+                $this->saveQuestions($questions);
+                DB::commit();
+                Log::info('All questions saved successfully');
+            } catch (\Exception $e) {
+                DB::rollBack();
+                Log::error('Save error, rolled back: ' . $e->getMessage());
+
+                $this->errors[] = [
+                    'line' => 'Database',
+                    'message' => 'Saqlashda xatolik: ' . $e->getMessage()
+                ];
+            }
         } catch (\Exception $e) {
             Log::error('Import error: ' . $e->getMessage());
             Log::error('Stack trace: ' . $e->getTraceAsString());
@@ -67,7 +95,7 @@ class QuestionImportService
         }
 
         return [
-            'success' => empty($this->errors) || $this->uploadedCount > 0,
+            'success' => empty($this->errors) && $this->uploadedCount > 0,
             'uploaded_count' => $this->uploadedCount,
             'error_count' => count($this->errors),
             'errors' => $this->errors,
@@ -208,6 +236,7 @@ class QuestionImportService
                 $currentQuestion['answers'][] = [
                     'text' => trim($matches[2]),
                     'is_correct' => true,
+                    'original_text' => $text, // Save full original text
                 ];
             }
             return;
@@ -217,8 +246,6 @@ class QuestionImportService
         if (preg_match('/^([A-Z])\.\s*(.+)/', $text, $matches)) {
             if ($currentQuestion) {
                 $answerText = trim($matches[2]);
-
-                // Check for * inside answer text
                 $isCorrect = false;
                 if (strpos($answerText, '*') !== false) {
                     $isCorrect = true;
@@ -229,6 +256,7 @@ class QuestionImportService
                 $currentQuestion['answers'][] = [
                     'text' => $answerText,
                     'is_correct' => $isCorrect,
+                    'original_text' => $text, // Save full original text
                 ];
             }
             return;
@@ -359,40 +387,22 @@ class QuestionImportService
      */
     protected function saveQuestions(array $questions): void
     {
-        foreach ($questions as $question) {
-            $validation = $this->validateQuestion($question);
-
-            if (!$validation['valid']) {
-                $this->errors[] = [
-                    'line' => $question['number'] ?? 'Unknown',
-                    'message' => $validation['message']
-                ];
-                continue;
+        foreach ($questions as $index => $question) {
+            // Default rasmni qo'shish
+            if (empty($question['image'])) {
+                $question['image'] = 'medicaltest.png';
             }
 
-            try {
-                // 🔥 Default rasmni qo‘shish
-                if (empty($question['image'])) {
-                    $question['image'] = 'medicaltest.png';
-                }
+            $this->repository->createQuestion([
+                'subject_id'    => $this->currentSubjectId,
+                'topic_id'      => $this->currentTopicId,
+                'language_id'   => $this->currentLanguageId,
+                'question_text' => $question['text'],
+                'image'         => $question['image'],
+                'answers'       => $question['answers'],
+            ]);
 
-                $this->repository->createQuestion([
-                    'subject_id'   => $this->currentSubjectId,
-                    'topic_id'     => $this->currentTopicId,
-                    'language_id'  => $this->currentLanguageId,
-                    'question_text' => $question['text'],
-                    'image'        => $question['image'],
-                    'answers'      => $question['answers'],
-                ]);
-
-                $this->uploadedCount++;
-            } catch (\Exception $e) {
-                Log::error('Error saving question: ' . $e->getMessage());
-                $this->errors[] = [
-                    'line' => $question['number'] ?? 'Unknown',
-                    'message' => 'Saqlashda xatolik: ' . $e->getMessage()
-                ];
-            }
+            $this->uploadedCount++;
         }
     }
 
@@ -403,6 +413,13 @@ class QuestionImportService
     {
         if (empty($question['text'])) {
             return ['valid' => false, 'message' => 'Savol matni topilmadi'];
+        }
+
+        // Process formulas
+        try {
+            $this->processFormulas($question['text']);
+        } catch (\Exception $e) {
+            return ['valid' => false, 'message' => $e->getMessage()];
         }
 
         if (empty($question['answers']) || count($question['answers']) < 2) {
@@ -429,5 +446,94 @@ class QuestionImportService
         }
 
         return ['valid' => true, 'message' => ''];
+    }
+
+    /**
+     * Validate answer format - must have dot after letter
+     */
+    protected function validateAnswerFormat(array $answers, $questionNumber): void
+    {
+        Log::info("=== Validating Question #{$questionNumber} ===");
+        Log::info("Total answers: " . count($answers));
+
+        foreach ($answers as $index => $answer) {
+            $originalText = $answer['original_text'] ?? null;
+
+            Log::info("Answer #{$index}:");
+            Log::info("  text: " . ($answer['text'] ?? 'NULL'));
+            Log::info("  original_text: " . ($originalText ?? 'NULL'));
+            Log::info("  is_correct: " . ($answer['is_correct'] ? 'true' : 'false'));
+
+            if (!$originalText) {
+                // Agar original_text bo'lmasa, skip qilish
+                Log::warning("  No original_text, skipping validation");
+                continue;
+            }
+
+            // Remove * from start if present
+            $textToCheck = ltrim($originalText, '*');
+            $textToCheck = trim($textToCheck);
+
+            $expectedLetter = chr(65 + $index); // A, B, C, D...
+
+            // Check: Must have dot after letter
+            if (!preg_match('/^' . preg_quote($expectedLetter, '/') . '\./', $textToCheck)) {
+                throw new \Exception(
+                    "Savol #{$questionNumber}, Variant: " .
+                        "'{$expectedLetter}.' (harf va nuqta) topilmadi. " .
+                        "Topilgan matn: '{$originalText}'"
+                );
+            }
+
+            Log::info("  ✓ Format to'g'ri");
+        }
+    }
+
+    /**
+     * Process and validate formulas in text
+     */
+    protected function processFormulas(string $text): string
+    {
+        // Find all formulas in [[formula]] format
+        preg_match_all('/\[\[(.+?)\]\]/', $text, $matches);
+
+        if (!empty($matches[1])) {
+            foreach ($matches[1] as $formula) {
+                if (empty(trim($formula))) {
+                    throw new \Exception("Bo'sh formula topildi: [[]]");
+                }
+                Log::info("Formula topildi: [[{$formula}]]");
+            }
+        }
+
+        return $text;
+    }
+
+    protected function validateAllQuestions(array $questions): void
+    {
+        foreach ($questions as $index => $question) {
+            $questionNumber = $question['number'] ?? ($index + 1);
+
+            try {
+                // Savol validatsiyasi
+                $validation = $this->validateQuestion($question);
+                if (!$validation['valid']) {
+                    $this->errors[] = [
+                        'line' => $questionNumber,
+                        'message' => $validation['message']
+                    ];
+                    continue; // Keyingi savolni tekshirish uchun davom et
+                }
+
+                // Variant formatini tekshirish
+                $this->validateAnswerFormat($question['answers'], $questionNumber);
+            } catch (\Exception $e) {
+                // Xatoni yig'ish, lekin to'xtatmaslik
+                $this->errors[] = [
+                    'line' => $questionNumber,
+                    'message' => $e->getMessage()
+                ];
+            }
+        }
     }
 }

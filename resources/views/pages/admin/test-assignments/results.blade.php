@@ -37,13 +37,9 @@
                             </div>
                         </div>
                         <div class="col-md-4 text-end">
-                            <button class="btn btn-success" onclick="exportToExcel()">
+                            <button class="btn btn-success" onclick="window.location.href='{{ route('admin.test-assignments.export-excel', $testAssignment) }}'">
                                 <i class="icofont icofont-file-excel"></i>
                                 {{ __('Export to Excel') }}
-                            </button>
-                            <button class="btn btn-info" onclick="window.print()">
-                                <i class="icofont icofont-print"></i>
-                                {{ __('Print') }}
                             </button>
                         </div>
                     </div>
@@ -101,7 +97,7 @@
                             <th class="text-center">{{ __('Started At') }}</th>
                             <th class="text-center">{{ __('Completed At') }}</th>
                             <th class="text-center">{{ __('Duration') }}</th>
-                            <th class="text-center">{{ __('Grade') }}</th>
+                            <th class="text-center">{{ __('Score') }}</th>
                             <th width="100" class="text-center">{{ __('Actions') }}</th>
                         </tr>
                     </thead>
@@ -207,20 +203,9 @@
                                 @endif
                             </td>
 
-                            <!-- Grade -->
                             <td class="text-center">
                                 @if($result->status == 'completed')
-                                @php
-                                $grade = $result->score >= 90 ? 'A' :
-                                ($result->score >= 80 ? 'B' :
-                                ($result->score >= 70 ? 'C' :
-                                ($result->score >= 60 ? 'D' : 'F')));
-                                $gradeColor = $result->score >= 90 ? 'success' :
-                                ($result->score >= 80 ? 'info' :
-                                ($result->score >= 70 ? 'primary' :
-                                ($result->score >= 60 ? 'warning' : 'danger')));
-                                @endphp
-                                <span class="badge bg-{{ $gradeColor }} fs-5">{{ $grade }}</span>
+                                <strong class="fs-5">{{ $result->score }}%</strong>
                                 @else
                                 <span class="text-muted">-</span>
                                 @endif

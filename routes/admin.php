@@ -97,6 +97,7 @@ Route::middleware('auth', 'admin')->group(function () {
             Route::get('questions/available', 'getAvailableQuestions')->name('questions.available');
             Route::get('/{testAssignment}/student/{testResult}', 'studentDetail')->name('student-detail');
             Route::get('test-assignments/{testAssignment}/student/{testResult}/pdf', 'downloadPdf')->name('student-pdf');
+            Route::get('test-assignments/{testAssignment}/export-excel', 'exportExcel')->name('export-excel');
         });
 
 

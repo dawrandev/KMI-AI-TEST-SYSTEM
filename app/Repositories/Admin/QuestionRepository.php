@@ -11,30 +11,29 @@ class QuestionRepository
 {
     /**
      * Create question with answers and image
+     * NOTE: No transaction here - handled by Service layer
      */
     public function createQuestion(array $data): Question
     {
-        return DB::transaction(function () use ($data) {
-            // Create question
-            $question = Question::create([
-                'subject_id' => $data['subject_id'],
-                'topic_id'   => $data['topic_id'],
+        // Create question
+        $question = Question::create([
+            'subject_id' => $data['subject_id'],
+            'topic_id'   => $data['topic_id'],
+            'language_id' => $data['language_id'],
+            'text'       => $data['question_text'],
+            'image'      => $data['image'] ?? null,
+        ]);
+
+        // Create answers
+        foreach ($data['answers'] as $answerData) {
+            $question->answers()->create([
                 'language_id' => $data['language_id'],
-                'text'       => $data['question_text'],
-                'image'      => $data['image'] ?? null,
+                'text'        => $answerData['text'],
+                'is_correct'  => $answerData['is_correct'],
             ]);
+        }
 
-            // Create answers
-            foreach ($data['answers'] as $answerData) {
-                $question->answers()->create([
-                    'language_id' => $data['language_id'],
-                    'text'        => $answerData['text'],
-                    'is_correct'  => $answerData['is_correct'],
-                ]);
-            }
-
-            return $question->load(['answers']);
-        });
+        return $question->load(['answers']);
     }
 
     /**

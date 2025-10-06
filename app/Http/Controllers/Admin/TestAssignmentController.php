@@ -13,6 +13,11 @@ use App\Models\TestResult;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
 
 class TestAssignmentController extends Controller
 {
@@ -276,5 +281,88 @@ class TestAssignmentController extends Controller
 
         $filename = "test_result_{$testResult->student->full_name}_{$testAssignment->id}.pdf";
         return $pdf->download($filename);
+    }
+
+    public function exportExcel($testAssignment)
+    {
+        $testAssignment = TestAssignment::findOrFail($testAssignment);
+        $results = $testAssignment->testResults()
+            ->with('student')
+            ->orderByDesc('score')
+            ->get();
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+
+        // Excel fayl nomi
+        $date = $testAssignment->start_time->format('d.m.Y');
+        $groupName = $testAssignment->group->name;
+        $subjectName = optional($testAssignment->subject->translations->firstWhere('language_id', currentLanguageId()))->name;
+
+        // Title
+        $sheet->mergeCells('A1:J1');
+        $sheet->setCellValue('A1', "{$groupName} - {$subjectName} ({$date})");
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(16);
+        $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        // Headers
+        $headers = ['#', 'Student Name', 'Login', 'Status', 'Score (%)', 'Correct Answers', 'Started At', 'Completed At', 'Duration (min)', 'Grade'];
+        $sheet->fromArray($headers, null, 'A3');
+
+        // Header styling
+        $headerStyle = [
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '4472C4']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER]
+        ];
+        $sheet->getStyle('A3:J3')->applyFromArray($headerStyle);
+
+        // Data
+        $row = 4;
+        foreach ($results as $index => $result) {
+            $duration = $result->start_time && $result->completed_at
+                ? $result->start_time->diffInMinutes($result->completed_at)
+                : '-';
+
+            $grade = $result->status == 'completed'
+                ? ($result->score >= 90 ? 'A' : ($result->score >= 80 ? 'B' : ($result->score >= 70 ? 'C' : ($result->score >= 60 ? 'D' : 'F'))))
+                : '-';
+
+            $sheet->setCellValue('A' . $row, $index + 1);
+            $sheet->setCellValue('B' . $row, $result->student->full_name);
+            $sheet->setCellValue('C' . $row, $result->student->login);
+            $sheet->setCellValue('D' . $row, __(ucfirst($result->status)));
+            $sheet->setCellValue('E' . $row, $result->status == 'completed' ? $result->score : '-');
+            $sheet->setCellValue('F' . $row, $result->status == 'completed' ? "{$result->correct_answers}/{$result->total_questions}" : '-');
+            $sheet->setCellValue('G' . $row, $result->start_time ? $result->start_time->format('d.m.Y H:i') : '-');
+            $sheet->setCellValue('H' . $row, $result->completed_at ? $result->completed_at->format('d.m.Y H:i') : '-');
+            $sheet->setCellValue('I' . $row, $duration);
+            $sheet->setCellValue('J' . $row, $grade);
+
+            $row++;
+        }
+
+        // Auto size columns
+        foreach (range('A', 'J') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        // Borders
+        $styleArray = [
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => Border::BORDER_THIN,
+                ],
+            ],
+        ];
+        $sheet->getStyle('A3:J' . ($row - 1))->applyFromArray($styleArray);
+
+        $writer = new Xlsx($spreadsheet);
+        $filename = "{$groupName}_{$date}_test_results.xlsx";
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header("Content-Disposition: attachment; filename=\"{$filename}\"");
+        $writer->save('php://output');
+        exit;
     }
 }
