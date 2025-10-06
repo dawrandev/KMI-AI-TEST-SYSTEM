@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\TopicRequest;
 use App\Http\Requests\Admin\TopicUpdateRequest;
-use App\Services\admin\TopicService;
+use App\Services\Admin\TopicService;
 use Illuminate\Http\Request;
 
 class TopicController extends Controller

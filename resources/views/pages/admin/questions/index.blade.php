@@ -496,7 +496,8 @@
                 </div>
             `);
 
-            $.get("{{ route('admin.questions.show', '') }}/" + questionId, {
+            $.get("{{ route('admin.questions.show', ':id') }}".replace(':id', questionId), {
+
                     language_id: languageId
                 })
                 .done(function(response) {
