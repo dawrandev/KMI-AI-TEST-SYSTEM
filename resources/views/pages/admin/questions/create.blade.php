@@ -54,7 +54,7 @@
                         <!-- File Upload -->
                         <div class="mb-3">
                             <label class="form-label">{{ __('Upload File') }} <span class="text-danger">*</span></label>
-                            <input type="file" name="file" id="file" class="form-control" accept=".docx">
+                            <input type="file" name="file" id="file" class="form-control" accept=".docx,.html,.htm">
                             <small class="text-muted d-block mt-1">{{ __('Supported: .docx (Max: 10MB)') }}</small>
                             <div class="invalid-feedback"></div>
                         </div>

@@ -201,6 +201,8 @@ class QuestionImportService
 
     /**
      * Process text element
+    /**
+     * Process text element
      */
     protected function processTextElement($element, &$currentQuestion, &$questions): void
     {
@@ -214,9 +216,8 @@ class QuestionImportService
             return;
         }
 
-        // Check if this is a new question (e.g., "1. Question text")
+        // Check if this is a new question
         if (preg_match('/^(\d+)\.\s*(.+)/', $text, $matches)) {
-            // Save previous question
             if ($currentQuestion) {
                 $questions[] = $currentQuestion;
             }
@@ -230,20 +231,20 @@ class QuestionImportService
             return;
         }
 
-        // Check if this is an answer with * at the beginning (e.g., "*A. Answer")
-        if (preg_match('/^\*([A-Z])\.\s*(.+)/', $text, $matches)) {
+        // Answer with * and BOTH formats: *a) or *A.
+        if (preg_match('/^\*([A-Za-z])[\.\)]\s*(.+)/', $text, $matches)) {
             if ($currentQuestion) {
                 $currentQuestion['answers'][] = [
                     'text' => trim($matches[2]),
                     'is_correct' => true,
-                    'original_text' => $text, // Save full original text
+                    'original_text' => $text,
                 ];
             }
             return;
         }
 
-        // Check if this is a regular answer (e.g., "A. Answer")
-        if (preg_match('/^([A-Z])\.\s*(.+)/', $text, $matches)) {
+        // Regular answer: a) or A. or b) or B.
+        if (preg_match('/^([A-Za-z])[\.\)]\s*(.+)/', $text, $matches)) {
             if ($currentQuestion) {
                 $answerText = trim($matches[2]);
                 $isCorrect = false;
@@ -256,24 +257,24 @@ class QuestionImportService
                 $currentQuestion['answers'][] = [
                     'text' => $answerText,
                     'is_correct' => $isCorrect,
-                    'original_text' => $text, // Save full original text
+                    'original_text' => $text,
                 ];
             }
             return;
         }
 
-        // Continue previous question or answer text
+        // Continue previous text
         if ($currentQuestion) {
             if (empty($currentQuestion['answers'])) {
-                // Add to question text
                 $currentQuestion['text'] .= ' ' . $text;
             } else {
-                // Add to last answer text
                 $lastIndex = count($currentQuestion['answers']) - 1;
                 $currentQuestion['answers'][$lastIndex]['text'] .= ' ' . $text;
             }
         }
     }
+
+
 
     /**
      * Process image element
@@ -367,6 +368,7 @@ class QuestionImportService
         }
     }
 
+
     /**
      * Clean text from HTML entities and extra spaces
      */
@@ -451,63 +453,60 @@ class QuestionImportService
     /**
      * Validate answer format - must have dot after letter
      */
+    /**
+     * Validate answer format
+     */
     protected function validateAnswerFormat(array $answers, $questionNumber): void
     {
         Log::info("=== Validating Question #{$questionNumber} ===");
-        Log::info("Total answers: " . count($answers));
 
         foreach ($answers as $index => $answer) {
             $originalText = $answer['original_text'] ?? null;
 
-            Log::info("Answer #{$index}:");
-            Log::info("  text: " . ($answer['text'] ?? 'NULL'));
-            Log::info("  original_text: " . ($originalText ?? 'NULL'));
-            Log::info("  is_correct: " . ($answer['is_correct'] ? 'true' : 'false'));
-
             if (!$originalText) {
-                // Agar original_text bo'lmasa, skip qilish
-                Log::warning("  No original_text, skipping validation");
                 continue;
             }
 
-            // Remove * from start if present
+            // Remove * from start
             $textToCheck = ltrim($originalText, '*');
             $textToCheck = trim($textToCheck);
 
-            $expectedLetter = chr(65 + $index); // A, B, C, D...
+            // Expected letter (a/A, b/B, c/C, d/D...)
+            $expectedLetterLower = chr(97 + $index); // a, b, c, d
+            $expectedLetterUpper = chr(65 + $index); // A, B, C, D
 
-            // Check: Must have dot after letter
-            if (!preg_match('/^' . preg_quote($expectedLetter, '/') . '\./', $textToCheck)) {
+            // Check: Must have letter and dot or parenthesis
+            $pattern = '/^[' . $expectedLetterLower . $expectedLetterUpper . '][\.\)]/';
+
+            if (!preg_match($pattern, $textToCheck)) {
                 throw new \Exception(
                     "Savol #{$questionNumber}, Variant: " .
-                        "'{$expectedLetter}.' (harf va nuqta) topilmadi. " .
-                        "Topilgan matn: '{$originalText}'"
+                        "'{$expectedLetterLower})' yoki '{$expectedLetterUpper}.' formatida bo'lishi kerak. " .
+                        "Topilgan: '{$textToCheck}'"
                 );
             }
 
-            Log::info("  ✓ Format to'g'ri");
+            Log::info("  ✓ Variant format to'g'ri: {$textToCheck}");
         }
     }
 
-    /**
-     * Process and validate formulas in text
-     */
     protected function processFormulas(string $text): string
     {
-        // Find all formulas in [[formula]] format
-        preg_match_all('/\[\[(.+?)\]\]/', $text, $matches);
+        // Find formulas in $$...$$ format
+        preg_match_all('/\$\$(.+?)\$\$/', $text, $matches);
 
         if (!empty($matches[1])) {
             foreach ($matches[1] as $formula) {
                 if (empty(trim($formula))) {
-                    throw new \Exception("Bo'sh formula topildi: [[]]");
+                    throw new \Exception("Bo'sh formula topildi: $$$$");
                 }
-                Log::info("Formula topildi: [[{$formula}]]");
+                Log::info("Formula topildi: \$\${$formula}\$\$");
             }
         }
 
-        return $text;
+        return $text; // Return as is, MathJax will render on frontend
     }
+
 
     protected function validateAllQuestions(array $questions): void
     {
