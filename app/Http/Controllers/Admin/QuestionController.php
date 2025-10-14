@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Answer;
 use App\Models\Question;
+use App\Models\Subject;
 use App\Repositories\Admin\QuestionRepository;
 use App\Services\Admin\QuestionImportService;
 use Exception;
@@ -29,6 +30,22 @@ class QuestionController extends Controller
 
     public function index(Request $request)
     {
+        if (!$request->has('subject_id') || empty($request->get('subject_id'))) {
+            $subjects = Subject::with(['translations' => function ($query) use ($request) {
+                if ($request->has('language_id') && !empty($request->get('language_id'))) {
+                    $query->where('language_id', $request->get('language_id'));
+                }
+            }])
+                ->withCount('questions')
+                ->get();
+
+            return view('pages.admin.questions.index', [
+                'subjects' => $subjects,
+                'questions' => null,
+                'showSubjects' => true
+            ]);
+        }
+
         $filters = [
             'language_id' => $request->get('language_id'),
             'subject_id'  => $request->get('subject_id'),
@@ -36,13 +53,37 @@ class QuestionController extends Controller
             'search'      => $request->get('search'),
         ];
 
-        $questions = $this->repository->getPaginated(20, $filters);
+        $questions = $this->repository->getPaginated(40, $filters);
 
         if ($request->ajax()) {
             return view('partials.admin.questions.question_list', compact('questions'))->render();
         }
 
-        return view('pages.admin.questions.index', compact('questions'));
+        return view('pages.admin.questions.index', [
+            'questions' => $questions,
+            'subjects' => null,
+            'showSubjects' => false
+        ]);
+    }
+    public function getSubjectsByLanguage(Request $request)
+    {
+        $languageId = $request->get('language_id');
+
+        $subjects = Subject::with(['translations' => function ($query) use ($languageId) {
+            if ($languageId) {
+                $query->where('language_id', $languageId);
+            }
+        }])
+            ->get()
+            ->map(function ($subject) {
+                return [
+                    'id' => $subject->id,
+                    'name' => $subject->translations->first()->name ?? 'No name',
+                    'questions_count' => $subject->questions()->count()
+                ];
+            });
+
+        return response()->json($subjects);
     }
 
     public function create()

@@ -34,6 +34,12 @@
                                     </td>
                                     <td class="text align-middle">
                                         <div class="btn-group btn-group-sm" role="group">
+                                            <a href="{{ route('admin.groups.faculties.index', $faculty) }}" class="btn btn-outline-info px-2 py-1">
+                                                <i class="icon-layers"></i>
+                                            </a>
+                                            <a href="{{ route('admin.students.faculties.index', $faculty) }}" class="btn btn-outline-info px-2 py-1">
+                                                <i class="icon-user"></i>
+                                            </a>
                                             <a href="{{ route('admin.faculties.edit', $faculty) }}" class="btn btn-outline-warning px-2 py-1">
                                                 <i class="icon-pencil"></i>
                                             </a>

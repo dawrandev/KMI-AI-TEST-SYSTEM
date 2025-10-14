@@ -20,13 +20,14 @@ Route::middleware('auth', 'admin')->group(function () {
         })->name('home');
 
         Route::controller(StudentController::class)->prefix('students')->as('students.')->group(function () {
-            Route::get('/students', 'index')->name('index');
-            Route::get('/students/create', 'create')->name('create');
-            Route::post('/students', 'store')->name('store');
-            Route::get('/students/{student}', 'show')->name('show');
-            Route::get('/students/{student}/edit', 'edit')->name('edit');
-            Route::put('/students/{student}', 'update')->name('update');
-            Route::delete('/students/{student}', 'destroy')->name('destroy');
+            Route::get('/index', 'index')->name('index');
+            Route::get('/faculties/{faculty}/index', 'index')->name('faculties.index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('', 'store')->name('store');
+            Route::get('/{student}', 'show')->name('show');
+            Route::get('/{student}/edit', 'edit')->name('edit');
+            Route::put('/{student}', 'update')->name('update');
+            Route::delete('/{student}', 'destroy')->name('destroy');
         });
         Route::controller(QuestionController::class)->prefix('questions')->as('questions.')->group(function () {
             Route::get('/index', 'index')->name('index');
@@ -37,6 +38,7 @@ Route::middleware('auth', 'admin')->group(function () {
             Route::delete('/{question}', 'destroy')->name('destroy');
             Route::get('/{question}/show', 'show')->name('show');
             Route::post('/import', 'import')->name('import');
+            Route::get('/questions/subjects-by-language',  'getSubjectsByLanguage')->name('subjects-by-language');
         });
 
         Route::controller(FacultyController::class)->prefix('faculties')->as('faculties.')->group(function () {
@@ -50,6 +52,7 @@ Route::middleware('auth', 'admin')->group(function () {
 
         Route::controller(GroupController::class)->prefix('groups')->as('groups.')->group(function () {
             Route::get('/index', 'index')->name('index');
+            Route::get('/faculties/{faculty}/index', 'index')->name('faculties.index');
             Route::get('/create', 'create')->name('create');
             Route::post('/store', 'store')->name('store');
             Route::get('/{group}/edit', 'edit')->name('edit');
@@ -100,7 +103,8 @@ Route::middleware('auth', 'admin')->group(function () {
             Route::get('test-assignments/{testAssignment}/export-excel', 'exportExcel')->name('export-excel');
         });
 
-
-        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::controller(DashboardController::class)->prefix('dashboard')->as('dashboard.')->group(function () {
+            Route::get('/index', 'index')->name('index');
+        });
     });
 });

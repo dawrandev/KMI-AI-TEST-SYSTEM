@@ -11,6 +11,31 @@
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15) !important;
 }
 
+/* Subject Cards - Yangi qo'shildi */
+.subject-card {
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: 2px solid #e3e6f0;
+    min-height: 150px;
+}
+
+.subject-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    border-color: var(--bs-primary);
+}
+
+.subject-card .subject-icon {
+    font-size: 3rem;
+    color: var(--bs-primary);
+}
+
+.questions-count {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--bs-success);
+}
+
 /* Language Selector */
 .language-selector .btn-check:checked + .btn-outline-primary {
     background-color: var(--bs-primary);
@@ -203,6 +228,19 @@
     .question-card {
         min-height: 200px;
     }
+
+    /* Subject cards responsive */
+    .subject-card {
+        min-height: 130px;
+    }
+
+    .subject-card .subject-icon {
+        font-size: 2.5rem;
+    }
+
+    .questions-count {
+        font-size: 1.2rem;
+    }
 }
 
 /* Mobile Styles (576px and down) */
@@ -265,6 +303,23 @@
     .card-body {
         padding: 15px 10px;
     }
+
+    /* Subject cards mobile */
+    .subject-card {
+        min-height: 120px;
+    }
+
+    .subject-card .subject-icon {
+        font-size: 2rem;
+    }
+
+    .subject-card .card-title {
+        font-size: 0.95rem;
+    }
+
+    .questions-count {
+        font-size: 1rem;
+    }
 }
 
 /* Extra Small Mobile Styles (480px and down) */
@@ -294,5 +349,22 @@
 
     .question-card .card-body {
         padding: 12px 8px !important;
+    }
+
+    /* Subject cards extra small */
+    .subject-card {
+        min-height: 110px;
+    }
+
+    .subject-card .subject-icon {
+        font-size: 1.8rem;
+    }
+
+    .subject-card .card-title {
+        font-size: 0.9rem;
+    }
+
+    .questions-count {
+        font-size: 0.9rem;
     }
 }

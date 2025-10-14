@@ -7,9 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 class Faculty extends Model
 {
     protected $fillable =
-    [
-        'id'
-    ];
+        [
+            'id'
+        ];
 
     public function translations()
     {
@@ -24,5 +24,14 @@ class Faculty extends Model
     public function testAssignments()
     {
         return $this->hasMany(TestAssignment::class);
+    }
+
+    public function students()
+    {
+        return $this->hasManyThrough(
+            Student::class,
+            Group::class,
+        );
+
     }
 }

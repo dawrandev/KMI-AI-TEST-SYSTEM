@@ -9,13 +9,9 @@ use Illuminate\Support\Facades\DB;
 
 class QuestionRepository
 {
-    /**
-     * Create question with answers and image
-     * NOTE: No transaction here - handled by Service layer
-     */
+
     public function createQuestion(array $data): Question
     {
-        // Create question
         $question = Question::create([
             'subject_id' => $data['subject_id'],
             'topic_id'   => $data['topic_id'],
@@ -24,7 +20,6 @@ class QuestionRepository
             'image'      => $data['image'] ?? null,
         ]);
 
-        // Create answers
         foreach ($data['answers'] as $answerData) {
             $question->answers()->create([
                 'language_id' => $data['language_id'],

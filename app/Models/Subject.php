@@ -24,4 +24,9 @@ class Subject extends Model
     {
         return $this->hasMany(TestAssignment::class);
     }
+
+    public function topics()
+    {
+        return $this->hasMany(Topic::class);
+    }
 }

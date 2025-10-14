@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StudentStoreRequest;
 use App\Http\Requests\Admin\StudentUpdateRequest;
+use App\Models\Faculty;
+use App\Models\Group;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\Admin\StudentsService;
@@ -14,13 +16,17 @@ class StudentController extends Controller
 {
     public function __construct(protected StudentsService $studentService) {}
 
-    public function index(Request $request)
+    public function index(Request $request, $faculty = null)
     {
-        $filters = $request->only(['search', 'faculty_id', 'group_id', 'per_page']);
+        if ($faculty) {
+            $faculty = Faculty::findOrFail($faculty);
+            $students = $faculty->students()->paginate($request->get('per_page', 10));
+        } else {
+            $filters = $request->only(['search', 'faculty_id', 'group_id', 'per_page']);
+            $students = $this->studentService->getAllStudents($filters);
+        }
 
-        $students = $this->studentService->getAllStudents($filters);
-
-        return view('pages.admin.students.index', compact('students'));
+        return view('pages.admin.students.index', compact('students', 'faculty'));
     }
 
     public function create()

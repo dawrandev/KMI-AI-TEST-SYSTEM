@@ -513,5 +513,18 @@
     "Please fix the file and upload again.": "Пожалуйста, исправьте файл и загрузите снова.",
     "Try adjusting your filters or create new questions": "Попробуйте изменить фильтры или создать новые вопросы",
     "Create Question": "Создать вопрос",
-    "No Statistics Available": "Статистика недоступна"
+    "No Statistics Available": "Статистика недоступна",
+    "Total faculties": "Всего факультетов",
+    "Total groups": "Всего групп",
+    "Total subjects": "Всего предметов",
+    "Groups by Faculty": "Группы по факультетам",
+    "Number of groups in each faculty": "Количество групп в каждом факультете",
+    "Students by Faculty": "Студенты по факультетам",
+    "Number of students in each faculty": "Количество студентов в каждом факультете",
+    "Students by Group": "Студенты по группам",
+    "Number of students in each group": "Количество студентов в каждой группе",
+    "Questions by Subject": "Вопросы по предметам",
+    "Top 10 subjects with most questions": "Топ 10 предметов с наибольшим количеством вопросов",
+    "groups": "группы",
+    "Number of Groups": "Количество групп"
 }

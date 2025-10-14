@@ -8,6 +8,8 @@ export default defineConfig({
                 "resources/css/app.css",
                 "resources/js/app.js",
                 "resources/js/alert.js",
+                "resources/css/admin/dashboard.css",
+                "resources/js/admin/dashboard.js",
 
                 "resources/js/admin/students/index.js",
                 "resources/js/admin/students/edit.js",

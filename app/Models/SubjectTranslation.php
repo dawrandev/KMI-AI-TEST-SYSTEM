@@ -16,4 +16,9 @@ class SubjectTranslation extends Model
     {
         return $this->belongsTo(Subject::class);
     }
+
+    public function language()
+    {
+        return $this->belongsTo(Language::class);
+    }
 }

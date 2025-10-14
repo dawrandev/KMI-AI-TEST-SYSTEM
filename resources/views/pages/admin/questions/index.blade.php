@@ -5,17 +5,7 @@
 @push('css')
 <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/vendors/select2.css') }}">
 @vite(['resources/css/admin/questions/index.css'])
-@endpush
-
-@section('content')
-<x-admin.breadcrumb :title="__('Questions Management')">
-    <a href="{{ route('admin.questions.create') }}" class="btn btn-primary">
-        <i class="icofont icofont-plus"></i>
-        {{__('Add New Question')}}
-    </a>
-</x-admin.breadcrumb>
 <style>
-    /* Question Cards Styling */
     .question-card {
         min-height: 220px;
         border: 1px solid #e3e6f0 !important;
@@ -26,6 +16,30 @@
     .question-card:hover {
         transform: translateY(-3px) !important;
         box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15) !important;
+    }
+
+    .subject-card {
+        transition: all 0.3s ease;
+        cursor: pointer;
+        border: 2px solid #e3e6f0;
+        min-height: 150px;
+    }
+
+    .subject-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        border-color: var(--bs-primary);
+    }
+
+    .subject-card .subject-icon {
+        font-size: 3rem;
+        color: var(--bs-primary);
+    }
+
+    .questions-count {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--bs-success);
     }
 
     /* Language Selector */
@@ -49,11 +63,6 @@
         border-left: 0;
         background-color: white !important;
         border-color: #ced4da;
-    }
-
-    /* Modal */
-    .modal-dialog-scrollable .modal-body {
-        max-height: 70vh;
     }
 
     /* Answer Items */
@@ -134,20 +143,6 @@
         box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
     }
 
-    /* SweetAlert2 Custom Styling */
-    .swal2-popup {
-        font-family: inherit;
-    }
-
-    .swal2-title {
-        font-size: 1.5rem;
-        font-weight: 600;
-    }
-
-    .swal2-content {
-        font-size: 1rem;
-    }
-
     /* Responsive */
     @media (max-width: 768px) {
         .language-selector .btn {
@@ -164,6 +159,16 @@
         }
     }
 </style>
+@endpush
+
+@section('content')
+<x-admin.breadcrumb :title="__('Questions Management')">
+    <a href="{{ route('admin.questions.create') }}" class="btn btn-primary">
+        <i class="icofont icofont-plus"></i>
+        {{__('Add New Question')}}
+    </a>
+</x-admin.breadcrumb>
+
 <div class="container-fluid">
     <div class="row">
         <div class="col-12">
@@ -173,13 +178,18 @@
                         <div class="col-md-6">
                             <h4 class="mb-0">
                                 <i class="icofont icofont-question-circle me-2"></i>
+                                @if($showSubjects)
+                                {{__('Select Subject')}}
+                                @else
                                 {{__('Questions List')}}
                                 <span class="badge bg-light text-primary ms-2 fs-6">
                                     {{ $questions->total() }}
                                 </span>
+                                @endif
                             </h4>
                         </div>
                         <div class="col-md-6">
+                            @if(!$showSubjects)
                             <div class="input-group">
                                 <input type="text"
                                     id="searchInput"
@@ -187,21 +197,43 @@
                                     placeholder="{{__('Search questions...')}}"
                                     value="{{ request('search') }}">
                             </div>
+                            @endif
                         </div>
                     </div>
                 </div>
 
                 <div class="card-body pb-2">
-                    <!-- Filters in one row -->
+                    @if($showSubjects)
+                    <!-- Fanlar sahifasi -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">
+                                <i class="icofont icofont-globe me-1"></i>
+                                {{__('Language')}}
+                            </label>
+                            <select id="languageFilterMain" class="form-select">
+                                @foreach(getLanguages() as $lang)
+                                <option value="{{ $lang->id }}" {{ request('language_id') == $lang->id ? 'selected' : '' }}>
+                                    {{ $lang->name }}
+                                </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="subjectsContainer" class="row">
+                        @include('partials.admin.questions.subjects_list', ['subjects' => $subjects])
+                    </div>
+                    @else
+                    <!-- Savollar sahifasi -->
                     <div class="row g-3 align-items-end mb-4">
                         <!-- Language Filter -->
-                        <div class="col-lg-3 col-md-6">
+                        <div class="col-lg-2 col-md-4">
                             <label class="form-label fw-bold">
                                 <i class="icofont icofont-globe me-1"></i>
                                 {{__('Language')}}
                             </label>
                             <select id="languageFilter" class="form-select">
-                                <option value="">{{__('All Languages')}}</option>
                                 @foreach(getLanguages() as $lang)
                                 <option value="{{ $lang->id }}" {{ request('language_id') == $lang->id ? 'selected' : '' }}>
                                     {{ $lang->name }}
@@ -210,19 +242,11 @@
                             </select>
                         </div>
 
-                        <!-- Subject Filter -->
-                        <div class="col-lg-3 col-md-6">
-                            <label class="form-label fw-bold">
-                                <i class="icofont icofont-book me-1"></i>
-                                {{__('Subject')}}
-                            </label>
-                            <select id="subjectFilter" class="form-select js-select2">
-                                <option value="">{{__('All Subjects')}}</option>
-                            </select>
-                        </div>
+                        <!-- Hidden Subject ID -->
+                        <input type="hidden" id="subjectFilterHidden" value="{{ request('subject_id') }}">
 
                         <!-- Topic Filter -->
-                        <div class="col-lg-3 col-md-6">
+                        <div class="col-lg-3 col-md-4">
                             <label class="form-label fw-bold">
                                 <i class="icofont icofont-list me-1"></i>
                                 {{__('Topic')}}
@@ -232,106 +256,24 @@
                             </select>
                         </div>
 
-                        <!-- Filter Actions -->
-                        <div class="col-lg-3 col-md-6 d-flex gap-2">
+                        <!-- Actions -->
+                        <div class="col-lg-3 col-md-4 d-flex gap-2">
                             <button type="button" id="applyFilters" class="btn btn-primary">
                                 <i class="icofont icofont-filter me-1"></i>
+                                {{__('Apply')}}
                             </button>
-                            <button type="button" id="resetFilters" class="btn btn-outline-secondary">
-                                <i class="icofont icofont-refresh me-1"></i>
-                                {{__('Reset')}}
+                            <button type="button" id="backToSubjects" class="btn btn-outline-secondary">
+                                <i class="icofont icofont-arrow-left me-1"></i>
+                                {{__('Back')}}
                             </button>
                         </div>
                     </div>
 
                     <!-- Questions Container -->
                     <div id="questionsContainer">
-                        @if($questions->count() > 0)
-                        <div class="row">
-                            @foreach($questions as $index => $question)
-                            <div class="col-lg-3 col-md-6 mb-4">
-                                <div class="card h-100 border-0 shadow-sm question-card">
-                                    @php
-                                    $languages = getLanguages();
-                                    $selectedLanguageId = request('language_id', $languages->first()->id);
-                                    $questionNumber = ($questions->currentPage() - 1) * $questions->perPage() + $index + 1;
-                                    @endphp
-
-
-                                    @if($question->image)
-                                    <div class="position-relative">
-                                        <img src="{{ asset('storage/questions/' . $question->image) }}"
-                                            class="card-img-top"
-                                            style="height: 150px; object-fit: cover;"
-                                            alt="Question Image">
-                                        <div class="position-absolute top-0 start-0 p-2">
-                                            <span class="badge bg-dark bg-opacity-75 fs-6">
-                                                #{{ $questionNumber }}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    @endif
-
-                                    <div class="card-body d-flex flex-column">
-                                        <div class="mb-3 flex-grow-1">
-                                            @if(!$question->image)
-                                            <div class="mb-2">
-                                                <span class="badge bg-primary fs-6">
-                                                    #{{ $questionNumber }}
-                                                </span>
-                                            </div>
-                                            @endif
-                                            <p class="card-text text-muted mb-0">
-                                                {{ $question->text ?? __('No text available') }}
-                                            </p>
-
-                                        </div>
-
-                                        <div class="mt-auto">
-                                            <div class="d-flex gap-2">
-                                                <button type="button"
-                                                    class="btn btn-outline-info btn-sm flex-fill view-question-btn"
-                                                    data-question-id="{{ $question->id }}"
-                                                    data-language-id="{{ $selectedLanguageId }}">
-                                                    <i class="icofont icofont-eye me-1"></i>
-                                                </button>
-
-                                                <a href="{{ route('admin.questions.edit', $question->id) }}"
-                                                    class="btn btn-outline-warning btn-sm flex-fill">
-                                                    <i class="icofont icofont-edit me-1"></i>
-                                                </a>
-
-                                                <button type="button"
-                                                    class="btn btn-outline-danger btn-sm flex-fill delete-btn"
-                                                    data-question-id="{{ $question->id }}">
-                                                    <i class="icofont icofont-trash"></i>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            @endforeach
-                        </div>
-
-                        <!-- Pagination -->
-                        <div class="d-flex justify-content-center mt-4">
-                            {{ $questions->appends(request()->query())->links() }}
-                        </div>
-                        @else
-                        <div class="text-center py-5">
-                            <div class="mb-3">
-                                <i class="icofont icofont-question-circle text-muted" style="font-size: 4rem;"></i>
-                            </div>
-                            <h5 class="text-muted">{{__('No questions found')}}</h5>
-                            <p class="text-muted">{{__('Try adjusting your filters or create new questions')}}</p>
-                            <a href="{{ route('admin.questions.create') }}" class="btn btn-primary">
-                                <i class="icofont icofont-plus me-1"></i>
-                                {{__('Create Question')}}
-                            </a>
-                        </div>
-                        @endif
+                        @include('partials.admin.questions.question_list', ['questions' => $questions])
                     </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -365,6 +307,17 @@
 <script src="{{ asset('assets/js/select2/select2.full.min.js') }}"></script>
 <script src="{{ asset('assets/js/select2/select2-custom.js') }}"></script>
 <script>
+    MathJax = {
+        tex: {
+            inlineMath: [
+                ['\\(', '\\)']
+            ],
+            displayMath: [
+                ['\\[', '\\]']
+            ]
+        }
+    };
+
     window.translations = {
         attention: '{{ __("Attention!") }}',
         selectLanguage: '{{ __("Please select a language") }}',
@@ -378,85 +331,111 @@
         deleteConfirmText: '{{ __("Are you sure you want to delete this question? This action cannot be undone!") }}',
         confirmDelete: '{{ __("Yes, delete it!") }}',
         cancel: '{{ __("Cancel") }}',
-        deleting: '{{ __("Deleting...") }}',
-        pleaseWait: '{{ __("Please wait") }}',
         deleted: '{{ __("Deleted!") }}',
         deleteSuccess: '{{ __("Question has been successfully deleted.") }}',
         error: '{{ __("Error!") }}',
-        deleteError: '{{ __("An error occurred while deleting the question.") }}',
-        serverError: '{{ __("An error occurred while connecting to the server.") }}'
+        deleteError: '{{ __("An error occurred while deleting the question.") }}'
     };
 
+    // Fanlarni tanlash funksiyasi
+    function selectSubject(subjectId) {
+        const langId = $('#languageFilterMain').val();
+        window.location.href = "{{ route('admin.questions.index') }}?subject_id=" + subjectId + "&language_id=" + langId;
+    }
+
     $(document).ready(function() {
-        // Initialize Select2
         $('.js-select2').select2({
             width: '100%'
         });
 
-        // Load subjects by language
-        $('#languageFilter').on('change', function() {
-            let langId = $(this).val();
-            const subjectSelect = $('#subjectFilter');
-            const topicSelect = $('#topicFilter');
-
-            // reset subject va topic
-            subjectSelect.empty().append('<option value="">{{__("All Subjects")}}</option>').prop('disabled', true);
-            topicSelect.empty().append('<option value="">{{__("All Topics")}}</option>').prop('disabled', true);
-
-            if (!langId) {
-                subjectSelect.prop('disabled', false);
-                return;
-            }
-
-            subjectSelect.prop('disabled', false).empty().append('<option value="">{{__("Loading...")}}</option>');
-
-            $.get("{{ route('admin.ajax.subjects.byLanguage', '') }}/" + langId, function(data) {
-                subjectSelect.empty().append('<option value="">{{__("All Subjects")}}</option>');
-                data.forEach(subject => {
-                    let name = subject.translations[0]?.name ?? '{{__("No name")}}';
-                    subjectSelect.append(`<option value="${subject.id}">${name}</option>`);
-                });
-            }).fail(function() {
-                subjectSelect.empty().append('<option value="">{{__("All Subjects")}}</option>');
-                alert('{{__("Error loading subjects")}}');
-            });
+        @if($showSubjects)
+        // Fanlar sahifasi uchun
+        $('#languageFilterMain').on('change', function() {
+            const langId = $(this).val();
+            loadSubjects(langId);
         });
 
-        // Load topics by subject
-        $('#subjectFilter').on('change', function() {
-            let subjectId = $(this).val();
-            let langId = $('#languageFilter').val();
-            const topicSelect = $('#topicFilter');
+        function loadSubjects(langId) {
+            $('#subjectsContainer').html('<div class="col-12 text-center py-5"><div class="spinner-border text-primary"></div></div>');
 
-            topicSelect.empty().append('<option value="">{{__("All Topics")}}</option>').prop('disabled', true);
+            $.get("{{ route('admin.ajax.subjects.byLanguage', '') }}/" + langId)
+                .done(function(subjects) {
+                    let html = '';
+                    subjects.forEach(subject => {
+                        const name = subject.translations[0]?.name ?? '{{__("No name")}}';
+                        const count = subject.questions_count ?? 0;
+                        html += `
+                            <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                                <div class="card subject-card h-100" onclick="selectSubject(${subject.id})">
+                                    <div class="card-body text-center d-flex flex-column justify-content-center">
+                                        <div class="subject-icon mb-3">
+                                            <i class="icofont icofont-book"></i>
+                                        </div>
+                                        <h5 class="card-title mb-2">${name}</h5>
+                                        <div class="questions-count">${count} {{__('questions')}}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
 
-            if (!subjectId) {
-                topicSelect.prop('disabled', false);
-                return;
-            }
+                    if (subjects.length === 0) {
+                        html = `
+                            <div class="col-12">
+                                <div class="text-center py-5">
+                                    <div class="mb-3">
+                                        <i class="icofont icofont-book text-muted" style="font-size: 4rem;"></i>
+                                    </div>
+                                    <h5 class="text-muted">{{__('No subjects found')}}</h5>
+                                </div>
+                            </div>
+                        `;
+                    }
 
-            topicSelect.prop('disabled', false).empty().append('<option value="">{{__("Loading...")}}</option>');
+                    $('#subjectsContainer').html(html);
+                })
+                .fail(function() {
+                    $('#subjectsContainer').html('<div class="col-12"><div class="alert alert-danger">{{__("Error loading subjects")}}</div></div>');
+                });
+        }
+        @else
+        // Savollar sahifasi uchun
+        const subjectId = $('#subjectFilterHidden').val();
+        const initialLangId = $('#languageFilter').val();
+
+        if (subjectId) {
+            loadTopics(subjectId, initialLangId);
+        }
+
+        $('#languageFilter').on('change', function() {
+            const langId = $(this).val();
+            loadTopics(subjectId, langId);
+        });
+
+        function loadTopics(subjectId, langId) {
+            $('#topicFilter').prop('disabled', true).html('<option value="">{{__("Loading...")}}</option>');
 
             $.get("{{ route('admin.ajax.topics.bySubjectAndLanguage') }}", {
-                subject: subjectId,
-                language: langId
-            }, function(data) {
-                topicSelect.empty().append('<option value="">{{__("All Topics")}}</option>');
-                data.forEach(topic => {
-                    let name = topic.translations[0]?.name ?? '{{__("No name")}}';
-                    topicSelect.append(`<option value="${topic.id}">${name}</option>`);
+                    subject: subjectId,
+                    language: langId
+                })
+                .done(function(data) {
+                    $('#topicFilter').prop('disabled', false).html('<option value="">{{__("All Topics")}}</option>');
+                    data.forEach(topic => {
+                        const name = topic.translations[0]?.name ?? '{{__("No name")}}';
+                        $('#topicFilter').append(`<option value="${topic.id}">${name}</option>`);
+                    });
+                })
+                .fail(function() {
+                    $('#topicFilter').prop('disabled', false).html('<option value="">{{__("All Topics")}}</option>');
+                    alert('{{__("Error loading topics")}}');
                 });
-            }).fail(function() {
-                topicSelect.empty().append('<option value="">{{__("All Topics")}}</option>');
-                alert('{{__("Error loading topics")}}');
-            });
-        });
+        }
 
-        // Apply Filters
+        // Filtrlarni qo'llash
         $('#applyFilters').on('click', function() {
             const params = new URLSearchParams();
             const langId = $('#languageFilter').val();
-            const subjectId = $('#subjectFilter').val();
             const topicId = $('#topicFilter').val();
             const search = $('#searchInput').val();
 
@@ -468,21 +447,80 @@
             window.location.href = "{{ route('admin.questions.index') }}?" + params.toString();
         });
 
-        // Reset Filters
-        $('#resetFilters').on('click', function() {
+        // Qidiruv
+        $('#searchInput').on('keypress', function(e) {
+            if (e.which === 13) {
+                e.preventDefault();
+                $('#applyFilters').click();
+            }
+        });
+
+        // Live search with AJAX
+        let searchTimeout;
+        $('#searchInput').on('keyup', function(e) {
+            // Enter bosilsa, to'xtatish
+            if (e.which === 13) {
+                return;
+            }
+
+            clearTimeout(searchTimeout);
+            const search = $(this).val();
+
+            // 3 ta harf yoki bo'sh bo'lsa qidirish
+            if (search.length >= 3 || search.length === 0) {
+                searchTimeout = setTimeout(function() {
+                    const params = {
+                        search: search,
+                        language_id: $('#languageFilter').val(),
+                        subject_id: subjectId,
+                        topic_id: $('#topicFilter').val()
+                    };
+
+                    // Loading state
+                    $('#questionsContainer').html(`
+                        <div class="text-center py-5">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">{{__('Loading...')}}</span>
+                            </div>
+                            <p class="mt-2 text-muted">{{__('Searching...')}}</p>
+                        </div>
+                    `);
+
+                    $.ajax({
+                        url: "{{ route('admin.questions.index') }}",
+                        type: "GET",
+                        data: params,
+                        dataType: 'html',
+                        success: function(response) {
+                            // Response to'g'ridan-to'g'ri question_list.blade.php dan keladi
+                            $('#questionsContainer').html(response);
+
+                            // MathJax render
+                            if (window.MathJax) {
+                                MathJax.typesetPromise();
+                            }
+                        },
+                        error: function(xhr, status, error) {
+                            console.error('AJAX Error:', error);
+                            $('#questionsContainer').html(`
+                                <div class="alert alert-danger">
+                                    <i class="icofont icofont-warning me-2"></i>
+                                    {{__('Error loading questions')}}
+                                </div>
+                            `);
+                        }
+                    });
+                }, 500); // 500ms debounce
+            }
+        });
+        @endif
+
+        // Orqaga qaytish
+        $('#backToSubjects').on('click', function() {
             window.location.href = "{{ route('admin.questions.index') }}";
         });
 
-        // Search on Enter
-        $('#searchInput').on('keypress', function(e) {
-            if (e.which === 13) $('#applyFilters').click();
-        });
-
-        $('#searchButton').on('click', function() {
-            $('#applyFilters').click();
-        });
-
-        // View Question
+        // Savolni ko'rish
         $(document).on('click', '.view-question-btn', function() {
             const questionId = $(this).data('question-id');
             const languageId = $(this).data('language-id');
@@ -497,7 +535,6 @@
             `);
 
             $.get("{{ route('admin.questions.show', ':id') }}".replace(':id', questionId), {
-
                     language_id: languageId
                 })
                 .done(function(response) {
@@ -556,9 +593,14 @@
             }
 
             $('#questionModalBody').html(html);
+
+            // MathJax render
+            if (window.MathJax) {
+                MathJax.typesetPromise();
+            }
         }
 
-        // Delete Question
+        // O'chirish
         $(document).on('click', '.delete-btn', function() {
             const questionId = $(this).data('question-id');
 
@@ -579,31 +621,5 @@
             }
         });
     });
-
-    // Live search
-    $('#searchInput').on('keyup', function() {
-        let search = $(this).val();
-        let langId = $('#languageFilter').val();
-        let subjectId = $('#subjectFilter').val();
-        let topicId = $('#topicFilter').val();
-
-        $.ajax({
-            url: "{{ route('admin.questions.index') }}",
-            type: "GET",
-            data: {
-                search,
-                language_id: langId,
-                subject_id: subjectId,
-                topic_id: topicId
-            },
-            success: function(data) {
-                $('#questionsContainer').html(data);
-            },
-            error: function() {
-                alert(window.translations.errorLoading);
-            }
-        });
-    });
 </script>
-
 @endpush

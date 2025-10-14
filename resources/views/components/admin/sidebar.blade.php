@@ -12,7 +12,7 @@
                     <li class="back-btn"><a href="{{ asset('index.html') }}"><img class="img-fluid" src="{{ asset('../assets/images/logo/logo-icon.png') }}" alt=""></a>
                         <div class="mobile-back text-end"><span>Back</span><i class="fa fa-angle-right ps-2" aria-hidden="true"></i></div>
                     </li>
-                    <li class="sidebar-list"><a class="sidebar-link sidebar-title link-nav" href="#"><i data-feather="monitor"> </i><span>{{__('Dashboard') }}</span></a></li>
+                    <li class="sidebar-list"><a class="sidebar-link sidebar-title link-nav" href="{{ route('admin.dashboard.index') }}"><i data-feather="monitor"> </i><span>{{__('Dashboard') }}</span></a></li>
                     <li class="sidebar-list">
                         <a class="sidebar-link sidebar-title" href="#"><i data-feather="users"></i><span>{{__('Students')}}</span></a>
                         <ul class="sidebar-submenu">
@@ -52,7 +52,7 @@
                         <a class="sidebar-link sidebar-title" href="#"><i data-feather="help-circle"></i><span>{{__('Questions')}}</span></a>
                         <ul class="sidebar-submenu">
                             <li><a href="{{ route('admin.questions.index') }}">{{__('All Questions')}}</a></li>
-                            <li><a href="{{ route('admin.questions.create') }}">{{__('Question and Answers')}}</a></li>
+                            <li><a href="{{ route('admin.questions.create') }}">{{__('Upload Questions')}}</a></li>
                         </ul>
                     </li>
                     <li class="sidebar-list">
