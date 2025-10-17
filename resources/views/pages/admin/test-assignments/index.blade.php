@@ -147,39 +147,36 @@
             <form method="GET" action="{{ route('admin.test-assignments.index') }}" class="row g-3">
                 <!-- Language -->
                 <div class="col-md-2">
-                    <label class="form-label">{{ __('Language') }}</label>
-                    <select name="language_id" id="language" class="form-select js-select2">
+                    <label for="filter_language" class="form-label fw-bold">{{ __('Language') }}</label>
+                    <select name="language_id" id="filter_language" class="form-select js-select2">
                         <option value="">{{ __('Select Language') }}</option>
                         @foreach(getLanguages() as $lang)
-                        <option value="{{ $lang->id }}">{{ $lang->name }}</option>
+                        <option value="{{ $lang->id }}" {{ request('language_id') == $lang->id ? 'selected' : '' }}>
+                            {{ $lang->name }}
+                        </option>
                         @endforeach
                     </select>
                 </div>
 
                 <!-- Group -->
                 <div class="col-md-3">
-                    <label class="form-label">{{ __('Group') }}</label>
-                    <select name="group_id" id="filter_group" class="form-select js-select2">
-                        <option value="">{{ __('All Groups') }}</option>
-                        @foreach(getGroups() as $group)
-                        <option value="{{ $group->id }}" {{ request('group_id') == $group->id ? 'selected' : '' }}>
-                            {{ $group->name }}
-                        </option>
-                        @endforeach
+                    <label for="filter_group" class="form-label fw-bold">{{ __('Group') }}</label>
+                    <select name="group_id" id="filter_group" class="form-select js-select2" disabled>
+                        <option value="">{{ __('Select Group') }}</option>
                     </select>
                 </div>
 
                 <!-- Subject -->
                 <div class="col-md-3">
-                    <label class="form-label">{{ __('Subject') }}</label>
-                    <select name="subject_id" id="filter_subject" class="form-select">
-                        <option value="">{{ __('All Subjects') }}</option>
+                    <label for="filter_subject" class="form-label fw-bold">{{ __('Subject') }}</label>
+                    <select name="subject_id" id="filter_subject" class="form-select js-select2" disabled>
+                        <option value="">{{ __('Select Subject') }}</option>
                     </select>
                 </div>
 
                 <!-- Status -->
                 <div class="col-md-2">
-                    <label class="form-label">{{ __('Status') }}</label>
+                    <label class="form-label fw-bold">{{ __('Status') }}</label>
                     <select name="status" class="form-select">
                         <option value="">{{ __('All') }}</option>
                         <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
@@ -198,6 +195,7 @@
                     </a>
                 </div>
             </form>
+
         </div>
     </div>
 
@@ -355,30 +353,34 @@
                                     </a>
                                     @endif
 
-                                    <!-- Toggle Status -->
                                     @if($assignment->end_time > now())
                                     <form action="{{ route('admin.test-assignments.toggle-status', $assignment) }}"
                                         method="POST"
-                                        style="display: inline;">
+                                        style="display:inline;">
                                         @csrf
-                                        <button type="submit"
-                                            class="btn btn-outline-{{ $assignment->is_active ? 'secondary' : 'primary' }}"
+                                        <button type="button"
+                                            class="btn btn-outline-{{ $assignment->is_active ? 'secondary' : 'primary' }} confirm-action"
+                                            data-action="toggle"
+                                            data-title="{{ $assignment->is_active ? __('Deactivate assignment?') : __('Activate assignment?') }}"
+                                            data-text="{{ $assignment->is_active ? __('This will deactivate the assignment.') : __('This will activate the assignment.') }}"
                                             title="{{ $assignment->is_active ? __('Deactivate') : __('Activate') }}">
                                             <i class="icofont icofont-{{ $assignment->is_active ? 'close' : 'check' }}"></i>
                                         </button>
                                     </form>
                                     @endif
 
-                                    <!-- Delete -->
+
                                     @if($assignment->completed_count == 0)
                                     <form action="{{ route('admin.test-assignments.destroy', $assignment) }}"
                                         method="POST"
-                                        style="display: inline;"
-                                        onsubmit="return confirm('{{ __('Are you sure you want to delete this assignment?') }}')">
+                                        style="display:inline;">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit"
-                                            class="btn btn-outline-danger"
+                                        <button type="button"
+                                            class="btn btn-outline-danger confirm-action"
+                                            data-action="delete"
+                                            data-title="{{ __('Are you sure you want to delete this assignment?') }}"
+                                            data-text="{{ __('This action cannot be undone!') }}"
                                             title="{{ __('Delete') }}">
                                             <i class="icofont icofont-trash"></i>
                                         </button>
@@ -412,85 +414,155 @@
         </div>
     </div>
 </div>
-
-@push('js')
-<script src="{{ asset('assets/js/select2/select2-custom.js') }}"></script>
+@push('scripts')
 <script src="{{ asset('assets/js/select2/select2.full.min.js') }}"></script>
+<script src="{{ asset('assets/js/select2/select2-custom.js') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        const $filterLanguage = $('#filter_language');
-        const $filterGroup = $('#filter_group');
-        const $filterSubject = $('#filter_subject');
+        const $language = $('#filter_language');
+        const $group = $('#filter_group');
+        const $subject = $('#filter_subject');
 
-        // Initialize Select2 for Group
+        // Select2 initialization
         if ($.fn.select2) {
             $('.js-select2').select2({
                 width: '100%'
             });
         }
 
-        const subjectsUrl = "{{ route('admin.ajax.subjects.byLanguage', '__LANG__') }}";
+        const urls = {
+            faculties: "{{ route('admin.ajax.faculties.byLanguage', '__LANG__') }}",
+            groups: "{{ route('admin.ajax.groups.byFaculty', '__FACULTY__') }}",
+            subjects: "{{ route('admin.ajax.subjects.byLanguage', '__LANG__') }}"
+        };
 
-        // Language filter default to 1
-        if (!$filterLanguage.val()) {
-            $filterLanguage.val('1');
-            loadSubjects('1');
-        } else if ($filterLanguage.val()) {
-            loadSubjects($filterLanguage.val());
+        // Reset function
+        function reset($el, placeholder, disable = true) {
+            $el.empty().append($('<option>', {
+                value: '',
+                text: placeholder
+            }));
+            $el.prop('disabled', disable);
+            if ($.fn.select2) {
+                $el.trigger('change.select2');
+            }
         }
 
-        // Language change event
-        $filterLanguage.on('change', function() {
+        // Initial state
+        reset($group, "{{ __('Select Group') }}", true);
+        reset($subject, "{{ __('Select Subject') }}", true);
+
+        // Language change handler
+        $language.on('change', function() {
             const langId = $(this).val();
 
-            if (langId) {
-                loadSubjects(langId);
-            } else {
-                // If no language selected, show all subjects
-                $filterSubject.empty().append($('<option>', {
-                    value: '',
-                    text: "{{ __('All Subjects') }}"
-                }));
+            if (!langId) {
+                reset($group, "{{ __('Select Group') }}", true);
+                reset($subject, "{{ __('Select Subject') }}", true);
+                return;
             }
-        });
 
-        function loadSubjects(langId) {
-            $filterSubject.empty().append($('<option>', {
-                value: '',
-                text: "{{ __('Loading...') }}"
-            }));
+            reset($group, "{{ __('Loading...') }}", true);
+            reset($subject, "{{ __('Loading...') }}", true);
 
-            const url = subjectsUrl.replace('__LANG__', langId);
+            // Load Faculties and Groups
+            const facultiesUrl = urls.faculties.replace('__LANG__', langId);
 
-            $.get(url)
-                .done(function(data) {
-                    $filterSubject.empty().append($('<option>', {
+            $.ajax({
+                url: facultiesUrl,
+                method: 'GET',
+                dataType: 'json',
+                success: function(faculties) {
+                    if (!Array.isArray(faculties) || faculties.length === 0) {
+                        reset($group, "{{ __('Select Group') }}", true);
+                        return;
+                    }
+
+                    const groupRequests = faculties.map(function(faculty) {
+                        return $.ajax({
+                            url: urls.groups.replace('__FACULTY__', faculty.id),
+                            method: 'GET',
+                            dataType: 'json'
+                        });
+                    });
+
+                    $.when.apply($, groupRequests).done(function() {
+                        let allGroups = [];
+
+                        if (groupRequests.length === 1) {
+                            allGroups = Array.isArray(arguments[0]) ? arguments[0] : [];
+                        } else {
+                            for (let i = 0; i < arguments.length; i++) {
+                                if (Array.isArray(arguments[i][0])) {
+                                    allGroups = allGroups.concat(arguments[i][0]);
+                                }
+                            }
+                        }
+
+                        $group.empty().append($('<option>', {
+                            value: '',
+                            text: "{{ __('Select Group') }}"
+                        }));
+
+                        allGroups.forEach(function(group) {
+                            $group.append($('<option>', {
+                                value: group.id,
+                                text: group.name,
+                                selected: "{{ request('group_id') }}" == group.id
+                            }));
+                        });
+
+                        $group.prop('disabled', false);
+                        if ($.fn.select2) $group.trigger('change.select2');
+                    }).fail(function() {
+                        reset($group, "{{ __('Select Group') }}", true);
+                    });
+                },
+                error: function() {
+                    reset($group, "{{ __('Select Group') }}", true);
+                }
+            });
+
+            // Load Subjects
+            $.ajax({
+                url: urls.subjects.replace('__LANG__', langId),
+                method: 'GET',
+                dataType: 'json',
+                success: function(subjects) {
+                    $subject.empty().append($('<option>', {
                         value: '',
-                        text: "{{ __('All Subjects') }}"
+                        text: "{{ __('Select Subject') }}"
                     }));
 
-                    if (Array.isArray(data) && data.length) {
-                        data.forEach(s => {
-                            let name = (s.translations && s.translations.length > 0) ?
-                                s.translations[0].name : '';
+                    if (Array.isArray(subjects)) {
+                        subjects.forEach(function(subject) {
+                            let name = (subject.translations && subject.translations.length > 0) ?
+                                subject.translations[0].name :
+                                subject.name || 'N/A';
 
-                            const isSelected = "{{ request('subject_id') }}" == s.id;
-
-                            $filterSubject.append($('<option>', {
-                                value: s.id,
+                            $subject.append($('<option>', {
+                                value: subject.id,
                                 text: name,
-                                selected: isSelected
+                                selected: "{{ request('subject_id') }}" == subject.id
                             }));
                         });
                     }
-                })
-                .fail(function(xhr) {
-                    console.error('subjects load error', xhr);
-                    $filterSubject.empty().append($('<option>', {
-                        value: '',
-                        text: "{{ __('All Subjects') }}"
-                    }));
-                });
+
+                    $subject.prop('disabled', false);
+                    if ($.fn.select2) $subject.trigger('change.select2');
+                },
+                error: function() {
+                    reset($subject, "{{ __('Select Subject') }}", true);
+                }
+            });
+        });
+
+        // Auto-trigger on page load
+        const selectedLang = $language.val();
+        if (selectedLang) {
+            setTimeout(function() {
+                $language.trigger('change');
+            }, 300);
         }
     });
 </script>

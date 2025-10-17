@@ -1,11 +1,16 @@
 {
+  "resources/css/admin/dashboard.css": {
+    "file": "assets/dashboard-bwHy24Tt.css",
+    "src": "resources/css/admin/dashboard.css",
+    "isEntry": true
+  },
   "resources/css/admin/questions/create.css": {
     "file": "assets/create-CVPwspqh.css",
     "src": "resources/css/admin/questions/create.css",
     "isEntry": true
   },
   "resources/css/admin/questions/index.css": {
-    "file": "assets/index-CqhDHoD5.css",
+    "file": "assets/index-B19-8a92.css",
     "src": "resources/css/admin/questions/index.css",
     "isEntry": true
   },
@@ -30,6 +35,12 @@
     "src": "resources/css/student/test.css",
     "isEntry": true
   },
+  "resources/js/admin/dashboard.js": {
+    "file": "assets/dashboard-QZ2pPXgg.js",
+    "name": "dashboard",
+    "src": "resources/js/admin/dashboard.js",
+    "isEntry": true
+  },
   "resources/js/admin/questions/create.js": {
     "file": "assets/create-kNWclHwn.js",
     "name": "create",
@@ -43,7 +54,7 @@
     "isEntry": true
   },
   "resources/js/admin/questions/index.js": {
-    "file": "assets/index-C5W2FVt5.js",
+    "file": "assets/index-DhY3Pvpo.js",
     "name": "index",
     "src": "resources/js/admin/questions/index.js",
     "isEntry": true

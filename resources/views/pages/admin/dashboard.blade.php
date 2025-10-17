@@ -115,9 +115,7 @@
         </div>
     </div>
 
-    <!-- Charts Section -->
     <div class="row">
-        <!-- Chart 1: Faculties bo'yicha guruhlar -->
         <div class="col-xl-6 col-lg-12 mb-4">
             <div class="card border-0 shadow-sm">
                 <div class="card-header bg-transparent border-0 pt-4 pb-3">

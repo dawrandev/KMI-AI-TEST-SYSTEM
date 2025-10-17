@@ -1,28 +1,27 @@
-import $ from 'jquery';
-import 'select2';
-
 window.selectSubject = function (subjectId) {
-    const langId = $('#languageFilterMain').val();
+    const langId = $("#languageFilterMain").val();
     window.location.href = `${window.routes.index}?subject_id=${subjectId}&language_id=${langId}`;
 };
 
 $(document).ready(function () {
-    $('.js-select2').select2({ width: '100%' });
+    $(".js-select2").select2({ width: "100%" });
 
     if (window.pageData.showSubjects) {
         // Subject list page
-        $('#languageFilterMain').on('change', function () {
+        $("#languageFilterMain").on("change", function () {
             const langId = $(this).val();
             loadSubjects(langId);
         });
 
         function loadSubjects(langId) {
-            $('#subjectsContainer').html('<div class="col-12 text-center py-5"><div class="spinner-border text-primary"></div></div>');
+            $("#subjectsContainer").html(
+                '<div class="col-12 text-center py-5"><div class="spinner-border text-primary"></div></div>'
+            );
             $.get(`${window.routes.subjectsByLang}/${langId}`)
                 .done(function (subjects) {
-                    let html = '';
-                    subjects.forEach(subject => {
-                        const name = subject.translations[0]?.name ?? 'No name';
+                    let html = "";
+                    subjects.forEach((subject) => {
+                        const name = subject.translations[0]?.name ?? "No name";
                         const count = subject.questions_count ?? 0;
                         html += `
                             <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
@@ -46,10 +45,12 @@ $(document).ready(function () {
                             </div>`;
                     }
 
-                    $('#subjectsContainer').html(html);
+                    $("#subjectsContainer").html(html);
                 })
                 .fail(function () {
-                    $('#subjectsContainer').html('<div class="col-12"><div class="alert alert-danger">Error loading subjects</div></div>');
+                    $("#subjectsContainer").html(
+                        '<div class="col-12"><div class="alert alert-danger">Error loading subjects</div></div>'
+                    );
                 });
         }
     } else {
@@ -59,44 +60,57 @@ $(document).ready(function () {
 
         if (subjectId) loadTopics(subjectId, initialLangId);
 
-        $('#languageFilter').on('change', function () {
+        $("#languageFilter").on("change", function () {
             const langId = $(this).val();
             loadTopics(subjectId, langId);
         });
 
         function loadTopics(subjectId, langId) {
-            $('#topicFilter').prop('disabled', true).html('<option value="">Loading...</option>');
-            $.get(window.routes.topicsBySubjectLang, { subject: subjectId, language: langId })
+            $("#topicFilter")
+                .prop("disabled", true)
+                .html('<option value="">Loading...</option>');
+            $.get(window.routes.topicsBySubjectLang, {
+                subject: subjectId,
+                language: langId,
+            })
                 .done(function (data) {
-                    $('#topicFilter').prop('disabled', false).html('<option value="">All Topics</option>');
-                    data.forEach(topic => {
-                        const name = topic.translations[0]?.name ?? 'No name';
-                        $('#topicFilter').append(`<option value="${topic.id}">${name}</option>`);
+                    $("#topicFilter")
+                        .prop("disabled", false)
+                        .html('<option value="">All Topics</option>');
+                    data.forEach((topic) => {
+                        const name = topic.translations[0]?.name ?? "No name";
+                        $("#topicFilter").append(
+                            `<option value="${topic.id}">${name}</option>`
+                        );
                     });
                 })
                 .fail(function () {
-                    $('#topicFilter').prop('disabled', false).html('<option value="">All Topics</option>');
+                    $("#topicFilter")
+                        .prop("disabled", false)
+                        .html('<option value="">All Topics</option>');
                     alert(window.translations.errorLoading);
                 });
         }
 
-        $('#applyFilters').on('click', function () {
+        $("#applyFilters").on("click", function () {
             const params = new URLSearchParams();
-            const langId = $('#languageFilter').val();
-            const topicId = $('#topicFilter').val();
-            const search = $('#searchInput').val();
+            const langId = $("#languageFilter").val();
+            const topicId = $("#topicFilter").val();
+            const search = $("#searchInput").val();
 
-            if (langId) params.append('language_id', langId);
-            if (subjectId) params.append('subject_id', subjectId);
-            if (topicId) params.append('topic_id', topicId);
-            if (search) params.append('search', search);
+            if (langId) params.append("language_id", langId);
+            if (subjectId) params.append("subject_id", subjectId);
+            if (topicId) params.append("topic_id", topicId);
+            if (search) params.append("search", search);
 
-            window.location.href = `${window.routes.index}?${params.toString()}`;
+            window.location.href = `${
+                window.routes.index
+            }?${params.toString()}`;
         });
 
         // Live search
         let searchTimeout;
-        $('#searchInput').on('keyup', function (e) {
+        $("#searchInput").on("keyup", function (e) {
             if (e.which === 13) return;
             clearTimeout(searchTimeout);
 
@@ -105,12 +119,12 @@ $(document).ready(function () {
                 searchTimeout = setTimeout(() => {
                     const params = {
                         search: search,
-                        language_id: $('#languageFilter').val(),
+                        language_id: $("#languageFilter").val(),
                         subject_id: subjectId,
-                        topic_id: $('#topicFilter').val()
+                        topic_id: $("#topicFilter").val(),
                     };
 
-                    $('#questionsContainer').html(`
+                    $("#questionsContainer").html(`
                         <div class="text-center py-5">
                             <div class="spinner-border text-primary" role="status"></div>
                             <p class="mt-2 text-muted">Searching...</p>
@@ -118,79 +132,112 @@ $(document).ready(function () {
 
                     $.ajax({
                         url: window.routes.index,
-                        type: 'GET',
+                        type: "GET",
                         data: params,
-                        dataType: 'html',
+                        dataType: "html",
                         success: function (response) {
-                            $('#questionsContainer').html(response);
+                            $("#questionsContainer").html(response);
                             if (window.MathJax) MathJax.typesetPromise();
                         },
                         error: function () {
-                            $('#questionsContainer').html('<div class="alert alert-danger">Error loading questions</div>');
-                        }
+                            $("#questionsContainer").html(
+                                '<div class="alert alert-danger">Error loading questions</div>'
+                            );
+                        },
                     });
                 }, 500);
             }
         });
     }
 
-    $('#backToSubjects').on('click', function () {
+    $("#backToSubjects").on("click", function () {
         window.location.href = window.routes.index;
     });
 
-    $(document).on('click', '.view-question-btn', function () {
-        const questionId = $(this).data('question-id');
-        const languageId = $(this).data('language-id');
-        $('#questionModal').modal('show');
-        $('#questionModalBody').html(`
+    $(document).on("click", ".view-question-btn", function () {
+        const questionId = $(this).data("question-id");
+        const languageId = $(this).data("language-id");
+        $("#questionModal").modal("show");
+        $("#questionModalBody").html(`
             <div class="text-center py-5">
                 <div class="spinner-border text-primary" role="status"></div>
             </div>`);
 
-        $.get(window.routes.show.replace(':id', questionId), { language_id: languageId })
+        $.get(window.routes.show.replace(":id", questionId), {
+            language_id: languageId,
+        })
             .done(function (response) {
                 if (response.success) displayQuestionDetails(response.data);
-                else $('#questionModalBody').html(`<div class="alert alert-danger">${window.translations.errorLoadingDetails}</div>`);
+                else
+                    $("#questionModalBody").html(
+                        `<div class="alert alert-danger">${window.translations.errorLoadingDetails}</div>`
+                    );
             })
             .fail(function () {
-                $('#questionModalBody').html(`<div class="alert alert-danger">${window.translations.errorLoadingDetails}</div>`);
+                $("#questionModalBody").html(
+                    `<div class="alert alert-danger">${window.translations.errorLoadingDetails}</div>`
+                );
             });
     });
 
     function displayQuestionDetails(question) {
         let html = `
             <div class="mb-4">
-                <h6 class="text-primary mb-3"><i class="icofont icofont-question-circle me-2"></i>${window.translations.question}</h6>
-                <div class="p-3 bg-light rounded"><p class="mb-0 fs-6 text-dark fw-semibold">${question.text ?? 'No text available'}</p></div>
+                <h6 class="text-primary mb-3"><i class="icofont icofont-question-circle me-2"></i>${
+                    window.translations.question
+                }</h6>
+                <div class="p-3 bg-light rounded"><p class="mb-0 fs-6 text-dark fw-semibold">${
+                    question.text ?? "No text available"
+                }</p></div>
             </div>`;
         if (question.answers?.length > 0) {
-            html += `<div><h6 class="text-success mb-3"><i class="icofont icofont-ui-check me-2"></i>${window.translations.answerOptions}</h6>`;
-            question.answers.forEach((answer, index) => {
+            html += `<div><h6 class="text-success mb-3"><i class="icofont icofont-ui-check me-2"></i></h6>`;
+
                 const isCorrect = answer.is_correct;
                 html += `
-                    <div class="answer-item mb-3 p-3 rounded ${isCorrect ? 'correct bg-success bg-opacity-25 border-success' : 'incorrect bg-light border-secondary'}" style="border: 1px solid;">
+                    <div class="answer-item mb-3 p-3 rounded ${
+                        isCorrect
+                            ? "correct bg-success bg-opacity-25 border-success"
+                            : "incorrect bg-light border-secondary"
+                    }" style="border: 1px solid;">
                         <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="badge ${isCorrect ? 'bg-success' : 'bg-secondary'}">${String.fromCharCode(65 + index)}</span>
-                            ${isCorrect ? '<i class="icofont icofont-check-circled text-success fs-5"></i>' : ''}
+                            <span class="badge ${
+                                isCorrect ? "bg-success" : "bg-secondary"
+                            }">${String.fromCharCode(65 + index)}</span>
+                            ${
+                                isCorrect
+                                    ? '<i class="icofont icofont-check-circled text-success fs-5"></i>'
+                                    : ""
+                            }
                         </div>
-                        <p class="mb-0 text-dark">${answer.text ?? 'No text available'}</p>
+                        <p class="mb-0 text-dark">${
+                            answer.text ?? "No text available"
+                        }</p>
                     </div>`;
             });
-            html += '</div>';
+            html += "</div>";
         }
-        $('#questionModalBody').html(html);
+        $("#questionModalBody").html(html);
         if (window.MathJax) MathJax.typesetPromise();
     }
 
-    $(document).on('click', '.delete-btn', function () {
-        const questionId = $(this).data('question-id');
+    $(document).on("click", ".delete-btn", function () {
+        const questionId = $(this).data("question-id");
         if (confirm(window.translations.deleteConfirmText)) {
             $.ajax({
                 url: `${window.routes.destroy}/${questionId}`,
-                method: 'DELETE',
-                headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
-                success: function () { location.reload(); },
-                error: function () { alert(window.translations.deleteError); }
+                method: "DELETE",
+                headers: {
+                    "X-CSRF-TOKEN": $('meta[name="csrf-token"]').attr(
+                        "content"
+                    ),
+                },
+                success: function () {
+                    location.reload();
+                },
+                error: function () {
+                    alert(window.translations.deleteError);
+                },
             });
         }
     });

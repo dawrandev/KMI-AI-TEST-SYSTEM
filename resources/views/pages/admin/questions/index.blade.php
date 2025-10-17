@@ -260,11 +260,9 @@
                         <div class="col-lg-3 col-md-4 d-flex gap-2">
                             <button type="button" id="applyFilters" class="btn btn-primary">
                                 <i class="icofont icofont-filter me-1"></i>
-                                {{__('Apply')}}
                             </button>
                             <button type="button" id="backToSubjects" class="btn btn-outline-secondary">
                                 <i class="icofont icofont-arrow-left me-1"></i>
-                                {{__('Back')}}
                             </button>
                         </div>
                     </div>

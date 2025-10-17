@@ -46,7 +46,7 @@
                                                     @elseif($test->language_id == 2)
                                                     Русский
                                                     @else
-                                                    English
+                                                    Karakalpak
                                                     @endif
                                                 </span>
                                             </div>

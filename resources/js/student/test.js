@@ -576,4 +576,282 @@ document.addEventListener("DOMContentLoaded", function () {
         setupNavigationButtons();
         updateNavigationButtons();
     }, 500);
+
+    // Test.js - Test sahifasi uchun JavaScript
+    document.addEventListener("DOMContentLoaded", function () {
+        // Initial MathJax render
+        if (window.MathJax && window.MathJax.typesetPromise) {
+            window.MathJax.typesetPromise().catch((err) =>
+                console.error("MathJax render error:", err)
+            );
+        }
+
+        // Javob tanlash
+        document.querySelectorAll(".variant-card").forEach((card) => {
+            card.addEventListener("click", function () {
+                const questionId = this.dataset.questionId;
+                const answerId = this.dataset.answerId;
+                const radio = this.querySelector('input[type="radio"]');
+
+                // Radio buttonni belgilash
+                radio.checked = true;
+
+                // Boshqa variantlardan active classni olib tashlash
+                document
+                    .querySelectorAll(`[data-question-id="${questionId}"]`)
+                    .forEach((c) => {
+                        c.classList.remove("active");
+                    });
+
+                // Tanlangan variantga active class qo'shish
+                this.classList.add("active");
+
+                // Submit tugmasini faollashtirish
+                const submitBtn = document.getElementById(
+                    `submitBtn${questionId}`
+                );
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                }
+            });
+        });
+
+        // Javobni tasdiqlash
+        document.querySelectorAll(".submit-btn").forEach((btn) => {
+            btn.addEventListener("click", function () {
+                const questionId = this.dataset.questionId;
+                const selectedCard = document.querySelector(
+                    `.variant-card[data-question-id="${questionId}"].active`
+                );
+
+                if (!selectedCard) {
+                    alert(window.translations.selectAnswer);
+                    return;
+                }
+
+                const answerId = selectedCard.dataset.answerId;
+                const studentAnswerId = selectedCard.dataset.studentAnswerId;
+
+                // AJAX so'rov yuborish
+                submitAnswer(questionId, answerId, studentAnswerId);
+            });
+        });
+
+        // Navigatsiya tugmalari
+        document.querySelectorAll(".nav-btn").forEach((btn) => {
+            btn.addEventListener("click", function () {
+                const questionId = this.dataset.questionId;
+                const questionNumber = this.dataset.questionNumber;
+
+                // Barcha question-containerlarni yashirish
+                document
+                    .querySelectorAll(".question-container")
+                    .forEach((container) => {
+                        container.classList.remove("active");
+                    });
+
+                // Tanlangan savolni ko'rsatish
+                const questionContainer = document.getElementById(
+                    `question-${questionId}`
+                );
+                if (questionContainer) {
+                    questionContainer.classList.add("active");
+
+                    // Current question raqamini yangilash
+                    document.getElementById("currentQuestion").textContent =
+                        questionNumber;
+
+                    // Navigation buttonlarni yangilash
+                    document.querySelectorAll(".nav-btn").forEach((navBtn) => {
+                        navBtn.classList.remove("current");
+                    });
+                    this.classList.add("current");
+
+                    // MathJax render for newly visible question
+                    if (window.MathJax && window.MathJax.typesetPromise) {
+                        window.MathJax.typesetPromise([
+                            questionContainer,
+                        ]).catch((err) =>
+                            console.error("MathJax render error:", err)
+                        );
+                    }
+                }
+            });
+        });
+
+        // Timer
+        if (window.testData && window.testData.timeLimit) {
+            startTimer(window.testData.timeLimit);
+        }
+
+        // Testni tugatish
+        const finishBtn = document.getElementById("finishTestBtn");
+        if (finishBtn) {
+            finishBtn.addEventListener("click", function () {
+                if (confirm(window.translations.finishText)) {
+                    finishTest();
+                }
+            });
+        }
+    });
+
+    // Javobni yuborish funksiyasi
+    function submitAnswer(questionId, answerId, studentAnswerId) {
+        const data = {
+            question_id: questionId,
+            answer_id: answerId,
+            student_answer_id: studentAnswerId || null,
+            _token: window.testData.csrfToken,
+        };
+
+        fetch(window.testData.routes.submitAnswer, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRF-TOKEN": window.testData.csrfToken,
+            },
+            body: JSON.stringify(data),
+        })
+            .then((response) => response.json())
+            .then((data) => {
+                if (data.success) {
+                    // Nav buttonni completed qilish
+                    const navBtn = document.querySelector(
+                        `[data-question-id="${questionId}"]`
+                    );
+                    if (navBtn) {
+                        navBtn.classList.add("completed");
+                    }
+
+                    // Submit buttonni disable qilish
+                    const submitBtn = document.getElementById(
+                        `submitBtn${questionId}`
+                    );
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.classList.add("btn-success");
+                        submitBtn.innerHTML =
+                            '<i class="icofont icofont-check-circled me-1"></i><small>Tasdiqlandi</small>';
+                    }
+
+                    // Progressni yangilash
+                    updateProgress();
+
+                    // Keyingi savolga o'tish
+                    moveToNextQuestion(questionId);
+                } else {
+                    alert(data.message || window.translations.errorOccurred);
+                }
+            })
+            .catch((error) => {
+                console.error("Error:", error);
+                alert(window.translations.serverError);
+            });
+    }
+
+    // Keyingi savolga o'tish
+    function moveToNextQuestion(currentQuestionId) {
+        const currentContainer = document.getElementById(
+            `question-${currentQuestionId}`
+        );
+        const nextContainer = currentContainer.nextElementSibling;
+
+        if (
+            nextContainer &&
+            nextContainer.classList.contains("question-container")
+        ) {
+            setTimeout(() => {
+                const nextQuestionId = nextContainer.id.replace(
+                    "question-",
+                    ""
+                );
+                const nextNavBtn = document.querySelector(
+                    `[data-question-id="${nextQuestionId}"]`
+                );
+                if (nextNavBtn) {
+                    nextNavBtn.click();
+                }
+            }, 500);
+        }
+    }
+
+    // Progress yangilash
+    function updateProgress() {
+        const completed =
+            document.querySelectorAll(".nav-btn.completed").length;
+        const total = window.testData.totalQuestions;
+        const percentage = (completed / total) * 100;
+
+        document.getElementById("completedCount").textContent = completed;
+        const progressBar = document.getElementById("progressBar");
+        if (progressBar) {
+            progressBar.style.width = percentage + "%";
+            progressBar.setAttribute("aria-valuenow", completed);
+        }
+    }
+
+    // Timer
+    function startTimer(seconds) {
+        let timeRemaining = seconds;
+        const circumference = 2 * Math.PI * 35; // r=35
+
+        const timer = setInterval(() => {
+            timeRemaining--;
+
+            const minutes = Math.floor(timeRemaining / 60);
+            const secs = timeRemaining % 60;
+
+            document.getElementById(
+                "timerDisplay"
+            ).textContent = `${minutes}:${secs.toString().padStart(2, "0")}`;
+
+            // Progress circle yangilash
+            const offset =
+                circumference - (timeRemaining / seconds) * circumference;
+            document.getElementById("progressCircle").style.strokeDashoffset =
+                offset;
+
+            // Vaqt tugadi
+            if (timeRemaining <= 0) {
+                clearInterval(timer);
+                alert(window.translations.timeUpText);
+                finishTest();
+            }
+
+            // Oxirgi daqiqada rangni o'zgartirish
+            if (timeRemaining <= 60) {
+                document.getElementById("progressCircle").style.stroke =
+                    "#ef4444";
+            }
+        }, 1000);
+    }
+
+    // Testni tugatish
+    function finishTest() {
+        if (!window.testData.routes.finish) {
+            alert(window.translations.noFinishRoute);
+            return;
+        }
+
+        fetch(window.testData.routes.finish, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRF-TOKEN": window.testData.csrfToken,
+            },
+        })
+            .then((response) => response.json())
+            .then((data) => {
+                if (data.success) {
+                    window.location.href =
+                        data.redirect || window.testData.routes.logout;
+                } else {
+                    alert(data.message || window.translations.errorOccurred);
+                }
+            })
+            .catch((error) => {
+                console.error("Error:", error);
+                alert(window.translations.serverError);
+            });
+    }
 });

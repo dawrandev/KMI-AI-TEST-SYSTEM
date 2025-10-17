@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Hash;
 
 class StudentRepository
 {
+    public function __construct(protected Student $model) {}
     public function getFilteredStudents(array $filters)
     {
         $query = Student::with(['group.faculty.translations']);

@@ -16,18 +16,13 @@ class GroupController extends Controller
     {
         //
     }
-    public function index(Request $request, $faculty = null )
+    public function index(Request $request, $facultyId = null)
     {
-        $faculty = Faculty::findorfail($faculty);
+        $faculty = $facultyId ? Faculty::findOrFail($facultyId) : null;
+        $groups = $this->groupService->getGroups($facultyId, 10);
 
-        if ($faculty) {
-            $groups = $faculty->groups()->paginate(10);
-        } else {
-            $groups = $this->groupService->getGroups($request->faculty_id, 10);
-        }
         return view('pages.admin.groups.index', compact('groups', 'faculty'));
     }
-
 
     public function create()
     {

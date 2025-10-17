@@ -29,7 +29,7 @@ class TestAssignment extends Model
 
     public function getRouteKeyName()
     {
-        return 'id'; // yoki primary key ustun nomi
+        return 'id';
     }
 
     public function language()

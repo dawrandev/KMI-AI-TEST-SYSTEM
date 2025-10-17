@@ -10,9 +10,12 @@ use App\Models\Language;
 use App\Models\Question;
 use App\Models\StudentAnswer;
 use App\Models\TestResult;
+use App\Services\Admin\TestAssignmentService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
@@ -21,14 +24,14 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 
 class TestAssignmentController extends Controller
 {
-    public function index()
+    public function __construct(protected TestAssignmentService $testAssignmentService)
     {
-        $assignments = TestAssignment::with(['group.faculty', 'subject', 'language'])
-            ->withCount(['testResults', 'testResults as completed_count' => function ($query) {
-                $query->where('status', 'completed');
-            }])
-            ->latest()
-            ->paginate(15);
+        // 
+    }
+    public function index(Request $request)
+    {
+        $assignments = $this->testAssignmentService->getFilteredAssignments($request);
+
         return view('pages.admin.test-assignments.index', compact('assignments'));
     }
 
@@ -179,27 +182,24 @@ class TestAssignmentController extends Controller
             ->with('success', __('Test assignment updated successfully!'));
     }
 
-    public function destroy(TestAssignment $testAssignment)
+    public function destroy($id)
     {
-        if ($testAssignment->testResults()->where('status', 'completed')->exists()) {
-            return back()->with('error', __('Cannot delete a test with completed results.'));
+        try {
+            $testAssignment = $this->testAssignmentService->delete($id);
+
+            return redirect()->route('admin.test-assignments.index')->with('success', __('Test assignment deleted.'));
+        } catch (\Exception $e) {
+            Log::error('Delete error: ' . $e->getMessage(), ['id' => $id]);
+
+            return back()->with('error', __('An error occurred while deleting the test assignment.'));
         }
-
-        $testAssignment->delete();
-
-        return redirect()->route('admin.test-assignments.index')
-            ->with('success', __('Test assignment deleted.'));
     }
 
-    public function toggleStatus(TestAssignment $testAssignment)
+    public function toggleStatus($id)
     {
-        $testAssignment->update([
-            'is_active' => !$testAssignment->is_active
-        ]);
+        $status = $this->testAssignmentService->toggleStatus($id);
 
-        $status = $testAssignment->is_active ? __('activated') : __('deactivated');
-
-        return back()->with('success', __('Test :status.', ['status' => $status]));
+        return back()->with('success', __('Test :status.', ['status' => __($status)]));
     }
 
     public function results($testAssignment)

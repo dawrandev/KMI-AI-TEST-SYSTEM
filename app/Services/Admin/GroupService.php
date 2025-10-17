@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Repositories\Admin\GroupRepository;
+use Illuminate\Support\Facades\Log;
 
 class GroupService
 {
@@ -23,6 +24,11 @@ class GroupService
 
     public function getGroups($facultyId = null, $perPage = 10)
     {
-        return $this->groupRepository->getAllWithFaculty($facultyId, $perPage);
+        try {
+            return $this->groupRepository->getAllWithFaculty($facultyId, $perPage);
+        } catch (\Exception $e) {
+            Log::error('Error fetching groups: ' . $e->getMessage());
+            throw new \Exception(__('Unable to load groups at this time.'));
+        }
     }
 }

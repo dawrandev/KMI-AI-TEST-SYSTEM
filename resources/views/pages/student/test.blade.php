@@ -1,5 +1,30 @@
 @extends('layouts.student.main')
 @vite(['resources/css/student/test.css'])
+
+@push('styles')
+<style>
+    /* MathJax formulalar uchun */
+    .MathJax {
+        font-size: 1.1em !important;
+    }
+
+    .question-text .MathJax,
+    .answer-text .MathJax {
+        display: inline-block;
+        margin: 0 2px;
+    }
+
+    /* MathML elementlarini yashirish (render bo'lguncha) */
+    math {
+        display: none;
+    }
+
+    .MathJax math {
+        display: inline-block !important;
+    }
+</style>
+@endpush
+
 @section('content')
 <section class="section-space cuba-demo-section layout pt-5" id="layout">
     <div class="container mt-5">
@@ -57,11 +82,7 @@
                             @php
                             $questionAnswers = $question->answers;
                             $letters = ['A','B','C','D','E','F','G','H','I','J'];
-
-                            // ✅ Har safar random qilish uchun
                             $shuffledAnswers = $questionAnswers->shuffle();
-
-                            // StudentAnswer ni topish
                             $studentAnswer = $studentAnswers->firstWhere('question_id', $question->id);
                             @endphp
 
@@ -79,7 +100,7 @@
                                                     <small class="text-muted">{{ count($questions) }} {{ __('questions') }}</small>
                                                 </div>
 
-                                                <h6 class="mb-3 question-text">{{ $question->text ?? __('Question text not found') }}</h6>
+                                                <h6 class="mb-3 question-text math-content">{!! $question->text ?? __('Question text not found') !!}</h6>
 
                                                 @if($question->image)
                                                 <div class="text-center mb-3">
@@ -115,7 +136,7 @@
                                                                 for="q{{ $question->id }}{{ $letters[$answerIndex] }}">
                                                                 <div class="d-flex align-items-center">
                                                                     <span class="badge me-2">{{ $letters[$answerIndex] }}</span>
-                                                                    <span class="answer-text">{{ $answer->text }}</span>
+                                                                    <span class="answer-text math-content">{!! $answer->text !!}</span>
                                                                 </div>
                                                             </label>
                                                         </div>
@@ -226,7 +247,7 @@ $testData = [
 'testAssignmentId' => $testAssignment->id,
 'testResultId' => $testResult->id,
 'totalQuestions' => $questions->count(),
-'timeLimit' => $remainingSeconds, // ✅ Sekundda
+'timeLimit' => $remainingSeconds,
 'csrfToken' => csrf_token(),
 'routes' => [
 'submitAnswer' => route('student.test.submit-answer', $testAssignment->id),
@@ -236,10 +257,50 @@ $testData = [
 ];
 @endphp
 
+{{-- ✅ MathJax konfiguratsiyasi - MathML va LaTeX uchun --}}
+<script>
+    window.MathJax = {
+        loader: {
+            load: ['input/tex', 'input/mml', 'output/svg']
+        },
+        tex: {
+            inlineMath: [
+                ['\\(', '\\)'],
+                ['$', '$']
+            ],
+            displayMath: [
+                ['\\[', '\\]'],
+                ['$$', '$$']
+            ],
+            processEscapes: true
+        },
+        mml: {
+            extensions: ['mml3']
+        },
+        svg: {
+            fontCache: 'global'
+        },
+        options: {
+            skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre'],
+            processHtmlClass: 'math-content'
+        },
+        startup: {
+            ready: () => {
+                MathJax.startup.defaultReady();
+                console.log('MathJax yuklandi! MathML va LaTeX qo\'llab-quvvatlanadi');
+            }
+        }
+    };
+</script>
+
+{{-- ✅ MathJax kutubxonasi - MathML va LaTeX uchun --}}
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-svg.js" async></script>
+
 <script>
     window.questions = @json($questionsData);
     window.testData = @json($testData);
     window.translations = @json($translations);
 </script>
+
 @vite(['resources/js/student/test.js'])
 @endsection
