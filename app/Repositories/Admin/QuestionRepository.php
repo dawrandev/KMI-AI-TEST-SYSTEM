@@ -5,17 +5,21 @@ namespace App\Repositories\Admin;
 use App\Models\Question;
 use App\Models\Answer;
 use App\Models\Language;
+use App\Models\QuestionMatchingPair;
 use Illuminate\Support\Facades\DB;
 
 class QuestionRepository
 {
-
+    /**
+     * Create single choice question (existing method)
+     */
     public function createQuestion(array $data): Question
     {
         $question = Question::create([
             'subject_id' => $data['subject_id'],
             'topic_id'   => $data['topic_id'],
             'language_id' => $data['language_id'],
+            'type'       => $data['type'] ?? Question::TYPE_SINGLE_CHOICE,
             'text'       => $data['question_text'],
             'image'      => $data['image'] ?? null,
         ]);
@@ -32,7 +36,71 @@ class QuestionRepository
     }
 
     /**
-     * Get question by ID with relations
+     * Create matching question with left/right pairs
+     */
+    public function createMatchingQuestion(array $data): Question
+    {
+        DB::beginTransaction();
+
+        try {
+            // 1. Create question
+            $question = Question::create([
+                'subject_id'  => $data['subject_id'],
+                'topic_id'    => $data['topic_id'],
+                'language_id' => $data['language_id'],
+                'type'        => Question::TYPE_MATCHING,
+                'text'        => $data['question_text'],
+                'image'       => $data['image'] ?? null,
+            ]);
+
+            // 2. Create left side pairs (А, Б, В, Г, Д)
+            if (!empty($data['left_items'])) {
+                foreach ($data['left_items'] as $order => $item) {
+                    QuestionMatchingPair::create([
+                        'question_id' => $question->id,
+                        'side'        => 'left',
+                        'key'         => $item['key'],
+                        'text'        => $item['text'],
+                        'order'       => $order,
+                    ]);
+                }
+            }
+
+            // 3. Create right side pairs (1, 2, 3, 4, 5)
+            if (!empty($data['right_items'])) {
+                foreach ($data['right_items'] as $order => $item) {
+                    QuestionMatchingPair::create([
+                        'question_id' => $question->id,
+                        'side'        => 'right',
+                        'key'         => $item['key'],
+                        'text'        => $item['text'],
+                        'order'       => $order,
+                    ]);
+                }
+            }
+
+            // 4. Create answer variants (matching combinations)
+            if (!empty($data['answers'])) {
+                foreach ($data['answers'] as $answerData) {
+                    $question->answers()->create([
+                        'language_id' => $data['language_id'],
+                        'text'        => $answerData['text'],
+                        'is_correct'  => $answerData['is_correct'],
+                    ]);
+                }
+            }
+
+            DB::commit();
+
+            return $question->load(['answers', 'matchingPairs']);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Get question by ID with all relations
      */
     public function findWithRelations(int $id): ?Question
     {
@@ -40,12 +108,13 @@ class QuestionRepository
             'answers',
             'subject',
             'topic',
-            'language'
+            'language',
+            'matchingPairs'
         ])->find($id);
     }
 
     /**
-     * Delete question
+     * Delete question (with cleanup)
      */
     public function delete(int $id): bool
     {
@@ -55,33 +124,47 @@ class QuestionRepository
             return false;
         }
 
-        if ($question->image && file_exists(public_path('storage/questions/' . $question->image))) {
-            @unlink(public_path('storage/questions/' . $question->image));
+        // Delete image if exists
+        if ($question->image && $question->image !== 'medicaltest.png') {
+            $imagePath = public_path('storage/questions/' . $question->image);
+            if (file_exists($imagePath)) {
+                @unlink($imagePath);
+            }
         }
 
+        // Cascade delete will handle answers and matching pairs
         return $question->delete();
     }
 
     /**
-     * Get questions with pagination
+     * Get questions with pagination and filters
      */
     public function getPaginated($perPage = 20, $filters = [])
     {
         $query = Question::query()
-            ->with(['answers', 'subject', 'topic', 'language']);
+            ->with(['answers', 'subject', 'topic', 'language', 'matchingPairs']);
 
+        // Filter by language
         if (!empty($filters['language_id'])) {
             $query->where('language_id', $filters['language_id']);
         }
 
+        // Filter by subject
         if (!empty($filters['subject_id'])) {
             $query->where('subject_id', $filters['subject_id']);
         }
 
+        // Filter by topic
         if (!empty($filters['topic_id'])) {
             $query->where('topic_id', $filters['topic_id']);
         }
 
+        // Filter by question type
+        if (!empty($filters['type'])) {
+            $query->where('type', $filters['type']);
+        }
+
+        // Search in question text
         if (!empty($filters['search'])) {
             $search = $filters['search'];
             $query->where('text', 'LIKE', "%{$search}%");
@@ -96,5 +179,157 @@ class QuestionRepository
     public function getAllLanguages()
     {
         return Language::all();
+    }
+
+    /**
+     * Get question statistics by type
+     */
+    public function getStatsByType(array $filters = []): array
+    {
+        $query = Question::query();
+
+        if (!empty($filters['language_id'])) {
+            $query->where('language_id', $filters['language_id']);
+        }
+
+        if (!empty($filters['subject_id'])) {
+            $query->where('subject_id', $filters['subject_id']);
+        }
+
+        if (!empty($filters['topic_id'])) {
+            $query->where('topic_id', $filters['topic_id']);
+        }
+
+        $stats = $query->select('type', DB::raw('count(*) as count'))
+            ->groupBy('type')
+            ->get()
+            ->pluck('count', 'type')
+            ->toArray();
+
+        return [
+            'single_choice' => $stats[Question::TYPE_SINGLE_CHOICE] ?? 0,
+            'matching' => $stats[Question::TYPE_MATCHING] ?? 0,
+            'sequence' => $stats[Question::TYPE_SEQUENCE] ?? 0,
+            'total' => array_sum($stats),
+        ];
+    }
+
+    /**
+     * Update question (for future use)
+     */
+    public function update(int $id, array $data): ?Question
+    {
+        $question = Question::find($id);
+
+        if (!$question) {
+            return null;
+        }
+
+        DB::beginTransaction();
+
+        try {
+            // Update main question data
+            $question->update([
+                'text' => $data['question_text'] ?? $question->text,
+                'image' => $data['image'] ?? $question->image,
+            ]);
+
+            // Update answers if provided
+            if (!empty($data['answers'])) {
+                // Delete old answers
+                $question->answers()->delete();
+
+                // Create new answers
+                foreach ($data['answers'] as $answerData) {
+                    $question->answers()->create([
+                        'language_id' => $question->language_id,
+                        'text'        => $answerData['text'],
+                        'is_correct'  => $answerData['is_correct'],
+                    ]);
+                }
+            }
+
+            // Update matching pairs if it's a matching question
+            if ($question->isMatching() && !empty($data['left_items']) && !empty($data['right_items'])) {
+                // Delete old pairs
+                $question->matchingPairs()->delete();
+
+                // Create new left pairs
+                foreach ($data['left_items'] as $order => $item) {
+                    QuestionMatchingPair::create([
+                        'question_id' => $question->id,
+                        'side'        => 'left',
+                        'key'         => $item['key'],
+                        'text'        => $item['text'],
+                        'order'       => $order,
+                    ]);
+                }
+
+                // Create new right pairs
+                foreach ($data['right_items'] as $order => $item) {
+                    QuestionMatchingPair::create([
+                        'question_id' => $question->id,
+                        'side'        => 'right',
+                        'key'         => $item['key'],
+                        'text'        => $item['text'],
+                        'order'       => $order,
+                    ]);
+                }
+            }
+
+            DB::commit();
+
+            return $question->fresh(['answers', 'matchingPairs']);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Get matching pairs for a question
+     */
+    public function getMatchingPairs(int $questionId): array
+    {
+        $question = Question::with('matchingPairs')->find($questionId);
+
+        if (!$question || !$question->isMatching()) {
+            return ['left' => [], 'right' => []];
+        }
+
+        $left = $question->matchingPairs()
+            ->where('side', 'left')
+            ->orderBy('order')
+            ->get()
+            ->toArray();
+
+        $right = $question->matchingPairs()
+            ->where('side', 'right')
+            ->orderBy('order')
+            ->get()
+            ->toArray();
+
+        return [
+            'left' => $left,
+            'right' => $right,
+        ];
+    }
+
+    /**
+     * Bulk delete questions
+     */
+    public function bulkDelete(array $ids): int
+    {
+        $questions = Question::whereIn('id', $ids)->get();
+
+        $deletedCount = 0;
+
+        foreach ($questions as $question) {
+            if ($this->delete($question->id)) {
+                $deletedCount++;
+            }
+        }
+
+        return $deletedCount;
     }
 }

@@ -3,7 +3,9 @@
 namespace App\Services\Admin;
 
 use App\Repositories\Admin\QuestionRepository;
+use App\Models\Question;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class QuestionImportService
@@ -15,7 +17,7 @@ class QuestionImportService
     protected $currentSubjectId;
     protected $currentTopicId;
     protected $documentText = '';
-    protected $extractedImages = []; // Rasmlar uchun
+    protected $extractedImages = [];
 
     public function __construct(QuestionRepository $repository)
     {
@@ -54,10 +56,7 @@ class QuestionImportService
                 throw new \Exception('Faqat .docx formatdagi fayllar qabul qilinadi');
             }
 
-            // Avval rasmlarni extract qilamiz
             $this->extractedImages = $this->extractImagesFromDocx($filePath);
-
-            // Pandoc bilan HTML + rasmlar yo'lini olish
             $this->extractContentAsHtml($filePath, $customTempDir);
 
             $questions = $this->parseQuestionsFromHtml($this->documentText);
@@ -105,9 +104,6 @@ class QuestionImportService
         ];
     }
 
-    /**
-     * Pandoc bilan HTML + rasmlarni extract qilish
-     */
     protected function extractContentAsHtml(string $docxPath, string $tempDir): void
     {
         $pandocCheck = shell_exec('pandoc --version 2>&1');
@@ -131,7 +127,6 @@ class QuestionImportService
 
         $pandoc = $this->getPandocPath();
 
-        // --extract-media flag bilan rasmlarni chiqarish
         $command = "{$pandoc} {$docxPathEscaped} -t html --mathml --wrap=none --extract-media=\"{$mediaDir}\" -o {$htmlPathEscaped} 2>&1";
 
         $output = shell_exec($command);
@@ -155,16 +150,17 @@ class QuestionImportService
             throw new \Exception('HTML fayl bo\'sh. Pandoc konvertatsiya qilolmadi.');
         }
 
-        // Rasmlarni yangi joylarga ko'chirish va HTML'dagi yo'llarni almashtirish
         $this->processExtractedMedia($mediaDir);
+
+        // DEBUG: HTML ni ko'rish
+        Log::info('=== EXTRACTED HTML ===');
+        Log::info($this->documentText);
+        Log::info('=== END HTML ===');
 
         @unlink($tempHtml);
         $this->deleteDirectory($mediaDir);
     }
 
-    /**
-     * Extract qilingan rasmlarni ishlov berish
-     */
     protected function processExtractedMedia(string $mediaDir): void
     {
         $mediaPath = $mediaDir . '/media';
@@ -186,7 +182,6 @@ class QuestionImportService
                 continue;
             }
 
-            // Rasmni saqlash
             $extension = pathinfo($file, PATHINFO_EXTENSION);
             $fileName = 'question_' . time() . '_' . uniqid() . '.' . $extension;
             $destinationPath = public_path('storage/questions/' . $fileName);
@@ -197,8 +192,6 @@ class QuestionImportService
             }
 
             if (copy($sourcePath, $destinationPath)) {
-                // HTML'dagi barcha img teglarini data-image attributiga almashtirish
-                // src ichida media/ yoki to'liq yo'l bo'lishi mumkin
                 $this->documentText = preg_replace(
                     '/<img[^>]*src="[^"]*' . preg_quote($file, '/') . '"[^>]*>/i',
                     '<img data-image="' . $fileName . '">',
@@ -208,9 +201,6 @@ class QuestionImportService
         }
     }
 
-    /**
-     * HTML'dan savollarni parse qilish (rasmlar bilan)
-     */
     protected function parseQuestionsFromHtml(string $html): array
     {
         $questions = [];
@@ -228,6 +218,13 @@ class QuestionImportService
         }
 
         $currentQuestion = null;
+        $matchingMode = false;
+        $leftItems = [];
+        $rightItems = [];
+        $answerVariantsStarted = false;
+
+        Log::info('=== PARSING QUESTIONS ===');
+        Log::info('Total lines: ' . count($lines));
 
         foreach ($lines as $lineNum => $line) {
             $originalLine = $line;
@@ -237,43 +234,146 @@ class QuestionImportService
                 continue;
             }
 
-            // Rasm borligini tekshirish va ajratish
+            // Check for [MATCHING] marker
+            if (preg_match('/^\[MATCHING\]\s*$/i', $line)) {
+                Log::info("Line $lineNum: Found [MATCHING] marker - enabling matching mode");
+                $matchingMode = true;
+                continue;
+            }
+
+            // Image handling
             $imageFile = null;
             if (preg_match('/data-image="([^"]+)"/', $line, $imgMatch)) {
                 $imageFile = $imgMatch[1];
             }
 
-            // Barcha <img> teglarini olib tashlash
             $line = preg_replace('/<img[^>]*>/i', '', $line);
             $line = trim($line);
 
-            // Agar faqat rasm bo'lsa va matn bo'sh bo'lsa
             if (empty($line) && $imageFile && $currentQuestion) {
                 $currentQuestion['image'] = $imageFile;
                 continue;
             }
 
-            // Yangi savol
+            // MATCHING MODE: Parse left items (А., Б., В., Г.)
+            if ($matchingMode && $currentQuestion && $currentQuestion['type'] === 'matching' && !$answerVariantsStarted) {
+                if (preg_match('/^([А-ЯA-Z]+)\.\s*(.+)$/u', $line, $matches)) {
+                    $key = trim($matches[1]);
+                    $text = trim($matches[2]);
+                    $text = rtrim($text, ';');
+
+                    if (preg_match('/^[А-ЯA-Z]+$/u', $key) && mb_strlen($key) <= 2) {
+                        $leftItems[] = ['key' => $key, 'text' => $text];
+                        Log::info("Line $lineNum: Left item - {$key}: {$text}");
+                        continue;
+                    }
+                }
+            }
+
+            // MATCHING MODE: Parse right items (1), 2), 3), 4))
+            // IMPORTANT: Bu javob variantlaridan OLDIN tekshiriladi
+            if ($matchingMode && $currentQuestion && $currentQuestion['type'] === 'matching' && !$answerVariantsStarted) {
+                if (preg_match('/^\*?(\d+)\)\s*(.+)$/u', $line, $matches)) {
+                    $key = trim($matches[1]);
+                    $text = trim($matches[2]);
+                    $text = rtrim($text, ';');
+
+                    // Agar matnda matching pattern YO'Q bo'lsa (А-1, Б-2 formatida emas)
+                    // Bu right item
+                    if (!preg_match('/[А-ЯA-Z]+-\d+/', $text)) {
+                        $rightItems[] = ['key' => $key, 'text' => $text];
+                        Log::info("Line $lineNum: Right item - {$key}: {$text}");
+                        continue;
+                    }
+                    // Aks holda bu javob varianti - quyida handle qilinadi
+                }
+            }
+
+            // Parse matching answer variants (1) А-2, Б-1, В-4)
+            if (preg_match('/^\*?(\d+)\)\s*(.+)$/u', $line, $matches)) {
+                if ($currentQuestion && $currentQuestion['type'] === 'matching') {
+                    $answerText = trim($matches[2]);
+
+                    // Agar matching pattern bor bo'lsa (А-1, Б-2)
+                    if (preg_match('/[А-ЯA-Z]+-\d+/', $answerText)) {
+                        $answerVariantsStarted = true;
+                        $isCorrect = str_starts_with(trim($originalLine), '*');
+
+                        $currentQuestion['answers'][] = [
+                            'text' => $answerText,
+                            'is_correct' => $isCorrect,
+                            'original_text' => $line,
+                        ];
+                        Log::info("Line $lineNum: Matching answer - {$answerText} (correct: " . ($isCorrect ? 'YES' : 'NO') . ")");
+                        continue;
+                    }
+                }
+            }
+
+            // Detect NEW QUESTION (raqam bilan boshlansa: 1., 2., 3.)
             if (preg_match('/^(\d+)\.\s*(.+)$/u', $line, $matches)) {
-                if ($currentQuestion && !empty($currentQuestion['text'])) {
+                Log::info("Line $lineNum: New question detected - #{$matches[1]}, matching mode: " . ($matchingMode ? 'YES' : 'NO'));
+
+                // Save previous question
+                if ($currentQuestion) {
+                    if ($currentQuestion['type'] === 'matching') {
+                        $currentQuestion['left_items'] = $leftItems;
+                        $currentQuestion['right_items'] = $rightItems;
+                    }
                     $questions[] = $currentQuestion;
+
+                    // Agar oldingi savol matching bo'lsa va javoblari mavjud bo'lsa
+                    // Matching mode ni o'chirish (keyingi savol oddiy bo'lishi mumkin)
+                    if ($currentQuestion['type'] === 'matching' && !empty($currentQuestion['answers'])) {
+                        $matchingMode = false;
+                        Log::info("Line $lineNum: Disabling matching mode after completed matching question");
+                    }
                 }
 
                 $questionText = trim($matches[2]);
+                $questionType = $matchingMode ? 'matching' : 'single_choice';
 
                 $currentQuestion = [
                     'number' => $matches[1],
                     'text' => $questionText,
+                    'type' => $questionType,
                     'answers' => [],
-                    'image' => $imageFile, // Agar savol qatori bilan birga rasm bo'lsa
+                    'image' => $imageFile,
                 ];
+
+                $leftItems = [];
+                $rightItems = [];
+                $answerVariantsStarted = false;
+
+                Log::info("Question #{$matches[1]} type: {$questionType}");
 
                 continue;
             }
 
-            // Javob variantlari
-            if (preg_match('/^\*?([a-zA-Z])[\.\)]\s*(.*)$/u', $line, $matches)) {
-                if ($currentQuestion) {
+            // MATCHING MODE: Detect section markers ending with colon
+            if ($matchingMode && $currentQuestion && $currentQuestion['type'] === 'matching') {
+                if (preg_match('/:\s*$/u', $line) && !preg_match('/^\d+\)/', $line)) {
+                    $currentQuestion['text'] .= "\n" . $line;
+                    Log::info("Line $lineNum: Section header - {$line}");
+                    continue;
+                }
+
+                // Continue question text (faqat agar javob variantlari boshlanmagan bo'lsa)
+                if (!$answerVariantsStarted && !empty($line)) {
+                    // Agar bu left/right item emas bo'lsa
+                    if (!preg_match('/^[А-ЯA-Z]+\.\s/', $line) && !preg_match('/^\d+\)\s/', $line)) {
+                        $currentQuestion['text'] .= ' ' . $line;
+                        Log::info("Line $lineNum: Continuing question text");
+                    }
+                }
+
+                continue;
+            }
+
+            // SINGLE CHOICE MODE: Answer options (a), b), c), d) yoki A., B., C.
+            if ($currentQuestion && $currentQuestion['type'] === 'single_choice') {
+
+                if (preg_match('/^\*?([a-zA-Z])[\.\)]\s*(.*)$/u', $line, $matches)) {
                     $letter = $matches[1];
                     $answerText = trim($matches[2]);
                     $isCorrect = str_starts_with(trim($originalLine), '*');
@@ -284,31 +384,44 @@ class QuestionImportService
                         'original_text' => $line,
                     ];
 
+                    Log::info("Line $lineNum: Single choice answer - {$letter}) {$answerText} (correct: " . ($isCorrect ? 'YES' : 'NO') . ")");
                     continue;
                 }
-            }
 
-            // Davomiy matn
-            if ($currentQuestion && !empty($line)) {
-                if (empty($currentQuestion['answers'])) {
-                    $currentQuestion['text'] .= ' ' . $line;
-                } else {
-                    $lastIndex = count($currentQuestion['answers']) - 1;
-                    $currentQuestion['answers'][$lastIndex]['text'] .= ' ' . $line;
+                // Continue text
+                if (!empty($line)) {
+                    if (empty($currentQuestion['answers'])) {
+                        $currentQuestion['text'] .= ' ' . $line;
+                    } else {
+                        $lastIndex = count($currentQuestion['answers']) - 1;
+                        $currentQuestion['answers'][$lastIndex]['text'] .= ' ' . $line;
+                    }
                 }
             }
         }
 
-        if ($currentQuestion && !empty($currentQuestion['text'])) {
+        // Save last question
+        if ($currentQuestion) {
+            if ($currentQuestion['type'] === 'matching') {
+                $currentQuestion['left_items'] = $leftItems;
+                $currentQuestion['right_items'] = $rightItems;
+            }
             $questions[] = $currentQuestion;
+        }
+
+        Log::info('=== PARSING COMPLETE ===');
+        Log::info('Total questions parsed: ' . count($questions));
+        foreach ($questions as $q) {
+            Log::info("Question #{$q['number']}: type={$q['type']}, answers=" . count($q['answers']));
+            if ($q['type'] === 'matching') {
+                Log::info("  - Left items: " . count($q['left_items'] ?? []));
+                Log::info("  - Right items: " . count($q['right_items'] ?? []));
+            }
         }
 
         return $questions;
     }
 
-    /**
-     * DOM'dan qatorlarni ajratib olish (math va img teglarni saqlab)
-     */
     protected function extractLinesFromDom(\DOMNode $node): array
     {
         $lines = [];
@@ -327,13 +440,10 @@ class QuestionImportService
                     $currentLine .= $textLine;
                 }
             } elseif ($child->nodeType === XML_ELEMENT_NODE) {
-                // Rasmlarni saqlash
                 if ($child->nodeName === 'img') {
                     $imgHtml = $child->ownerDocument->saveHTML($child);
                     $currentLine .= $imgHtml;
-                }
-                // Math elementlarni saqlash
-                elseif (
+                } elseif (
                     $child->nodeName === 'math' ||
                     $child->nodeName === 'span' &&
                     ($child->getAttribute('class') === 'math display' ||
@@ -363,9 +473,6 @@ class QuestionImportService
         return $lines;
     }
 
-    /**
-     * Extract images from DOCX (backup usul)
-     */
     protected function extractImagesFromDocx(string $docxPath): array
     {
         $images = [];
@@ -402,33 +509,57 @@ class QuestionImportService
     protected function saveQuestions(array $questions): void
     {
         foreach ($questions as $index => $question) {
-            // Agar rasm yo'q bo'lsa, default rasm
             $imageName = !empty($question['image']) ? $question['image'] : 'medicaltest.png';
 
-            // Savol matnidan barcha <img> teglarini tozalash
             $questionText = preg_replace('/<img[^>]*>/i', '', $question['text']);
             $questionText = trim($questionText);
 
-            // Javoblar matnidan ham rasmlarni tozalash
-            $cleanedAnswers = [];
-            foreach ($question['answers'] as $answer) {
-                $answerText = preg_replace('/<img[^>]*>/i', '', $answer['text']);
-                $answerText = trim($answerText);
+            if ($question['type'] === 'matching') {
+                // Save matching question
+                $cleanedAnswers = [];
+                foreach ($question['answers'] as $answer) {
+                    $answerText = preg_replace('/<img[^>]*>/i', '', $answer['text']);
+                    $answerText = trim($answerText);
 
-                $cleanedAnswers[] = [
-                    'text' => $answerText,
-                    'is_correct' => $answer['is_correct'],
-                ];
+                    $cleanedAnswers[] = [
+                        'text' => $answerText,
+                        'is_correct' => $answer['is_correct'],
+                    ];
+                }
+
+                $this->repository->createMatchingQuestion([
+                    'subject_id'    => $this->currentSubjectId,
+                    'topic_id'      => $this->currentTopicId,
+                    'language_id'   => $this->currentLanguageId,
+                    'question_text' => $questionText,
+                    'image'         => $imageName,
+                    'left_items'    => $question['left_items'] ?? [],
+                    'right_items'   => $question['right_items'] ?? [],
+                    'answers'       => $cleanedAnswers,
+                ]);
+            } else {
+                // Save regular single choice question
+                $cleanedAnswers = [];
+                foreach ($question['answers'] as $answer) {
+                    $answerText = preg_replace('/<img[^>]*>/i', '', $answer['text']);
+                    $answerText = trim($answerText);
+
+                    $cleanedAnswers[] = [
+                        'text' => $answerText,
+                        'is_correct' => $answer['is_correct'],
+                    ];
+                }
+
+                $this->repository->createQuestion([
+                    'subject_id'    => $this->currentSubjectId,
+                    'topic_id'      => $this->currentTopicId,
+                    'language_id'   => $this->currentLanguageId,
+                    'type'          => Question::TYPE_SINGLE_CHOICE,
+                    'question_text' => $questionText,
+                    'image'         => $imageName,
+                    'answers'       => $cleanedAnswers,
+                ]);
             }
-
-            $this->repository->createQuestion([
-                'subject_id'    => $this->currentSubjectId,
-                'topic_id'      => $this->currentTopicId,
-                'language_id'   => $this->currentLanguageId,
-                'question_text' => $questionText,
-                'image'         => $imageName,
-                'answers'       => $cleanedAnswers,
-            ]);
 
             $this->uploadedCount++;
         }
@@ -440,6 +571,11 @@ class QuestionImportService
             return ['valid' => false, 'message' => 'Savol matni topilmadi'];
         }
 
+        if ($question['type'] === 'matching') {
+            return $this->validateMatchingQuestion($question);
+        }
+
+        // Single choice validation
         if (empty($question['answers']) || count($question['answers']) < 2) {
             return ['valid' => false, 'message' => 'Kamida 2 ta javob varianti bo\'lishi kerak'];
         }
@@ -460,6 +596,44 @@ class QuestionImportService
             $cleanText = strip_tags($answer['text']);
             if (empty(trim($cleanText))) {
                 return ['valid' => false, 'message' => 'Bo\'sh javob varianti mavjud'];
+            }
+        }
+
+        return ['valid' => true, 'message' => ''];
+    }
+
+    protected function validateMatchingQuestion(array $question): array
+    {
+        if (empty($question['left_items'])) {
+            return ['valid' => false, 'message' => 'Matching savol: Chap tomon elementlari topilmadi'];
+        }
+
+        if (empty($question['right_items'])) {
+            return ['valid' => false, 'message' => 'Matching savol: O\'ng tomon elementlari topilmadi'];
+        }
+
+        if (empty($question['answers']) || count($question['answers']) < 2) {
+            return ['valid' => false, 'message' => 'Matching savol: Kamida 2 ta javob varianti bo\'lishi kerak'];
+        }
+
+        $hasCorrectAnswer = false;
+        foreach ($question['answers'] as $answer) {
+            if (!empty($answer['text']) && $answer['is_correct']) {
+                $hasCorrectAnswer = true;
+                break;
+            }
+        }
+
+        if (!$hasCorrectAnswer) {
+            return ['valid' => false, 'message' => 'Matching savol: To\'g\'ri javob (*) belgisi topilmadi'];
+        }
+
+        // Validate matching format (А-2, Б-1, В-4)
+        foreach ($question['answers'] as $answer) {
+            $text = $answer['text'];
+            // Allow comma or space separated, e.g.: "А-2, Б-1, В-4" or "А-2 Б-1 В-4"
+            if (!preg_match('/[А-ЯA-Z\d]+-[А-ЯA-Z\d]+/', $text)) {
+                return ['valid' => false, 'message' => 'Matching savol: Noto\'g\'ri javob formati. Masalan: А-2, Б-1, В-4'];
             }
         }
 
@@ -509,7 +683,10 @@ class QuestionImportService
                     continue;
                 }
 
-                $this->validateAnswerFormat($question['answers'], $questionNumber);
+                // Only validate answer format for single choice questions
+                if ($question['type'] === 'single_choice') {
+                    $this->validateAnswerFormat($question['answers'], $questionNumber);
+                }
             } catch (\Exception $e) {
                 $this->errors[] = [
                     'line' => $questionNumber,
@@ -519,9 +696,6 @@ class QuestionImportService
         }
     }
 
-    /**
-     * Papkani to'liq o'chirish
-     */
     protected function deleteDirectory(string $dir): void
     {
         if (!file_exists($dir)) {
