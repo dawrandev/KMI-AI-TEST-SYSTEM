@@ -16,8 +16,11 @@ class GroupController extends Controller
     {
         //
     }
+
     public function index(Request $request, $facultyId = null)
     {
+        $facultyId = $facultyId ?? $request->get('faculty_id');
+
         $faculty = $facultyId ? Faculty::findOrFail($facultyId) : null;
         $groups = $this->groupService->getGroups($facultyId, 10);
 

@@ -67,7 +67,7 @@
                                             <form action="{{ route('admin.groups.destroy', $group) }}" method="POST" class="d-inline delete-form">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="button" class="btn btn-outline-danger delete-btn px-2 py-1">
+                                                <button type="button" class="btn btn-outline-danger delete-btn px-2 py-1" title="{{ __('Delete') }}">
                                                     <i class="icon-trash"></i>
                                                 </button>
                                             </form>
@@ -86,7 +86,6 @@
                     </div>
                     <br>
 
-                    <!-- Pagination -->
                     @if($groups->hasPages())
                     <div class="row">
                         <div class="col-md-6">
