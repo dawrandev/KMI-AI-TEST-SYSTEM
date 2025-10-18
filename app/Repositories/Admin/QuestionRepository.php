@@ -17,22 +17,26 @@ class QuestionRepository
     {
         $question = Question::create([
             'subject_id' => $data['subject_id'],
-            'topic_id'   => $data['topic_id'],
+            'topic_id' => $data['topic_id'],
             'language_id' => $data['language_id'],
-            'type'       => $data['type'] ?? Question::TYPE_SINGLE_CHOICE,
-            'text'       => $data['question_text'],
-            'image'      => $data['image'] ?? null,
+            'type' => $data['type'],
+            'text' => $data['question_text'],
+            'image' => $data['image'] ?? 'medicaltest.png',
         ]);
 
-        foreach ($data['answers'] as $answerData) {
-            $question->answers()->create([
-                'language_id' => $data['language_id'],
-                'text'        => $answerData['text'],
-                'is_correct'  => $answerData['is_correct'],
-            ]);
+        if (!empty($data['answers'])) {
+            foreach ($data['answers'] as $answerData) {
+                Answer::create([
+                    'language_id' => $question->language_id,
+                    'question_id' => $question->id,
+                    'text' => $answerData['text'],
+                    'is_correct' => $answerData['is_correct'] ?? false,
+                    'order' => $answerData['order'] ?? 0,
+                ]);
+            }
         }
 
-        return $question->load(['answers']);
+        return $question;
     }
 
     /**
@@ -43,7 +47,6 @@ class QuestionRepository
         DB::beginTransaction();
 
         try {
-            // 1. Create question
             $question = Question::create([
                 'subject_id'  => $data['subject_id'],
                 'topic_id'    => $data['topic_id'],
@@ -144,27 +147,22 @@ class QuestionRepository
         $query = Question::query()
             ->with(['answers', 'subject', 'topic', 'language', 'matchingPairs']);
 
-        // Filter by language
         if (!empty($filters['language_id'])) {
             $query->where('language_id', $filters['language_id']);
         }
 
-        // Filter by subject
         if (!empty($filters['subject_id'])) {
             $query->where('subject_id', $filters['subject_id']);
         }
 
-        // Filter by topic
         if (!empty($filters['topic_id'])) {
             $query->where('topic_id', $filters['topic_id']);
         }
 
-        // Filter by question type
         if (!empty($filters['type'])) {
             $query->where('type', $filters['type']);
         }
 
-        // Search in question text
         if (!empty($filters['search'])) {
             $search = $filters['search'];
             $query->where('text', 'LIKE', "%{$search}%");
@@ -331,5 +329,71 @@ class QuestionRepository
         }
 
         return $deletedCount;
+    }
+
+    public function createSequenceQuestion(array $data): Question
+    {
+        $question = Question::create([
+            'subject_id' => $data['subject_id'],
+            'topic_id' => $data['topic_id'],
+            'language_id' => $data['language_id'],
+            'type' => Question::TYPE_SEQUENCE,
+            'text' => $data['question_text'],
+            'image' => $data['image'] ?? 'medicaltest.png',
+        ]);
+
+        // Javoblarni order bilan saqlash
+        if (!empty($data['answers'])) {
+            foreach ($data['answers'] as $answerData) {
+                Answer::create([
+                    'language_id' => $question->language_id,
+                    'question_id' => $question->id,
+                    'text' => $answerData['text'],
+                    'is_correct' => true, // Barcha variantlar to'g'ri
+                    'order' => $answerData['order'], // To'g'ri ketma-ketlik
+                ]);
+            }
+        }
+
+        return $question;
+    }
+
+    protected function formatMatchingItems(array $leftItems, array $rightItems): string
+    {
+        $formatted = "Chap tomon:\n";
+        foreach ($leftItems as $item) {
+            $formatted .= "{$item['key']}. {$item['text']}\n";
+        }
+
+        $formatted .= "\nO'ng tomon:\n";
+        foreach ($rightItems as $item) {
+            $formatted .= "{$item['key']}. {$item['text']}\n";
+        }
+
+        return $formatted;
+    }
+
+    public function findById(int $id): ?Question
+    {
+        return Question::with('answers')->find($id);
+    }
+
+    public function getAll(array $filters = [])
+    {
+        $query = Question::with(['subject', 'topic', 'language', 'answers']);
+
+        if (!empty($filters['subject_id'])) {
+            $query->where('subject_id', $filters['subject_id']);
+        }
+
+        if (!empty($filters['topic_id'])) {
+            $query->where('topic_id', $filters['topic_id']);
+        }
+
+        if (!empty($filters['type'])) {
+            $query->where('type', $filters['type']);
+        }
+
+        return $query->paginate(20);
     }
 }

@@ -19,6 +19,10 @@ return new class extends Migration
             $table->boolean('is_correct')->default(false);
             $table->timestamps();
         });
+
+        Schema::table('answers', function (Blueprint $table) {
+            $table->integer('order')->default(0)->after('is_correct');
+        });
     }
 
     /**

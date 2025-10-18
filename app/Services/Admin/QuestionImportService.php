@@ -219,8 +219,10 @@ class QuestionImportService
 
         $currentQuestion = null;
         $matchingMode = false;
+        $sequenceMode = false; // YANGI
         $leftItems = [];
         $rightItems = [];
+        $sequenceItems = []; // YANGI
         $answerVariantsStarted = false;
 
         Log::info('=== PARSING QUESTIONS ===');
@@ -236,8 +238,17 @@ class QuestionImportService
 
             // Check for [MATCHING] marker
             if (preg_match('/^\[MATCHING\]\s*$/i', $line)) {
-                Log::info("Line $lineNum: Found [MATCHING] marker - enabling matching mode");
+                Log::info("Line $lineNum: Found [MATCHING] marker");
                 $matchingMode = true;
+                $sequenceMode = false; // YANGI
+                continue;
+            }
+
+            // Check for [SEQUENCE] marker - YANGI
+            if (preg_match('/^\[SEQUENCE\]\s*$/i', $line)) {
+                Log::info("Line $lineNum: Found [SEQUENCE] marker");
+                $sequenceMode = true;
+                $matchingMode = false;
                 continue;
             }
 
@@ -253,6 +264,55 @@ class QuestionImportService
             if (empty($line) && $imageFile && $currentQuestion) {
                 $currentQuestion['image'] = $imageFile;
                 continue;
+            }
+
+            // SEQUENCE MODE: Parse sequence answer - YANGI BLOK
+            if ($sequenceMode && $currentQuestion && $currentQuestion['type'] === 'sequence' && !$answerVariantsStarted) {
+                // Javobni topish: Ответ: [1, 2, 3] yoki Javob: [1, 2, 3]
+                if ($sequenceMode && $currentQuestion && $currentQuestion['type'] === 'sequence' && !$answerVariantsStarted) {
+                    if (preg_match('/(ответ|javob|answer)\s*:\s*\[([^\]]+)\]/ui', $line, $matches)) {
+                        $orderString = trim($matches[2]);
+                        $orderArray = array_map(function ($v) {
+                            return (int)trim($v);
+                        }, explode(',', $orderString));
+
+                        Log::info("Line $lineNum: Sequence answer - [" . implode(', ', $orderArray) . "]");
+
+                        // Har bir sequence item ga order berish
+                        foreach ($sequenceItems as $index => $item) {
+                            if (isset($orderArray[$index])) {
+                                $currentQuestion['answers'][] = [
+                                    'text' => $item['text'],
+                                    'is_correct' => true,
+                                    'order' => $orderArray[$index],
+                                    'original_text' => $item['original_text'],
+                                ];
+                            }
+                        }
+
+                        $answerVariantsStarted = true;
+                        continue;
+                    }
+                }
+            }
+
+            // SEQUENCE MODE: Parse sequence items (1) variant, 2) variant) - YANGI BLOK
+            if ($sequenceMode && $currentQuestion && $currentQuestion['type'] === 'sequence' && !$answerVariantsStarted) {
+                if (preg_match('/^(\d+)\)\s*(.+)$/u', $line, $matches)) {
+                    $key = trim($matches[1]);
+                    $text = trim($matches[2]);
+
+                    // Agar bu javob emas
+                    if (!preg_match('/(ответ|javob|juwap):/ui', $text)) {
+                        $sequenceItems[] = [
+                            'key' => $key,
+                            'text' => $text,
+                            'original_text' => $line,
+                        ];
+                        Log::info("Line $lineNum: Sequence item #{$key} - {$text}");
+                        continue;
+                    }
+                }
             }
 
             // MATCHING MODE: Parse left items (А., Б., В., Г.)
@@ -271,30 +331,25 @@ class QuestionImportService
             }
 
             // MATCHING MODE: Parse right items (1), 2), 3), 4))
-            // IMPORTANT: Bu javob variantlaridan OLDIN tekshiriladi
             if ($matchingMode && $currentQuestion && $currentQuestion['type'] === 'matching' && !$answerVariantsStarted) {
                 if (preg_match('/^\*?(\d+)\)\s*(.+)$/u', $line, $matches)) {
                     $key = trim($matches[1]);
                     $text = trim($matches[2]);
                     $text = rtrim($text, ';');
 
-                    // Agar matnda matching pattern YO'Q bo'lsa (А-1, Б-2 formatida emas)
-                    // Bu right item
                     if (!preg_match('/[А-ЯA-Z]+-\d+/', $text)) {
                         $rightItems[] = ['key' => $key, 'text' => $text];
                         Log::info("Line $lineNum: Right item - {$key}: {$text}");
                         continue;
                     }
-                    // Aks holda bu javob varianti - quyida handle qilinadi
                 }
             }
 
-            // Parse matching answer variants (1) А-2, Б-1, В-4)
+            // Parse matching answer variants
             if (preg_match('/^\*?(\d+)\)\s*(.+)$/u', $line, $matches)) {
                 if ($currentQuestion && $currentQuestion['type'] === 'matching') {
                     $answerText = trim($matches[2]);
 
-                    // Agar matching pattern bor bo'lsa (А-1, Б-2)
                     if (preg_match('/[А-ЯA-Z]+-\d+/', $answerText)) {
                         $answerVariantsStarted = true;
                         $isCorrect = str_starts_with(trim($originalLine), '*');
@@ -304,15 +359,15 @@ class QuestionImportService
                             'is_correct' => $isCorrect,
                             'original_text' => $line,
                         ];
-                        Log::info("Line $lineNum: Matching answer - {$answerText} (correct: " . ($isCorrect ? 'YES' : 'NO') . ")");
+                        Log::info("Line $lineNum: Matching answer - {$answerText}");
                         continue;
                     }
                 }
             }
 
-            // Detect NEW QUESTION (raqam bilan boshlansa: 1., 2., 3.)
+            // Detect NEW QUESTION - O'ZGARGAN
             if (preg_match('/^(\d+)\.\s*(.+)$/u', $line, $matches)) {
-                Log::info("Line $lineNum: New question detected - #{$matches[1]}, matching mode: " . ($matchingMode ? 'YES' : 'NO'));
+                Log::info("Line $lineNum: New question detected - #{$matches[1]}");
 
                 // Save previous question
                 if ($currentQuestion) {
@@ -322,16 +377,24 @@ class QuestionImportService
                     }
                     $questions[] = $currentQuestion;
 
-                    // Agar oldingi savol matching bo'lsa va javoblari mavjud bo'lsa
-                    // Matching mode ni o'chirish (keyingi savol oddiy bo'lishi mumkin)
                     if ($currentQuestion['type'] === 'matching' && !empty($currentQuestion['answers'])) {
                         $matchingMode = false;
-                        Log::info("Line $lineNum: Disabling matching mode after completed matching question");
+                    }
+                    // YANGI: Sequence mode ham o'chadi
+                    if ($currentQuestion['type'] === 'sequence' && !empty($currentQuestion['answers'])) {
+                        $sequenceMode = false;
                     }
                 }
 
                 $questionText = trim($matches[2]);
-                $questionType = $matchingMode ? 'matching' : 'single_choice';
+                $questionType = 'single_choice'; // default
+
+                // YANGI: Type aniqlash
+                if ($matchingMode) {
+                    $questionType = 'matching';
+                } elseif ($sequenceMode) {
+                    $questionType = 'sequence';
+                }
 
                 $currentQuestion = [
                     'number' => $matches[1],
@@ -343,6 +406,7 @@ class QuestionImportService
 
                 $leftItems = [];
                 $rightItems = [];
+                $sequenceItems = []; // YANGI
                 $answerVariantsStarted = false;
 
                 Log::info("Question #{$matches[1]} type: {$questionType}");
@@ -350,29 +414,33 @@ class QuestionImportService
                 continue;
             }
 
-            // MATCHING MODE: Detect section markers ending with colon
+            // MATCHING MODE: section markers
             if ($matchingMode && $currentQuestion && $currentQuestion['type'] === 'matching') {
                 if (preg_match('/:\s*$/u', $line) && !preg_match('/^\d+\)/', $line)) {
                     $currentQuestion['text'] .= "\n" . $line;
-                    Log::info("Line $lineNum: Section header - {$line}");
                     continue;
                 }
 
-                // Continue question text (faqat agar javob variantlari boshlanmagan bo'lsa)
                 if (!$answerVariantsStarted && !empty($line)) {
-                    // Agar bu left/right item emas bo'lsa
                     if (!preg_match('/^[А-ЯA-Z]+\.\s/', $line) && !preg_match('/^\d+\)\s/', $line)) {
                         $currentQuestion['text'] .= ' ' . $line;
-                        Log::info("Line $lineNum: Continuing question text");
                     }
                 }
-
                 continue;
             }
 
-            // SINGLE CHOICE MODE: Answer options (a), b), c), d) yoki A., B., C.
-            if ($currentQuestion && $currentQuestion['type'] === 'single_choice') {
+            // SEQUENCE MODE: continue text - YANGI BLOK
+            if ($sequenceMode && $currentQuestion && $currentQuestion['type'] === 'sequence') {
+                if (!$answerVariantsStarted && !empty($line)) {
+                    if (!preg_match('/^\d+\)/', $line) && !preg_match('/(ответ|javob|juwap):/ui', $line)) {
+                        $currentQuestion['text'] .= ' ' . $line;
+                    }
+                }
+                continue;
+            }
 
+            // SINGLE CHOICE MODE
+            if ($currentQuestion && $currentQuestion['type'] === 'single_choice') {
                 if (preg_match('/^\*?([a-zA-Z])[\.\)]\s*(.*)$/u', $line, $matches)) {
                     $letter = $matches[1];
                     $answerText = trim($matches[2]);
@@ -384,11 +452,10 @@ class QuestionImportService
                         'original_text' => $line,
                     ];
 
-                    Log::info("Line $lineNum: Single choice answer - {$letter}) {$answerText} (correct: " . ($isCorrect ? 'YES' : 'NO') . ")");
+                    Log::info("Line $lineNum: Single choice answer - {$letter})");
                     continue;
                 }
 
-                // Continue text
                 if (!empty($line)) {
                     if (empty($currentQuestion['answers'])) {
                         $currentQuestion['text'] .= ' ' . $line;
@@ -411,13 +478,6 @@ class QuestionImportService
 
         Log::info('=== PARSING COMPLETE ===');
         Log::info('Total questions parsed: ' . count($questions));
-        foreach ($questions as $q) {
-            Log::info("Question #{$q['number']}: type={$q['type']}, answers=" . count($q['answers']));
-            if ($q['type'] === 'matching') {
-                Log::info("  - Left items: " . count($q['left_items'] ?? []));
-                Log::info("  - Right items: " . count($q['right_items'] ?? []));
-            }
-        }
 
         return $questions;
     }
@@ -510,7 +570,6 @@ class QuestionImportService
     {
         foreach ($questions as $index => $question) {
             $imageName = !empty($question['image']) ? $question['image'] : 'medicaltest.png';
-
             $questionText = preg_replace('/<img[^>]*>/i', '', $question['text']);
             $questionText = trim($questionText);
 
@@ -535,6 +594,28 @@ class QuestionImportService
                     'image'         => $imageName,
                     'left_items'    => $question['left_items'] ?? [],
                     'right_items'   => $question['right_items'] ?? [],
+                    'answers'       => $cleanedAnswers,
+                ]);
+            } elseif ($question['type'] === 'sequence') {
+                // YANGI: Save sequence question
+                $cleanedAnswers = [];
+                foreach ($question['answers'] as $answer) {
+                    $answerText = preg_replace('/<img[^>]*>/i', '', $answer['text']);
+                    $answerText = trim($answerText);
+
+                    $cleanedAnswers[] = [
+                        'text' => $answerText,
+                        'is_correct' => true, // Barcha variantlar to'g'ri
+                        'order' => $answer['order'], // To'g'ri ketma-ketlik
+                    ];
+                }
+
+                $this->repository->createSequenceQuestion([
+                    'subject_id'    => $this->currentSubjectId,
+                    'topic_id'      => $this->currentTopicId,
+                    'language_id'   => $this->currentLanguageId,
+                    'question_text' => $questionText,
+                    'image'         => $imageName,
                     'answers'       => $cleanedAnswers,
                 ]);
             } else {
@@ -674,7 +755,15 @@ class QuestionImportService
             $questionNumber = $question['number'] ?? ($index + 1);
 
             try {
-                $validation = $this->validateQuestion($question);
+                // YANGI: Sequence validation qo'shildi
+                if ($question['type'] === 'sequence') {
+                    $validation = $this->validateSequenceQuestion($question);
+                } elseif ($question['type'] === 'matching') {
+                    $validation = $this->validateMatchingQuestion($question);
+                } else {
+                    $validation = $this->validateQuestion($question);
+                }
+
                 if (!$validation['valid']) {
                     $this->errors[] = [
                         'line' => $questionNumber,
@@ -694,6 +783,36 @@ class QuestionImportService
                 ];
             }
         }
+    }
+
+    // YANGI METOD - QuestionImportService klasiga qo'shing
+    protected function validateSequenceQuestion(array $question): array
+    {
+        if (empty($question['text'])) {
+            return ['valid' => false, 'message' => 'Sequence savol: Savol matni topilmadi'];
+        }
+
+        if (empty($question['answers']) || count($question['answers']) < 2) {
+            return ['valid' => false, 'message' => 'Sequence savol: Kamida 2 ta element bo\'lishi kerak'];
+        }
+
+        $orders = array_column($question['answers'], 'order');
+        sort($orders);
+
+        $expectedCount = count($orders);
+
+        for ($i = 1; $i <= $expectedCount; $i++) {
+            if (!in_array($i, $orders)) {
+                return ['valid' => false, 'message' => "Sequence savol: {$i} raqami javobda yo'q. Javob: [" . implode(', ', $orders) . "]"];
+            }
+        }
+
+        // Tekshirish: dublikat order yo'qligini
+        if (count($orders) !== count(array_unique($orders))) {
+            return ['valid' => false, 'message' => 'Sequence savol: Takrorlanuvchi raqamlar mavjud'];
+        }
+
+        return ['valid' => true, 'message' => ''];
     }
 
     protected function deleteDirectory(string $dir): void

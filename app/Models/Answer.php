@@ -11,6 +11,12 @@ class Answer extends Model
         'language_id',
         'text',
         'is_correct',
+        'order'
+    ];
+
+    protected $casts = [
+        'is_correct' => 'boolean',
+        'order' => 'integer',
     ];
 
     public function question()
@@ -23,13 +29,26 @@ class Answer extends Model
         return $this->belongsTo(Language::class);
     }
 
-    public function testSessions()
-    {
-        return $this->belongsToMany(TestSession::class);
-    }
-
     public function studentAnswers()
     {
         return $this->hasMany(StudentAnswer::class);
+    }
+
+    public function scopeInCorrectOrder($query)
+    {
+        return $query->orderBy('order');
+    }
+
+    public function scopeCorrect($query)
+    {
+        return $query->where('is_correct', true);
+    }
+
+    public static function getSequenceOrder($questionId)
+    {
+        return self::where('question_id', $questionId)
+            ->orderBy('order')
+            ->pluck('id')
+            ->toArray();
     }
 }
