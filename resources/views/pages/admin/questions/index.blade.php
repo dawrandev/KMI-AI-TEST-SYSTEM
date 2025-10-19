@@ -65,97 +65,147 @@
         border-color: #ced4da;
     }
 
-    /* Answer Items */
-    .answer-item {
+    * Answer Items */ .answer-item {
+        color: #000 !important;
         transition: all 0.2s ease;
         border-radius: 0.375rem;
     }
 
     .answer-item:hover {
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    }
-
-    .bg-success.bg-opacity-25 {
-        background-color: rgba(25, 135, 84, 0.25) !important;
-    }
-
-    .border-success {
-        border-color: #198754 !important;
-    }
-
-    .border-secondary {
-        border-color: #6c757d !important;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
     }
 
     .answer-item.correct {
-        border-left: 4px solid var(--bs-success);
-        background-color: rgba(var(--bs-success-rgb), 0.1);
+        border-left: 4px solid #198754 !important;
+        background-color: rgba(25, 135, 84, 0.1) !important;
     }
 
     .answer-item.incorrect {
-        border-left: 4px solid var(--bs-secondary);
+        border-left: 4px solid #6c757d !important;
+        background-color: #f8f9fa !important;
     }
 
-    /* Card Text */
-    .card-text {
-        display: -webkit-box;
-        -webkit-line-clamp: 4;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        font-size: 0.95rem !important;
-        line-height: 1.5 !important;
+    /* Matching Questions */
+    .matching-container .card {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
     }
 
-    /* Buttons */
-    .view-question-btn,
-    .btn-outline-warning,
-    .btn-outline-danger {
-        font-size: 0.875rem !important;
-        padding: 0.5rem 0.75rem !important;
-        min-height: 38px !important;
+    .matching-container .card:hover {
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+        transform: translateY(-2px);
     }
 
-    .question-card .card-body {
-        padding: 1.25rem !important;
+    .matching-text {
+        font-size: 0.95rem;
+        line-height: 1.5;
     }
 
+    .matching-answer-text {
+        font-size: 0.95rem;
+        font-weight: 500;
+    }
+
+    /* Sequence Questions */
+    .sequence-container .card {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .sequence-text {
+        font-size: 0.95rem;
+        line-height: 1.6;
+        color: #212529;
+    }
+
+
+    .sequence-container .badge {
+        font-size: 0.9rem;
+        padding: 0.4em 0.6em;
+    }
+
+    .sequence-container .bg-success.bg-opacity-25 {
+        background-color: rgba(25, 135, 84, 0.15) !important;
+    }
+
+    /* Question Text */
+    .question-text {
+        line-height: 1.8;
+        font-size: 1rem;
+    }
+
+    /* Modal Dialog */
+    #questionModal .modal-dialog {
+        max-width: 900px;
+    }
+
+    #questionModal .modal-body {
+        max-height: 70vh;
+        overflow-y: auto;
+    }
+
+    /* Badges */
     .badge {
-        font-size: 0.85rem !important;
-        padding: 0.5em 0.75em !important;
+        font-weight: 500;
+        letter-spacing: 0.3px;
     }
 
-    .d-flex.gap-2 .btn {
-        font-size: 0.875rem !important;
-        padding: 0.5rem 0.75rem !important;
+    /* Border utilities */
+    .border-3 {
+        border-width: 3px !important;
     }
 
-    .btn-outline-info:hover,
-    .btn-outline-warning:hover,
-    .btn-outline-danger:hover {
-        transform: translateY(-1px) !important;
+    /* Smooth scrolling */
+    #questionModal .modal-body::-webkit-scrollbar {
+        width: 8px;
     }
 
-    /* Modal Question Image */
-    .modal-question-image {
-        max-height: 300px;
-        object-fit: cover;
-        border-radius: 0.5rem;
-        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    #questionModal .modal-body::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 10px;
+    }
+
+    #questionModal .modal-body::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 10px;
+    }
+
+    #questionModal .modal-body::-webkit-scrollbar-thumb:hover {
+        background: #555;
     }
 
     /* Responsive */
     @media (max-width: 768px) {
-        .language-selector .btn {
-            font-size: 0.8rem;
-            padding: 0.4rem 0.8rem;
+        #questionModal .modal-dialog {
+            max-width: 95%;
+            margin: 0.5rem auto;
         }
 
-        .col-lg-3 {
+        .matching-container .col-md-6 {
             margin-bottom: 1rem;
         }
 
-        .question-card {
-            min-height: 200px;
+        .sequence-container .d-flex.flex-wrap {
+            justify-content: flex-start !important;
+        }
+
+        .sequence-container .badge {
+            font-size: 0.85rem;
+        }
+    }
+
+    /* Print styles */
+    @media print {
+
+        .modal-header,
+        .modal-footer,
+        .btn-close {
+            display: none !important;
+        }
+
+        .modal-body {
+            max-height: none !important;
+            overflow: visible !important;
         }
     }
 </style>
@@ -548,56 +598,265 @@
         });
 
         function displayQuestionDetails(question) {
-            let html = `
-                <div class="mb-4">
-                    <div class="d-flex align-items-center mb-3">
-                        <h6 class="text-primary mb-0 me-2">
-                            <i class="icofont icofont-question-circle me-2"></i>
-                            ${window.translations.question}
-                        </h6>
-                    </div>
-                    <div class="p-3 bg-light rounded">
-                        <p class="mb-0 fs-6 text-dark fw-semibold">
-                            ${question.text ?? 'No text available'}
-                        </p>
-                    </div>
-                </div>
-            `;
+            let html = '';
 
-            if (question.answers && question.answers.length > 0) {
-                html += `
-                    <div>
-                        <h6 class="text-success mb-3">
-                            <i class="icofont icofont-ui-check me-2"></i>
-                            ${window.translations.answerOptions}
-                        </h6>
-                `;
-                question.answers.forEach((answer, index) => {
-                    const answerText = answer.text ?? 'No text available';
-                    const isCorrect = answer.is_correct;
-                    html += `
-                        <div class="answer-item mb-3 p-3 rounded ${isCorrect ? 'correct bg-success bg-opacity-25 border-success' : 'incorrect bg-light border-secondary'}" style="border: 1px solid;">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="badge ${isCorrect ? 'bg-success' : 'bg-secondary'}">
-                                    ${String.fromCharCode(65 + index)}
-                                </span>
-                                ${isCorrect ? '<i class="icofont icofont-check-circled text-success fs-5"></i>' : ''}
-                            </div>
-                            <p class="mb-0 text-dark">${answerText}</p>
-                        </div>
-                    `;
-                });
-                html += '</div>';
+            // Question Header
+            html += `
+        <div class="mb-4">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <span class="badge bg-primary mb-2">${getQuestionTypeLabel(question.type)}</span>
+                    <h6 class="text-muted mb-0">
+                        <i class="icofont icofont-book me-1"></i> ${question.subject}
+                        <i class="icofont icofont-separator mx-2">•</i>
+                        <i class="icofont icofont-list me-1"></i> ${question.topic}
+                    </h6>
+                </div>
+            </div>
+            
+            <div class="p-3 bg-light rounded">
+                <p class="mb-0 fs-6 text-dark fw-semibold question-text">
+                    ${question.text || 'No text available'}
+                </p>
+            </div>
+        </div>
+    `;
+
+            // Type-specific content
+            if (question.type === 'single_choice') {
+                html += displaySingleChoice(question);
+            } else if (question.type === 'matching') {
+                html += displayMatching(question);
+            } else if (question.type === 'sequence') {
+                html += displaySequence(question);
             }
 
             $('#questionModalBody').html(html);
 
-            // MathJax render
+            // Render MathJax
             if (window.MathJax) {
                 MathJax.typesetPromise();
             }
         }
 
+        function getQuestionTypeLabel(type) {
+            const labels = {
+                'single_choice': 'Oddiy Test',
+                'matching': 'Muvofiqlik',
+                'sequence': 'Ketma-ketlik'
+            };
+            return labels[type] || type;
+        }
+
+        // Single Choice Questions
+        function displaySingleChoice(question) {
+            if (!question.answers || question.answers.length === 0) {
+                return '<div class="alert alert-warning">Javoblar topilmadi</div>';
+            }
+
+            let html = `
+        <div>
+            <h6 class="text-success mb-3">
+                <i class="icofont icofont-ui-check me-2"></i>
+                Javob Variantlari
+            </h6>
+    `;
+
+            question.answers.forEach((answer, index) => {
+                const answerText = answer.text || 'No text available';
+                const isCorrect = answer.is_correct;
+
+                html += `
+            <div class="answer-item mb-3 p-3 rounded ${isCorrect ? 'correct' : 'incorrect'}" 
+                 style="border: 1px solid ${isCorrect ? '#198754' : '#6c757d'}; background-color: ${isCorrect ? 'rgba(25, 135, 84, 0.1)' : '#f8f9fa'}; border-left: 4px solid ${isCorrect ? '#198754' : '#6c757d'};">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge ${isCorrect ? 'bg-success' : 'bg-secondary'}">
+                        ${String.fromCharCode(65 + index)}
+                    </span>
+                    ${isCorrect ? '<i class="icofont icofont-check-circled text-success fs-5"></i>' : ''}
+                </div>
+                <p class="mb-0 answer-text" style="color: #212529 !important;">${answerText}</p>
+            </div>
+        `;
+            });
+
+            html += '</div>';
+            return html;
+        }
+
+        // Matching Questions
+        function displayMatching(question) {
+            let html = `
+        <div class="matching-container">
+            <h6 class="text-primary mb-3">
+                <i class="icofont icofont-link me-2"></i>
+                Muvofiqlik Elementlari
+            </h6>
+            
+            <div class="row mb-4">
+                <!-- Chap tomon -->
+                <div class="col-md-6">
+                    <div class="card border-primary">
+                        <div class="card-header bg-primary text-white">
+                            <strong>Chap tomon</strong>
+                        </div>
+                        <div class="card-body">
+    `;
+
+            if (question.left_items && question.left_items.length > 0) {
+                question.left_items.forEach(item => {
+                    html += `
+                <div class="mb-3 p-2 bg-light rounded border-start border-primary border-3">
+                    <strong class="text-primary">${item.key}.</strong>
+                    <span class="ms-2 matching-text" style="color: #212529 !important;">${item.text}</span>
+                </div>
+            `;
+                });
+            } else {
+                html += '<p class="text-muted">Elementlar topilmadi</p>';
+            }
+
+            html += `
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- O'ng tomon -->
+                <div class="col-md-6">
+                    <div class="card border-success">
+                        <div class="card-header bg-success text-white">
+                            <strong>O'ng tomon</strong>
+                        </div>
+                        <div class="card-body">
+    `;
+
+            if (question.right_items && question.right_items.length > 0) {
+                question.right_items.forEach(item => {
+                    html += `
+                <div class="mb-3 p-2 bg-light rounded border-start border-success border-3">
+                    <strong class="text-success">${item.key})</strong>
+                    <span class="ms-2 matching-text" style="color: #212529 !important;">${item.text}</span>
+                </div>
+            `;
+                });
+            } else {
+                html += '<p class="text-muted">Elementlar topilmadi</p>';
+            }
+
+            html += `
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Javob Variantlari -->
+            <div class="mt-4">
+                <h6 class="text-success mb-3">
+                    <i class="icofont icofont-ui-check me-2"></i>
+                    Javob Variantlari
+                </h6>
+    `;
+
+            if (question.answer_variants && question.answer_variants.length > 0) {
+                question.answer_variants.forEach((variant, index) => {
+                    const isCorrect = variant.is_correct;
+                    html += `
+                <div class="mb-3 p-3 rounded ${isCorrect ? 'bg-success bg-opacity-25 border-success' : 'bg-light border-secondary'}" 
+                     style="border: 1px solid; border-left: 4px solid ${isCorrect ? '#198754' : '#6c757d'};">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="badge ${isCorrect ? 'bg-success' : 'bg-secondary'} me-2">
+                                ${index + 1}
+                            </span>
+                            <span class="matching-answer-text" style="color: #212529 !important;">${variant.text}</span>
+                        </div>
+                        ${isCorrect ? '<i class="icofont icofont-check-circled text-success fs-4"></i>' : ''}
+                    </div>
+                </div>
+            `;
+                });
+            }
+
+            html += `
+            </div>
+        </div>
+    `;
+
+            return html;
+        }
+
+        // Sequence Questions
+        function displaySequence(question) {
+            let html = `
+        <div class="sequence-container">
+            <h6 class="text-primary mb-3">
+                <i class="icofont icofont-numbered me-2"></i>
+                Ketma-ketlik Elementlari
+            </h6>
+            
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card border-info">
+                        <div class="card-header bg-info text-white">
+                            <strong>Tartibsiz Variantlar</strong>
+                        </div>
+                        <div class="card-body">
+    `;
+
+            if (question.sequence_items && question.sequence_items.length > 0) {
+                question.sequence_items.forEach(item => {
+                    html += `
+                <div class="mb-3 p-3 bg-light rounded border-start border-info border-3">
+                    <span class="badge bg-info me-2">${item.display_number})</span>
+                    <span class="sequence-text">${item.text}</span>
+                </div>
+            `;
+                });
+            } else {
+                html += '<p class="text-muted">Elementlar topilmadi</p>';
+            }
+
+            html += `
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- To'g'ri Tartib -->
+            <div class="mt-4">
+                <h6 class="text-success mb-3">
+                    <i class="icofont icofont-check-circled me-2"></i>
+                    To'g'ri Ketma-ketlik
+                </h6>
+                <div class="p-4 bg-success bg-opacity-25 rounded border-success" style="border: 2px solid #198754;">
+                    <div class="d-flex align-items-center justify-content-center flex-wrap gap-3">
+    `;
+
+            if (question.correct_sequence && question.correct_sequence.length > 0) {
+                question.correct_sequence.forEach((order, index) => {
+                    const isLast = index === question.correct_sequence.length - 1;
+                    html += `
+                <span class="badge bg-success fs-5 px-3 py-2">${order}</span>
+                ${!isLast ? '<i class="icofont icofont-arrow-right text-success fs-4"></i>' : ''}
+            `;
+                });
+            }
+
+            html += `
+                    </div>
+                </div>
+                
+                <!-- Explanation -->
+                <div class="alert alert-info mt-3 mb-0">
+                    <i class="icofont icofont-info-circle me-2"></i>
+                    <small>Raqamlar to'g'ri ketma-ketlikni bildiradi. Masalan: <strong>${question.correct_sequence ? question.correct_sequence.join(', ') : ''}</strong></small>
+                </div>
+            </div>
+        </div>
+    `;
+
+            return html;
+        }
         // O'chirish
         $(document).on('click', '.delete-btn', function() {
             const questionId = $(this).data('question-id');

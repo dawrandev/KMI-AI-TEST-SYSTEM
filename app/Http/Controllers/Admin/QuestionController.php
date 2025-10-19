@@ -181,19 +181,87 @@ class QuestionController extends Controller
                 ], 404);
             }
 
+            // Base question data
             $formattedQuestion = [
                 'id' => $question->id,
+                'type' => $question->type,
                 'text' => $question->text,
                 'image' => $question->image ?? 'medicaltest.png',
                 'language' => $question->language->name ?? null,
-                'answers' => $question->answers->map(function ($answer) {
-                    return [
-                        'id' => $answer->id,
-                        'text' => $answer->text,
-                        'is_correct' => $answer->is_correct,
-                    ];
-                })->values()
+                'subject' => $question->subject->translations->first()?->name ?? 'N/A',
+                'topic' => $question->topic->translations->first()?->name ?? 'N/A',
             ];
+
+            // Add type-specific data
+            switch ($question->type) {
+                case Question::TYPE_SINGLE_CHOICE:
+                    // Oddiy savollar (sizning eski kodingiz)
+                    $formattedQuestion['answers'] = $question->answers->map(function ($answer) {
+                        return [
+                            'id' => $answer->id,
+                            'text' => $answer->text,
+                            'is_correct' => $answer->is_correct,
+                        ];
+                    })->values()->toArray();
+                    break;
+
+                case Question::TYPE_MATCHING:
+                    // Chap tomon elementlari
+                    $formattedQuestion['left_items'] = $question->matchingPairs()
+                        ->where('side', 'left')
+                        ->orderBy('order')
+                        ->get()
+                        ->map(function ($item) {
+                            return [
+                                'key' => $item->key,
+                                'text' => $item->text,
+                            ];
+                        })
+                        ->toArray();
+
+                    // O'ng tomon elementlari
+                    $formattedQuestion['right_items'] = $question->matchingPairs()
+                        ->where('side', 'right')
+                        ->orderBy('order')
+                        ->get()
+                        ->map(function ($item) {
+                            return [
+                                'key' => $item->key,
+                                'text' => $item->text,
+                            ];
+                        })
+                        ->toArray();
+
+                    // Javob variantlari (А-2, Б-1 formatida)
+                    $formattedQuestion['answer_variants'] = $question->answers->map(function ($answer) {
+                        return [
+                            'text' => $answer->text,
+                            'is_correct' => $answer->is_correct,
+                        ];
+                    })->toArray();
+                    break;
+
+                case Question::TYPE_SEQUENCE:
+                    // Ketma-ketlik elementlari
+                    $formattedQuestion['sequence_items'] = $question->answers()
+                        ->orderBy('id') // Asl tartibi (1, 2, 3, 4, 5)
+                        ->get()
+                        ->map(function ($answer, $index) {
+                            return [
+                                'order' => $answer->order, // To'g'ri tartibdagi pozitsiya
+                                'text' => $answer->text,
+                                'display_number' => $index + 1, // Ko'rsatiladigan raqam (1, 2, 3...)
+                            ];
+                        })
+                        ->toArray();
+
+                    // To'g'ri ketma-ketlik (4, 2, 5, 3, 1)
+                    $formattedQuestion['correct_sequence'] = $question->answers()
+                        ->orderBy('order')
+                        ->pluck('order')
+                        ->toArray();
+                    break;
+            }
 
             return response()->json([
                 'success' => true,
