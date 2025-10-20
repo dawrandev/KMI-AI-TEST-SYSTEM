@@ -1,12 +1,55 @@
 @extends('layouts.admin.main')
 @push('css')
 <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/vendors/select2.css') }}">
+<style>
+    .carousel-control-prev-icon,
+    .carousel-control-next-icon {
+        width: 30px;
+        height: 30px;
+        background-color: rgba(0, 0, 0, 0.5);
+        background-size: 60% 60%;
+        border-radius: 50%;
+        transition: all 0.3s ease;
+    }
+
+    .carousel-control-prev-icon:hover,
+    .carousel-control-next-icon:hover {
+        background-color: rgba(0, 0, 0, 0.8);
+    }
+
+    .carousel-control-prev,
+    .carousel-control-next {
+        width: 5%;
+    }
+
+    .sequence-text ul {
+        color: #000;
+    }
+
+    .ps-3.mt-2 {
+        color: #000;
+    }
+
+    ul.mb-0,
+    ul.mb-0 li,
+    ul.mb-0 code,
+    ul.mb-0 del,
+    .mt-2,
+    .mt-2 code,
+    .mt-2 span {
+        color: #000 !important;
+    }
+</style>
 @endpush
 
 @section('title', __('Add Question'))
 
 @section('content')
 <x-admin.breadcrumb :title="__('Add Question')">
+    <a href="#" class="btn btn-info me-2" data-bs-toggle="modal" data-bs-target="#formatGuideModal">
+        <i class="icofont icofont-question-circle"></i>
+        {{ __('Format Guide') }}
+    </a>
     <a href="{{ route('admin.questions.index') }}" class="btn btn-secondary">
         <i class="icofont icofont-list"></i>
         {{ __('All Questions') }}
@@ -94,6 +137,353 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('Close') }}</button>
                 <a href="{{ route('admin.questions.index') }}" class="btn btn-primary">{{ __('View Questions') }}</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Format Guide Modal -->
+<div class="modal fade" id="formatGuideModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="icofont icofont-book-alt"></i>
+                    Savollar Format Ko'rsatmasi
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Carousel -->
+                <div id="formatCarousel" class="carousel slide" data-bs-ride="false">
+                    <div class="carousel-indicators">
+                        <button type="button" data-bs-target="#formatCarousel" data-bs-slide-to="0" class="active"></button>
+                        <button type="button" data-bs-target="#formatCarousel" data-bs-slide-to="1"></button>
+                        <button type="button" data-bs-target="#formatCarousel" data-bs-slide-to="2"></button>
+                    </div>
+
+                    <div class="carousel-inner">
+                        <!-- Slide 1: Single Choice -->
+                        <div class="carousel-item active">
+                            <div class="card border-0">
+                                <div class="card-header bg-success text-white">
+                                    <h4 class="mb-0">
+                                        <i class="icofont icofont-check-circled"></i>
+                                        1. Single Choice (Bir variantli savol)
+                                    </h4>
+                                </div>
+                                <div class="card-body">
+                                    <div class="alert alert-info">
+                                        <i class="icofont icofont-info-circle"></i>
+                                        <strong>Tavsif:</strong> Faqat bitta to'g'ri javobli savol. Marker ishlatilmaydi.
+                                    </div>
+
+                                    <!-- Namuna -->
+                                    <div class="bg-light p-4 rounded mb-4" style="font-family: 'Courier New', monospace;">
+                                        <div class="mb-3">
+                                            <span class="badge bg-primary">Savol raqami</span>
+                                            <code class="ms-2">1.</code>
+                                            <span class="text-muted"> Какой из следующих препаратов является бета-блокатором?</span>
+                                        </div>
+                                        <div class="ps-4">
+                                            <div class="mb-2">
+                                                <span class="badge bg-secondary">Noto'g'ri</span>
+                                                <code class="ms-2 text-dark">a)</code> <span class="text-dark">Амлодипин</span>
+                                            </div>
+                                            <div class="mb-2">
+                                                <span class="badge bg-success">To'g'ri</span>
+                                                <code class="ms-2 text-dark">*b)</code> <span class="text-dark">Метопролол</span>
+                                            </div>
+                                            <div class="mb-2">
+                                                <span class="badge bg-secondary">Noto'g'ri</span>
+                                                <code class="ms-2 text-dark">c)</code> <span class="text-dark">Эналаприл</span>
+                                            </div>
+                                            <div>
+                                                <span class="badge bg-secondary">Noto'g'ri</span>
+                                                <code class="ms-2 text-dark">d)</code> <span class="text-dark">Фуросемид</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Qoidalar -->
+                                    <h5 class="text-primary mb-3">
+                                        <i class="icofont icofont-listing-box"></i>
+                                        Asosiy Qoidalar:
+                                    </h5>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="card bg-light border-0">
+                                                <div class="card-body">
+                                                    <h6 class="text-success">
+                                                        <i class="icofont icofont-check"></i>
+                                                        To'g'ri format:
+                                                    </h6>
+                                                    <ul class="mb-0" style="color: #000;">
+                                                        <li>Savol raqami: <code>1.</code> yoki <code>2.</code></li>
+                                                        <li>Variantlar: <code>a)</code>, <code>b)</code>, <code>c)</code>, <code>d)</code></li>
+                                                        <li>To'g'ri javob: <code>*</code> belgisi bilan</li>
+                                                        <li>Marker: <strong>ishlatilmaydi</strong></li>
+                                                    </ul>
+
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="card bg-light border-0">
+                                                <div class="card-body">
+                                                    <h6 class="text-danger">
+                                                        <i class="icofont icofont-close"></i>
+                                                        Xato format:
+                                                    </h6>
+                                                    <ul class="mb-0" style="color: #000;">
+                                                        <li><del>1-savol</del> → <code>1.</code> bo'lishi kerak</li>
+                                                        <li><del>a.</del> → <code>a)</code> bo'lishi kerak</li>
+                                                        <li><del>+ javob</del> → <code>*</code> belgisi kerak</li>
+                                                        <li><del>[SINGLE]</del> → marker kerak emas</li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Slide 2: Matching -->
+                        <div class="carousel-item">
+                            <div class="card border-0">
+                                <div class="card-header bg-warning text-dark">
+                                    <h4 class="mb-0">
+                                        <i class="icofont icofont-link"></i>
+                                        2. Matching (Moslashtirish savoli)
+                                    </h4>
+                                </div>
+                                <div class="card-body">
+                                    <div class="alert alert-warning">
+                                        <i class="icofont icofont-info-circle"></i>
+                                        <strong>Tavsif:</strong> Chap va o'ng tomonlarni moslashtiradigan savol.
+                                        <code>[MATCHING]</code> marker bilan boshlanadi.
+                                    </div>
+
+                                    <!-- Namuna -->
+                                    <div class="bg-light p-4 rounded mb-4" style="font-family: 'Courier New', monospace;">
+                                        <div class="mb-3">
+                                            <span class="badge bg-danger">Marker</span>
+                                            <code class="ms-2">[MATCHING]</code>
+                                        </div>
+                                        <div class="mb-3">
+                                            <span class="badge bg-primary">Savol</span>
+                                            <code class="ms-2">2.</code>
+                                            <span class="text-muted"> Установите соответствие между типом боли и заболеванием.</span>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="mb-3">
+                                                    <span class="badge bg-info">Chap tomon</span>
+                                                    <div class="ps-3 mt-2">
+                                                        <strong>Тип боли:</strong><br>
+                                                        <code>А.</code> острая колющая;<br>
+                                                        <code>Б.</code> тупая ноющая;<br>
+                                                        <code>В.</code> жгучая загрудинная;<br>
+                                                        <code>Г.</code> схваткообразная.
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="mb-3">
+                                                    <span class="badge bg-info">O'ng tomon</span>
+                                                    <div class="ps-3 mt-2">
+                                                        <strong>Заболевание:</strong><br>
+                                                        <code>1)</code> стенокардия;<br>
+                                                        <code>2)</code> пневмоторакс;<br>
+                                                        <code>3)</code> холецистит;<br>
+                                                        <code>4)</code> остеохондроз.
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="ps-4 mt-3">
+                                            <span class="badge bg-secondary">Javob variantlari</span>
+                                            <div class="mt-2">
+                                                <code>1)</code> А-1, Б-2, В-3, Г-4;<br>
+                                                <span class="badge bg-success">To'g'ri</span>
+                                                <code>*2)</code> А-2, Б-4, В-1, Г-3;<br>
+                                                <code>3)</code> А-3, Б-1, В-2, Г-4;<br>
+                                                <code>4)</code> А-4, Б-3, В-2, Г-1.
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Qoidalar -->
+                                    <h5 class="text-primary mb-3">
+                                        <i class="icofont icofont-listing-box"></i>
+                                        Asosiy Qoidalar:
+                                    </h5>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="card bg-light border-0">
+                                                <div class="card-body">
+                                                    <h6 class="text-success">
+                                                        <i class="icofont icofont-check"></i>
+                                                        To'g'ri format:
+                                                    </h6>
+                                                    <ul class="mb-0">
+                                                        <li>Marker: <code>[MATCHING]</code> (birinchi qatorda)</li>
+                                                        <li>Chap: <code>А.</code>, <code>Б.</code> (nuqta bilan)</li>
+                                                        <li>O'ng: <code>1)</code>, <code>2)</code> (qavs bilan)</li>
+                                                        <li>Javob: <code>А-1, Б-2</code> (vergul bilan)</li>
+                                                        <li>To'g'ri: <code>*2)</code> yulduzcha bilan</li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="card bg-light border-0">
+                                                <div class="card-body">
+                                                    <h6 class="text-danger">
+                                                        <i class="icofont icofont-close"></i>
+                                                        Xato format:
+                                                    </h6>
+                                                    <ul class="mb-0">
+                                                        <li><del>А)</del> → <code>А.</code> (nuqta kerak)</li>
+                                                        <li><del>1.</del> → <code>1)</code> (qavs kerak)</li>
+                                                        <li><del>А-1 Б-2</del> → vergul yo'q</li>
+                                                        <li><del>Г антиаритмики</del> → nuqta yo'q</li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Slide 3: Sequence -->
+                        <div class="carousel-item">
+                            <div class="card border-0">
+                                <div class="card-header bg-primary text-white">
+                                    <h4 class="mb-0">
+                                        <i class="icofont icofont-numbered"></i>
+                                        3. Sequence (Ketma-ketlik savoli)
+                                    </h4>
+                                </div>
+                                <div class="card-body">
+                                    <div class="alert alert-primary">
+                                        <i class="icofont icofont-info-circle"></i>
+                                        <strong>Tavsif:</strong> Elementlarni to'g'ri tartibda joylashtirish kerak.
+                                        <code>[SEQUENCE]</code> marker bilan boshlanadi.
+                                    </div>
+
+                                    <!-- Namuna -->
+                                    <div class="bg-light p-4 rounded mb-4" style="font-family: 'Courier New', monospace;">
+                                        <div class="mb-3">
+                                            <span class="badge bg-danger">Marker</span>
+                                            <code class="ms-2">[SEQUENCE]</code>
+                                        </div>
+                                        <div class="mb-3">
+                                            <span class="badge bg-primary">Savol</span>
+                                            <code class="ms-2">3.</code>
+                                            <span class="text-muted"> Последовательность этапов сестринского процесса:</span>
+                                        </div>
+
+                                        <div class="ps-4 mb-3">
+                                            <span class="badge bg-info">Aralash elementlar</span>
+                                            <div class="mt-2">
+                                                <code>1)</code> оценка<br>
+                                                <code>2)</code> сестринская диагностика<br>
+                                                <code>3)</code> выполнение<br>
+                                                <code>4)</code> сбор данных<br>
+                                                <code>5)</code> планирование
+                                            </div>
+                                        </div>
+
+                                        <div class="ps-4">
+                                            <span class="badge bg-success">To'g'ri ketma-ketlik</span>
+                                            <div class="mt-2">
+                                                <code>Ответ: [4, 2, 5, 3, 1]</code>
+                                            </div>
+                                            <small class="text-muted d-block mt-2">
+                                                Bu degani: 4→2→5→3→1 tartibda bo'lishi kerak
+                                            </small>
+                                        </div>
+                                    </div>
+
+                                    <!-- Qoidalar -->
+                                    <h5 class="text-primary mb-3">
+                                        <i class="icofont icofont-listing-box"></i>
+                                        Asosiy Qoidalar:
+                                    </h5>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="card bg-light border-0">
+                                                <div class="card-body">
+                                                    <h6 class="text-success">
+                                                        <i class="icofont icofont-check"></i>
+                                                        To'g'ri format:
+                                                    </h6>
+                                                    <ul class="mb-0">
+                                                        <li>Marker: <code>[SEQUENCE]</code> (birinchi qatorda)</li>
+                                                        <li>Elementlar: <code>1)</code>, <code>2)</code>, <code>3)</code></li>
+                                                        <li>Javob: <code>Ответ: [4, 2, 5, 3, 1]</code></li>
+                                                        <li>Format: Kvadrat qavs va vergul bilan</li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="card bg-light border-0">
+                                                <div class="card-body">
+                                                    <h6 class="text-danger">
+                                                        <i class="icofont icofont-close"></i>
+                                                        Xato format:
+                                                    </h6>
+                                                    <ul class="mb-0">
+                                                        <li><del>Javob: 4, 2, 5</del> → qavs yo'q</li>
+                                                        <li><del>[4-2-5]</del> → vergul kerak</li>
+                                                        <li><del>Ответ [4,2,5]</del> → ikki nuqta yo'q</li>
+                                                        <li>Kamida 2 ta element bo'lishi kerak</li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Carousel Controls -->
+                    <button class="carousel-control-prev" type="button" data-bs-target="#formatCarousel" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon bg-dark rounded-circle p-3" aria-hidden="true"></span>
+                        <span class="visually-hidden">Oldingi</span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#formatCarousel" data-bs-slide="next">
+                        <span class="carousel-control-next-icon bg-dark rounded-circle p-3" aria-hidden="true"></span>
+                        <span class="visually-hidden">Keyingi</span>
+                    </button>
+                </div>
+
+                <!-- Bottom Tips -->
+                <div class="alert alert-info mt-4 mb-0">
+                    <h6 class="alert-heading">
+                        <i class="icofont icofont-light-bulb"></i>
+                        Muhim Eslatmalar:
+                    </h6>
+                    <ul class="mb-0">
+                        <li>Har bir savol yangi qatordan boshlanishi kerak</li>
+                        <li>To'g'ri javob <code>*</code> yulduzcha bilan belgilanadi</li>
+                        <li>Marker faqat matching va sequence savollarga qo'yiladi</li>
+                        <li>Fayl formati: <strong>.docx</strong> (maksimal 10MB)</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="icofont icofont-close"></i>
+                    Yopish
+                </button>
             </div>
         </div>
     </div>

@@ -257,7 +257,7 @@ class QuestionController extends Controller
 
                     // To'g'ri ketma-ketlik (4, 2, 5, 3, 1)
                     $formattedQuestion['correct_sequence'] = $question->answers()
-                        ->orderBy('order')
+                        ->orderBy('id')
                         ->pluck('order')
                         ->toArray();
                     break;
