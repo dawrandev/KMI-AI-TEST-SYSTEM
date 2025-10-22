@@ -42,7 +42,6 @@
     </script>
     @endif
 
-    @include('components.student.footer')
     </div>
     @include('partials.student.script')
     @stack('scripts')

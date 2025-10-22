@@ -5,210 +5,6 @@
 @push('css')
 <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/vendors/select2.css') }}">
 @vite(['resources/css/admin/questions/index.css'])
-<style>
-    .question-card {
-        min-height: 220px;
-        border: 1px solid #e3e6f0 !important;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1) !important;
-        transition: all 0.3s ease !important;
-    }
-
-    .question-card:hover {
-        transform: translateY(-3px) !important;
-        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15) !important;
-    }
-
-    .subject-card {
-        transition: all 0.3s ease;
-        cursor: pointer;
-        border: 2px solid #e3e6f0;
-        min-height: 150px;
-    }
-
-    .subject-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-        border-color: var(--bs-primary);
-    }
-
-    .subject-card .subject-icon {
-        font-size: 3rem;
-        color: var(--bs-primary);
-    }
-
-    .questions-count {
-        font-size: 1.5rem;
-        font-weight: 600;
-        color: var(--bs-success);
-    }
-
-    /* Language Selector */
-    .language-selector .btn-check:checked+.btn-outline-primary {
-        background-color: var(--bs-primary);
-        border-color: var(--bs-primary);
-        color: white;
-    }
-
-    .language-selector .btn {
-        font-size: 0.9rem;
-        padding: 0.5rem 1rem;
-    }
-
-    /* Search Input */
-    #searchInput {
-        border-right: 0;
-    }
-
-    #searchButton {
-        border-left: 0;
-        background-color: white !important;
-        border-color: #ced4da;
-    }
-
-    * Answer Items */ .answer-item {
-        color: #000 !important;
-        transition: all 0.2s ease;
-        border-radius: 0.375rem;
-    }
-
-    .answer-item:hover {
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-        transform: translateY(-2px);
-    }
-
-    .answer-item.correct {
-        border-left: 4px solid #198754 !important;
-        background-color: rgba(25, 135, 84, 0.1) !important;
-    }
-
-    .answer-item.incorrect {
-        border-left: 4px solid #6c757d !important;
-        background-color: #f8f9fa !important;
-    }
-
-    /* Matching Questions */
-    .matching-container .card {
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-        transition: all 0.3s ease;
-    }
-
-    .matching-container .card:hover {
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-        transform: translateY(-2px);
-    }
-
-    .matching-text {
-        font-size: 0.95rem;
-        line-height: 1.5;
-    }
-
-    .matching-answer-text {
-        font-size: 0.95rem;
-        font-weight: 500;
-    }
-
-    /* Sequence Questions */
-    .sequence-container .card {
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-    }
-
-    .sequence-text {
-        font-size: 0.95rem;
-        line-height: 1.6;
-        color: #212529;
-    }
-
-
-    .sequence-container .badge {
-        font-size: 0.9rem;
-        padding: 0.4em 0.6em;
-    }
-
-    .sequence-container .bg-success.bg-opacity-25 {
-        background-color: rgba(25, 135, 84, 0.15) !important;
-    }
-
-    /* Question Text */
-    .question-text {
-        line-height: 1.8;
-        font-size: 1rem;
-    }
-
-    /* Modal Dialog */
-    #questionModal .modal-dialog {
-        max-width: 900px;
-    }
-
-    #questionModal .modal-body {
-        max-height: 70vh;
-        overflow-y: auto;
-    }
-
-    /* Badges */
-    .badge {
-        font-weight: 500;
-        letter-spacing: 0.3px;
-    }
-
-    /* Border utilities */
-    .border-3 {
-        border-width: 3px !important;
-    }
-
-    /* Smooth scrolling */
-    #questionModal .modal-body::-webkit-scrollbar {
-        width: 8px;
-    }
-
-    #questionModal .modal-body::-webkit-scrollbar-track {
-        background: #f1f1f1;
-        border-radius: 10px;
-    }
-
-    #questionModal .modal-body::-webkit-scrollbar-thumb {
-        background: #888;
-        border-radius: 10px;
-    }
-
-    #questionModal .modal-body::-webkit-scrollbar-thumb:hover {
-        background: #555;
-    }
-
-    /* Responsive */
-    @media (max-width: 768px) {
-        #questionModal .modal-dialog {
-            max-width: 95%;
-            margin: 0.5rem auto;
-        }
-
-        .matching-container .col-md-6 {
-            margin-bottom: 1rem;
-        }
-
-        .sequence-container .d-flex.flex-wrap {
-            justify-content: flex-start !important;
-        }
-
-        .sequence-container .badge {
-            font-size: 0.85rem;
-        }
-    }
-
-    /* Print styles */
-    @media print {
-
-        .modal-header,
-        .modal-footer,
-        .btn-close {
-            display: none !important;
-        }
-
-        .modal-body {
-            max-height: none !important;
-            overflow: visible !important;
-        }
-    }
-</style>
 @endpush
 
 @section('content')
@@ -506,7 +302,6 @@
         // Live search with AJAX
         let searchTimeout;
         $('#searchInput').on('keyup', function(e) {
-            // Enter bosilsa, to'xtatish
             if (e.which === 13) {
                 return;
             }
@@ -514,7 +309,6 @@
             clearTimeout(searchTimeout);
             const search = $(this).val();
 
-            // 3 ta harf yoki bo'sh bo'lsa qidirish
             if (search.length >= 3 || search.length === 0) {
                 searchTimeout = setTimeout(function() {
                     const params = {
@@ -524,7 +318,6 @@
                         topic_id: $('#topicFilter').val()
                     };
 
-                    // Loading state
                     $('#questionsContainer').html(`
                         <div class="text-center py-5">
                             <div class="spinner-border text-primary" role="status">
@@ -540,10 +333,8 @@
                         data: params,
                         dataType: 'html',
                         success: function(response) {
-                            // Response to'g'ridan-to'g'ri question_list.blade.php dan keladi
                             $('#questionsContainer').html(response);
 
-                            // MathJax render
                             if (window.MathJax) {
                                 MathJax.typesetPromise();
                             }
@@ -558,7 +349,7 @@
                             `);
                         }
                     });
-                }, 500); // 500ms debounce
+                }, 500);
             }
         });
         @endif
@@ -619,6 +410,23 @@
                     ${question.text || 'No text available'}
                 </p>
             </div>
+            
+            ${question.image_url ? `
+            <div class="mt-3 text-center">
+                <div class="position-relative d-inline-block">
+                    <img src="${question.image_url}" 
+                         alt="Question Image" 
+                         class="img-fluid rounded shadow-sm question-modal-image"
+                         style="max-width: 100%; max-height: 400px; cursor: pointer;"
+                         onclick="openImageModal('${question.image_url}')">
+                    <div class="position-absolute top-0 end-0 m-2">
+                        <button class="btn btn-sm btn-light" onclick="openImageModal('${question.image_url}')" title="Rasmni kattalashtirish">
+                            <i class="icofont icofont-search-2"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            ` : ''}
         </div>
     `;
 
@@ -676,6 +484,15 @@
                     ${isCorrect ? '<i class="icofont icofont-check-circled text-success fs-5"></i>' : ''}
                 </div>
                 <p class="mb-0 answer-text" style="color: #212529 !important;">${answerText}</p>
+                ${answer.image_url ? `
+                <div class="mt-2">
+                    <img src="${answer.image_url}" 
+                         alt="Answer Image" 
+                         class="img-fluid rounded shadow-sm" 
+                         style="max-width: 300px; max-height: 200px; cursor: pointer;"
+                         onclick="openImageModal('${answer.image_url}')">
+                </div>
+                ` : ''}
             </div>
         `;
             });
@@ -709,6 +526,15 @@
                 <div class="mb-3 p-2 bg-light rounded border-start border-primary border-3">
                     <strong class="text-primary">${item.key}.</strong>
                     <span class="ms-2 matching-text" style="color: #212529 !important;">${item.text}</span>
+                    ${item.image_url ? `
+                    <div class="mt-2">
+                        <img src="${item.image_url}" 
+                             alt="Left Item Image" 
+                             class="img-fluid rounded shadow-sm" 
+                             style="max-width: 250px; max-height: 150px; cursor: pointer;"
+                             onclick="openImageModal('${item.image_url}')">
+                    </div>
+                    ` : ''}
                 </div>
             `;
                 });
@@ -736,6 +562,15 @@
                 <div class="mb-3 p-2 bg-light rounded border-start border-success border-3">
                     <strong class="text-success">${item.key})</strong>
                     <span class="ms-2 matching-text" style="color: #212529 !important;">${item.text}</span>
+                    ${item.image_url ? `
+                    <div class="mt-2">
+                        <img src="${item.image_url}" 
+                             alt="Right Item Image" 
+                             class="img-fluid rounded shadow-sm" 
+                             style="max-width: 250px; max-height: 150px; cursor: pointer;"
+                             onclick="openImageModal('${item.image_url}')">
+                    </div>
+                    ` : ''}
                 </div>
             `;
                 });
@@ -808,7 +643,16 @@
                     html += `
                 <div class="mb-3 p-3 bg-light rounded border-start border-info border-3">
                     <span class="badge bg-info me-2">${item.display_number})</span>
-                    <span class="sequence-text">${item.text}</span>
+                    <span class="sequence-text text-dark">${item.text}</span>
+                    ${item.image_url ? `
+                    <div class="mt-2">
+                        <img src="${item.image_url}" 
+                             alt="Sequence Item Image" 
+                             class="img-fluid rounded shadow-sm" 
+                             style="max-width: 250px; max-height: 150px; cursor: pointer;"
+                             onclick="openImageModal('${item.image_url}')">
+                    </div>
+                    ` : ''}
                 </div>
             `;
                 });
@@ -857,6 +701,7 @@
 
             return html;
         }
+
         // O'chirish
         $(document).on('click', '.delete-btn', function() {
             const questionId = $(this).data('question-id');
@@ -878,5 +723,37 @@
             }
         });
     });
+
+    function openImageModal(imageUrl) {
+        const modalHtml = `
+            <div class="modal fade" id="imageViewModal" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered modal-xl">
+                    <div class="modal-content bg-dark">
+                        <div class="modal-header border-0">
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body text-center p-4">
+                            <img src="${imageUrl}" class="img-fluid" style="max-height: 80vh;" alt="Full Image">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        // Avvalgi modal oynani o'chirish
+        $('#imageViewModal').remove();
+
+        // Yangi modal qo'shish
+        $('body').append(modalHtml);
+
+        // Modal ochish
+        const imageModal = new bootstrap.Modal(document.getElementById('imageViewModal'));
+        imageModal.show();
+
+        // Modal yopilganda o'chirish
+        $('#imageViewModal').on('hidden.bs.modal', function() {
+            $(this).remove();
+        });
+    }
 </script>
 @endpush

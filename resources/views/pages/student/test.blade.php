@@ -1,30 +1,5 @@
 @extends('layouts.student.main')
 @vite(['resources/css/student/test.css'])
-
-@push('styles')
-<style>
-    /* MathJax formulalar uchun */
-    .MathJax {
-        font-size: 1.1em !important;
-    }
-
-    .question-text .MathJax,
-    .answer-text .MathJax {
-        display: inline-block;
-        margin: 0 2px;
-    }
-
-    /* MathML elementlarini yashirish (render bo'lguncha) */
-    math {
-        display: none;
-    }
-
-    .MathJax math {
-        display: inline-block !important;
-    }
-</style>
-@endpush
-
 @section('content')
 <section class="section-space cuba-demo-section layout pt-5" id="layout">
     <div class="container mt-5">
@@ -79,16 +54,10 @@
                         <!-- Questions Container -->
                         <div class="container-fluid">
                             @foreach($questions as $index => $question)
-                            @php
-                            $questionAnswers = $question->answers;
-                            $letters = ['A','B','C','D','E','F','G','H','I','J'];
-                            $shuffledAnswers = $questionAnswers->shuffle();
-                            $studentAnswer = $studentAnswers->firstWhere('question_id', $question->id);
-                            @endphp
-
                             <div class="question-container {{ $index == 0 ? 'active' : '' }}"
                                 id="question-{{ $question->id }}"
-                                data-question-number="{{ $index + 1 }}">
+                                data-question-number="{{ $index + 1 }}"
+                                data-question-type="{{ $question->type }}">
 
                                 <div class="row">
                                     <!-- Question Card -->
@@ -97,7 +66,15 @@
                                             <div class="card-body">
                                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                                     <span class="badge badge-primary">{{ __('Question') }} {{ $index + 1 }}</span>
-                                                    <small class="text-muted">{{ count($questions) }} {{ __('questions') }}</small>
+                                                    <span class="badge bg-info">
+                                                        @if($question->type === 'single_choice')
+                                                        {{ __('Single Choice') }}
+                                                        @elseif($question->type === 'matching')
+                                                        {{ __('Matching') }}
+                                                        @elseif($question->type === 'sequence')
+                                                        {{ __('Sequence') }}
+                                                        @endif
+                                                    </span>
                                                 </div>
 
                                                 <h6 class="mb-3 question-text math-content">{!! $question->text ?? __('Question text not found') !!}</h6>
@@ -109,6 +86,55 @@
                                                         alt="{{ __('Question image') }}">
                                                 </div>
                                                 @endif
+
+                                                {{-- MATCHING: Show left and right items --}}
+                                                @if($question->type === 'matching')
+                                                <div class="matching-container">
+                                                    <div class="row">
+                                                        <div class="col-md-6 mb-3">
+                                                            <div class="matching-column left">
+                                                                <h6 class="text-primary mb-3">{{ __('Left Side') }}</h6>
+                                                                @foreach($question->matchingPairs()->where('side', 'left')->orderBy('order')->get() as $item)
+                                                                <div class="matching-item">
+                                                                    <span class="matching-key">{{ $item->key }}.</span>
+                                                                    <span class="math-content">{!! $item->text !!}</span>
+                                                                </div>
+                                                                @endforeach
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="col-md-6 mb-3">
+                                                            <div class="matching-column right">
+                                                                <h6 class="text-success mb-3">{{ __('Right Side') }}</h6>
+                                                                @foreach($question->matchingPairs()->where('side', 'right')->orderBy('order')->get() as $item)
+                                                                <div class="matching-item">
+                                                                    <span class="matching-key text-success">{{ $item->key }})</span>
+                                                                    <span class="math-content">{!! $item->text !!}</span>
+                                                                </div>
+                                                                @endforeach
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                @endif
+
+                                                {{-- SEQUENCE: Show sequence items --}}
+                                                @if($question->type === 'sequence')
+                                                <div class="sequence-container">
+                                                    <div class="sequence-items">
+                                                        <h6 class="text-info mb-3">{{ __('Items (in random order)') }}</h6>
+                                                        @php
+                                                        $sequenceItems = $question->answers()->get()->shuffle();
+                                                        @endphp
+                                                        @foreach($sequenceItems as $seqIndex => $item)
+                                                        <div class="sequence-item">
+                                                            <div class="sequence-number">{{ $seqIndex + 1 }}</div>
+                                                            <span class="math-content">{!! $item->text !!}</span>
+                                                        </div>
+                                                        @endforeach
+                                                    </div>
+                                                </div>
+                                                @endif
                                             </div>
                                         </div>
                                     </div>
@@ -117,9 +143,29 @@
                                     <div class="col-lg-4">
                                         <div class="card answers-card">
                                             <div class="card-header py-2">
-                                                <h6 class="mb-0 small">{{ __('Please select an answer') }}</h6>
+                                                <h6 class="mb-0 small">
+                                                    @if($question->type === 'single_choice')
+                                                    {{ __('Please select an answer') }}
+                                                    @elseif($question->type === 'matching')
+                                                    {{ __('Select correct matching') }}
+                                                    @elseif($question->type === 'sequence')
+                                                    {{ __('Enter correct sequence') }}
+                                                    @endif
+                                                </h6>
                                             </div>
                                             <div class="card-body">
+                                                @php
+                                                $studentAnswer = $studentAnswers->firstWhere('question_id', $question->id);
+                                                @endphp
+
+                                                {{-- SINGLE CHOICE --}}
+                                                @if($question->type === 'single_choice')
+                                                @php
+                                                $questionAnswers = $question->answers;
+                                                $letters = ['A','B','C','D','E','F','G','H','I','J'];
+                                                $shuffledAnswers = $questionAnswers->shuffle();
+                                                @endphp
+
                                                 @foreach($shuffledAnswers as $answerIndex => $answer)
                                                 <div class="variant-card mb-2"
                                                     data-answer-id="{{ $answer->id }}"
@@ -143,6 +189,70 @@
                                                     </div>
                                                 </div>
                                                 @endforeach
+                                                @endif
+
+                                                {{-- MATCHING --}}
+                                                @if($question->type === 'matching')
+                                                @php
+                                                $matchingAnswers = $question->answers->shuffle();
+                                                $letters = ['A','B','C','D','E'];
+                                                @endphp
+
+                                                <div class="matching-answers">
+                                                    @foreach($matchingAnswers as $answerIndex => $answer)
+                                                    <div class="variant-card mb-2"
+                                                        data-answer-id="{{ $answer->id }}"
+                                                        data-question-id="{{ $question->id }}"
+                                                        data-student-answer-id="{{ $studentAnswer->id ?? '' }}">
+                                                        <div class="card-body p-2">
+                                                            <div class="form-check">
+                                                                <input class="form-check-input"
+                                                                    type="radio"
+                                                                    name="question{{ $question->id }}"
+                                                                    id="q{{ $question->id }}match{{ $answerIndex }}"
+                                                                    value="{{ $answer->id }}">
+                                                                <label class="form-check-label w-100"
+                                                                    for="q{{ $question->id }}match{{ $answerIndex }}">
+                                                                    <div class="d-flex align-items-center">
+                                                                        <span class="badge me-2">{{ $answerIndex + 1 }}</span>
+                                                                        <small class="text-muted math-content">{!! $answer->text !!}</small>
+                                                                    </div>
+                                                                </label>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    @endforeach
+                                                </div>
+                                                @endif
+
+                                                {{-- SEQUENCE --}}
+                                                @if($question->type === 'sequence')
+                                                @php
+                                                $sequenceCount = $question->answers()->count();
+                                                @endphp
+
+                                                <div class="sequence-answer">
+                                                    <p class="small text-muted mb-2">{{ __('Enter numbers from 1 to') }} {{ $sequenceCount }}</p>
+                                                    <div class="sequence-input-group">
+                                                        @for($i = 0; $i < $sequenceCount; $i++)
+                                                            <input type="number"
+                                                            class="form-control sequence-input"
+                                                            data-position="{{ $i }}"
+                                                            data-question-id="{{ $question->id }}"
+                                                            min="1"
+                                                            max="{{ $sequenceCount }}"
+                                                            placeholder="{{ $i + 1 }}">
+                                                            @if($i < $sequenceCount - 1)
+                                                                <span class="sequence-arrow">→</span>
+                                                                @endif
+                                                                @endfor
+                                                    </div>
+                                                    <input type="hidden"
+                                                        id="sequenceAnswer{{ $question->id }}"
+                                                        data-question-id="{{ $question->id }}"
+                                                        data-student-answer-id="{{ $studentAnswer->id ?? '' }}">
+                                                </div>
+                                                @endif
 
                                                 <button type="button"
                                                     class="btn btn-primary submit-btn w-100 mt-3"
@@ -214,12 +324,20 @@
 
 @php
 $questionsData = $questions->map(function($question, $index) {
-return [
+$data = [
 'id' => $question->id,
 'index' => $index,
+'type' => $question->type,
 'text' => $question->text ?? 'Question text not found',
 'image' => $question->image ?? null
 ];
+
+// Sequence uchun correct order
+if ($question->type === 'sequence') {
+$data['correct_order'] = $question->answers()->orderBy('order')->pluck('order')->toArray();
+}
+
+return $data;
 })->values();
 
 $translations = [
@@ -227,10 +345,11 @@ $translations = [
 'timeUpText' => __('Test is being completed automatically...'),
 'warningTitle' => __('Warning!'),
 'selectAnswer' => __('Please select an answer!'),
+'enterSequence' => __('Please enter the correct sequence!'),
+'invalidSequence' => __('Invalid sequence! Use numbers from 1 to N without repetition.'),
 'errorTitle' => __('Error!'),
 'errorOccurred' => __('An error occurred'),
 'serverError' => __('Could not connect to server'),
-'noFinishRoute' => __('Error: Test completion route not found. Please reload the page.'),
 'finishTitle' => __('Finish Test'),
 'finishText' => __('Do you want to finish the test?'),
 'yesFinish' => __('Yes, finish'),
@@ -257,11 +376,11 @@ $testData = [
 ];
 @endphp
 
-{{-- ✅ MathJax konfiguratsiyasi - MathML va LaTeX uchun --}}
+{{-- MathJax konfiguratsiyasi - SCRIPT TAG OLDIN --}}
 <script>
     window.MathJax = {
         loader: {
-            load: ['input/tex', 'input/mml', 'output/svg']
+            load: ['input/tex', 'input/mml', 'output/svg', 'output/chtml']
         },
         tex: {
             inlineMath: [
@@ -275,26 +394,32 @@ $testData = [
             processEscapes: true
         },
         mml: {
-            extensions: ['mml3']
-        },
-        svg: {
-            fontCache: 'global'
-        },
-        options: {
-            skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre'],
-            processHtmlClass: 'math-content'
-        },
-        startup: {
-            ready: () => {
-                MathJax.startup.defaultReady();
-                console.log('MathJax yuklandi! MathML va LaTeX qo\'llab-quvvatlanadi');
-            }
+            parseAs: 'html'
         }
     };
 </script>
 
-{{-- ✅ MathJax kutubxonasi - MathML va LaTeX uchun --}}
-<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-svg.js" async></script>
+{{-- MathJax CDN Script - DEFER BO'LMAY NORMAL ASYNC --}}
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-svg.js" async onload="window.MathJaxReady = true; console.log('✅ MathJax Script Loaded');"></script>
+
+<script>
+    // Formulalarni render qilish uchun funksiya
+    window.renderMathContent = function() {
+        console.log('🔄 renderMathContent called...');
+
+        if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+            console.log('✅ Executing MathJax.typesetPromise...');
+            MathJax.typesetPromise().then(() => {
+                console.log('✅ Math rendering completed successfully');
+            }).catch(err => {
+                console.error('❌ Math rendering error:', err);
+            });
+        } else {
+            console.warn('⏳ MathJax not ready yet, retrying in 200ms...');
+            setTimeout(window.renderMathContent, 200);
+        }
+    };
+</script>
 
 <script>
     window.questions = @json($questionsData);

@@ -511,3 +511,164 @@ small {
 .nav-btn.incorrect {
     display: none; /* Bu klasslar ishlatilmasligi kerak */
 }
+
+/* MathJax Styles */
+.MathJax {
+    font-size: 1.1em !important;
+}
+
+.question-text .MathJax,
+.answer-text .MathJax {
+    display: inline-block;
+    margin: 0 2px;
+}
+
+math {
+    display: none;
+}
+
+.MathJax math {
+    display: inline-block !important;
+}
+
+/* Matching Question Styles */
+.matching-container {
+    margin-top: 1rem;
+}
+
+.matching-column {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 1rem;
+    border: 2px solid #e9ecef;
+}
+
+.matching-column.left {
+    border-left: 4px solid #0d6efd;
+}
+
+.matching-column.right {
+    border-left: 4px solid #198754;
+}
+
+.matching-item {
+    background: white;
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+    border-radius: 6px;
+    border: 1px solid #dee2e6;
+    transition: all 0.2s;
+}
+
+.matching-item:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+}
+
+.matching-key {
+    font-weight: bold;
+    color: #0d6efd;
+    min-width: 30px;
+    display: inline-block;
+}
+
+.matching-answers .variant-card {
+    margin-bottom: 0.5rem;
+}
+
+/* Sequence Question Styles */
+.sequence-container {
+    margin-top: 1rem;
+}
+
+.sequence-items {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 1rem;
+    border: 2px solid #e9ecef;
+    border-left: 4px solid #0dcaf0;
+}
+
+.sequence-item {
+    background: white;
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+    border-radius: 6px;
+    border: 1px solid #dee2e6;
+    display: flex;
+    align-items: center;
+    transition: all 0.2s;
+}
+
+.sequence-item:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+}
+
+.sequence-number {
+    background: #0dcaf0;
+    color: white;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    margin-right: 0.75rem;
+    flex-shrink: 0;
+}
+
+.sequence-input-group {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+}
+
+.sequence-input {
+    width: 60px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+
+.sequence-arrow {
+    color: #6c757d;
+    font-size: 1.5rem;
+    display: flex;
+    align-items: center;
+}
+
+/* Answer Card Enhancements */
+.variant-card {
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: 2px solid transparent;
+}
+
+.variant-card:hover {
+    border-color: #0d6efd;
+    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.2);
+}
+
+.variant-card.selected {
+    border-color: #0d6efd;
+    background: #e7f1ff;
+}
+
+.variant-card.disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .matching-column {
+        margin-bottom: 1rem;
+    }
+
+    .sequence-input-group {
+        justify-content: center;
+    }
+}

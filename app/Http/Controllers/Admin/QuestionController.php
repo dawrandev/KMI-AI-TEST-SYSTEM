@@ -192,7 +192,6 @@ class QuestionController extends Controller
                 'topic' => $question->topic->translations->first()?->name ?? 'N/A',
             ];
 
-            // Add type-specific data
             switch ($question->type) {
                 case Question::TYPE_SINGLE_CHOICE:
                     // Oddiy savollar (sizning eski kodingiz)
