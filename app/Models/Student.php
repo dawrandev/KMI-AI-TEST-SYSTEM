@@ -14,7 +14,6 @@ class Student extends Authenticatable
         'user_id',
         'group_id',
         'full_name',
-        'phone',
     ];
 
     public function user()
@@ -30,11 +29,6 @@ class Student extends Authenticatable
     public function faculty()
     {
         return $this->group->faculty();
-    }
-
-    public function testSessions()
-    {
-        return $this->hasMany(TestSession::class);
     }
 
     public function testAssignments()

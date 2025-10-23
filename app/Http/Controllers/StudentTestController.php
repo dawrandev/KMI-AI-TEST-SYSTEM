@@ -230,6 +230,36 @@ class StudentTestController extends Controller
 
         $questions = $studentAnswers->pluck('question')->unique('id');
 
+        // ADMIN PANELDAGI KABI SODDA USULDA - FAQAT HTML DECODE
+        $questions = $questions->map(function ($question) {
+            // Savol matnini decode qilish
+            if ($question->text) {
+                $question->text = html_entity_decode($question->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
+            }
+
+            // Javoblarni decode qilish
+            if ($question->answers) {
+                $question->answers = $question->answers->map(function ($answer) {
+                    if ($answer->text) {
+                        $answer->text = html_entity_decode($answer->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
+                    }
+                    return $answer;
+                });
+            }
+
+            // Matching pairs uchun (agar kerak bo'lsa)
+            if (method_exists($question, 'matchingPairs')) {
+                $pairs = $question->matchingPairs()->get();
+                $pairs->each(function ($pair) {
+                    if ($pair->text) {
+                        $pair->text = html_entity_decode($pair->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
+                    }
+                });
+            }
+
+            return $question;
+        });
+
         $elapsedSeconds = now()->diffInSeconds($testResult->started_at);
         $totalSeconds = $testAssignment->duration * 60;
         $remainingSeconds = max(0, $totalSeconds - $elapsedSeconds);

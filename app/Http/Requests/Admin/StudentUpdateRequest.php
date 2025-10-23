@@ -36,7 +36,6 @@ class StudentUpdateRequest extends FormRequest
                 },
             ],
             'full_name'  => ['required', 'string', 'max:255'],
-            'phone'      => ['nullable', 'string', 'max:20'],
             'login'      => [
                 'required',
                 'string',

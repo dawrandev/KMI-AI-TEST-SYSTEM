@@ -652,3 +652,4 @@ document.addEventListener("DOMContentLoaded", function () {
 
 // Make TestManager available globally for debugging
 window.TestManager = TestManager;
+

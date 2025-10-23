@@ -15,8 +15,7 @@ class StudentRepository
 
         if (!empty($filters['search'])) {
             $query->where(function ($q) use ($filters) {
-                $q->where('full_name', 'like', "%{$filters['search']}%")
-                    ->orWhere('phone', 'like', "%{$filters['search']}%");
+                $q->where('full_name', 'like', "%{$filters['search']}%");
             });
         }
 
@@ -49,7 +48,6 @@ class StudentRepository
             'faculty_id' => $data['faculty_id'],
             'group_id' => $data['group_id'],
             'full_name' => $data['full_name'],
-            'phone' => $data['phone'] ?? null,
             'address' => $data['address'] ?? null,
         ]);
 
@@ -76,9 +74,7 @@ class StudentRepository
         if (!empty($data['full_name'])) {
             $studentUpdateData['full_name'] = $data['full_name'];
         }
-        if (!empty($data['phone'])) {
-            $studentUpdateData['phone'] = $data['phone'];
-        }
+
         if (!empty($data['group_id'])) {
             $studentUpdateData['group_id'] = $data['group_id'];
         }

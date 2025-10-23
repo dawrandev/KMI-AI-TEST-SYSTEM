@@ -54,7 +54,7 @@ class QuestionController extends Controller
         ];
 
         $questions = $this->repository->getPaginated(40, $filters);
-
+        // return $questions;
         if ($request->ajax()) {
             return view('partials.admin.questions.question_list', compact('questions'))->render();
         }

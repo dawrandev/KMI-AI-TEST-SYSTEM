@@ -23,7 +23,7 @@ Route::middleware('auth', 'admin')->group(function () {
             Route::get('/index', 'index')->name('index');
             Route::get('/faculties/{faculty}/index', 'index')->name('faculties.index');
             Route::get('/create', 'create')->name('create');
-            Route::post('', 'store')->name('store');
+            Route::post('/store', 'store')->name('store');
             Route::get('/{student}', 'show')->name('show');
             Route::get('/{student}/edit', 'edit')->name('edit');
             Route::put('/{student}', 'update')->name('update');

@@ -19,7 +19,7 @@
                         {{-- Search --}}
                         <div class="col-md-3">
                             <input type="text" name="search" class="form-control"
-                                placeholder="{{ __('Search by name or phone...') }}"
+                                placeholder="{{ __('Search') }}"
                                 value="{{ request('search') }}">
                         </div>
 
@@ -72,7 +72,6 @@
                                 <tr>
                                     <th>№</th>
                                     <th>{{ __('Full Name') }}</th>
-                                    <th>{{ __('Phone') }}</th>
                                     <th>{{ __('Group') }}</th>
                                     <th>{{ __('Faculty') }}</th>
                                     <th>{{ __('Registered') }}</th>
@@ -85,13 +84,6 @@
                                     <td>{{ $students->firstItem() + $loop->index }}</td>
                                     <td>
                                         <span class="f-w-500">{{ $student->full_name }}</span>
-                                    </td>
-                                    <td>
-                                        @if($student->phone)
-                                        <span class="badge bg-primary">{{ $student->phone }}</span>
-                                        @else
-                                        <span class="text-muted f-12">{{ __('No phone') }}</span>
-                                        @endif
                                     </td>
                                     <td>
                                         <span class="badge bg-info">

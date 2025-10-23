@@ -25,7 +25,6 @@ class StudentStoreRequest extends FormRequest
             'faculty_id' => ['required', 'exists:faculties,id'],
             'group_id' => ['required', 'exists:groups,id'],
             'full_name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:20'],
             'login' => ['required', 'string', 'max:50', 'unique:users,login'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ];
@@ -43,7 +42,6 @@ class StudentStoreRequest extends FormRequest
             'full_name.required' => __('Full name is required.'),
             'full_name.max' => __('Full name may not be greater than 255 characters.'),
 
-            'phone.max' => __('Phone number may not be greater than 20 characters.'),
 
             'login.required' => __('Login is required.'),
             'login.unique' => __('This login is already taken.'),

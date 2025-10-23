@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\StudentUpdateRequest;
 use App\Models\Faculty;
 use App\Models\Group;
 use App\Models\Student;
+use App\Models\TestResult;
 use App\Models\User;
 use App\Services\Admin\StudentsService;
 use Illuminate\Http\Request;
@@ -41,11 +42,15 @@ class StudentController extends Controller
         return redirect()->route('admin.students.index')->with('success', __('Student created successfully'));
     }
 
-    public function show(int $id)
+    public function show($student)
     {
-        $student = Student::with('user')->findOrFail($id);
-
-        return view('pages.admin.students.show', compact('student'));
+        $student = Student::with('user')->findOrFail($student)->load('group.faculty');
+        $testResults = TestResult::where('student_id', $student->id)
+            ->with(['testAssignment.subject.translations', 'testAssignment.language'])
+            ->orderBy('completed_at', 'desc')
+            ->get();
+        // return $student;
+        return view('pages.admin.students.show', compact('student', 'testResults'));
     }
 
     public function edit(int $id)

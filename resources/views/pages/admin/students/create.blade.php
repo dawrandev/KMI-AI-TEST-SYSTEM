@@ -66,15 +66,6 @@
                         </div>
 
                         <div class="row">
-                            <!-- Phone -->
-                            <div class="col-md-6 mb-3">
-                                <label for="phone" class="form-label fw-bold">{{ __('Phone') }}</label>
-                                <input type="text" name="phone" id="phone" class="form-control" value="{{ old('phone') }}" placeholder="+998 90 123 45 67">
-                                @error('phone')
-                                <div class="text-danger small mt-1">{{ $message }}</div>
-                                @enderror
-                            </div>
-
                             <!-- Login -->
                             <div class="col-md-6 mb-3">
                                 <label for="login" class="form-label fw-bold">{{ __('Login') }} <span class="text-danger">*</span></label>
