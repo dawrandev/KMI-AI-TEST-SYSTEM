@@ -18,7 +18,9 @@
                                                 <div class="d-flex align-items-center">
                                                     <div>
                                                         <h5 class="mb-0">{{ $testAssignment->name }}</h5>
-                                                        <small class="fw-bold text-primary d-block">{{ Auth::user()->full_name ?? 'Student' }}</small>
+                                                        <small class="fw-bold text-primary d-block fs-5">
+                                                            {{ Auth::user()->student->full_name ?? Auth::user()->full_name ?? 'Student' }}
+                                                        </small>
                                                     </div>
                                                 </div>
                                             </div>
@@ -69,15 +71,6 @@
                                                 <!-- Question Header Badge -->
                                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                                     <span class="badge badge-primary">{{ __('Question') }} {{ $index + 1 }}</span>
-                                                    <span class="badge bg-info">
-                                                        @if($question->type === 'single_choice')
-                                                        {{ __('Single Choice') }}
-                                                        @elseif($question->type === 'matching')
-                                                        {{ __('Matching') }}
-                                                        @elseif($question->type === 'sequence')
-                                                        {{ __('Sequence') }}
-                                                        @endif
-                                                    </span>
                                                 </div>
 
                                                 <!-- Question Text -->
@@ -120,76 +113,12 @@
                                                             </div>
                                                         </div>
                                                     </div>
-
-                                                    <!-- Matching Answers -->
-                                                    <div class="answers-container mt-4">
-                                                        <h6 class="mb-3">{{ __('Connect the pairs') }}</h6>
-                                                        @foreach($question->matchingPairs()->where('side', 'left')->orderBy('order')->get() as $leftItem)
-                                                        <div class="mb-3">
-                                                            <label class="form-label">
-                                                                <strong>{{ $leftItem->key }}.</strong>
-                                                                <span class="math-content">{!! $leftItem->text !!}</span>
-                                                            </label>
-                                                            <select class="form-select matching-select" data-left-id="{{ $leftItem->id }}">
-                                                                <option value="">{{ __('Select...') }}</option>
-                                                                @foreach($question->matchingPairs()->where('side', 'right')->orderBy('order')->get() as $rightItem)
-                                                                <option value="{{ $rightItem->id }}">
-                                                                    {{ $rightItem->key }}) {!! $rightItem->text !!}
-                                                                </option>
-                                                                @endforeach
-                                                            </select>
-                                                        </div>
-                                                        @endforeach
-                                                    </div>
-
-                                                    <!-- Submit Button for Matching -->
-                                                    <button type="button"
-                                                        class="btn btn-primary submit-btn w-100 mt-3"
-                                                        id="submitBtn{{ $question->id }}"
-                                                        data-question-id="{{ $question->id }}"
-                                                        disabled>
-                                                        <i class="icofont icofont-check me-1"></i>
-                                                        <small>{{ __('Confirm Answer') }}</small>
-                                                    </button>
                                                 </div>
                                                 @endif
 
+
                                                 <!-- SEQUENCE: Show sequence items -->
                                                 @if($question->type === 'sequence')
-                                                @php
-                                                $sequenceCount = $question->answers()->count();
-                                                @endphp
-
-                                                <div class="sequence-answer">
-                                                    <p class="small text-muted mb-2">{{ __('Enter numbers from 1 to') }} {{ $sequenceCount }}</p>
-                                                    <div class="sequence-input-group">
-                                                        @for($i = 0; $i < $sequenceCount; $i++)
-                                                            <input type="number"
-                                                            class="form-control sequence-input"
-                                                            data-position="{{ $i }}"
-                                                            data-question-id="{{ $question->id }}"
-                                                            min="1"
-                                                            max="{{ $sequenceCount }}"
-                                                            placeholder="{{ $i + 1 }}">
-                                                            @if($i < $sequenceCount - 1)
-                                                                <span class="sequence-arrow">→</span>
-                                                                @endif
-                                                                @endfor
-                                                    </div>
-                                                    <input type="hidden"
-                                                        id="sequenceAnswer{{ $question->id }}"
-                                                        data-question-id="{{ $question->id }}">
-                                                </div>
-
-                                                <!-- Submit Button for Sequence -->
-                                                <button type="button"
-                                                    class="btn btn-primary submit-btn w-100 mt-3"
-                                                    id="submitBtn{{ $question->id }}"
-                                                    data-question-id="{{ $question->id }}"
-                                                    disabled>
-                                                    <i class="icofont icofont-check me-1"></i>
-                                                    <small>{{ __('Confirm Answer') }}</small>
-                                                </button>
                                                 @endif
                                             </div>
                                         </div>
@@ -199,10 +128,14 @@
                                     <div class="col-lg-4">
                                         @if($question->type === 'single_choice')
                                         <div class="card">
-                                            <div class="card-header">
-                                                <h5 class="mb-0">{{ __('Answer Options') }}</h5>
-                                            </div>
                                             <div class="card-body">
+                                                @php
+                                                $studentAnswer = $studentAnswers->where('question_id', $question->id)->first();
+                                                @endphp
+                                                <input type="hidden"
+                                                    id="studentAnswerId{{ $question->id }}"
+                                                    value="{{ $studentAnswer?->id ?? '' }}">
+
                                                 <!-- Answer Variants -->
                                                 <div class="answers-container">
                                                     @foreach($question->answers as $answerIndex => $answer)
@@ -237,6 +170,96 @@
                                             </div>
                                         </div>
                                         @endif
+
+                                        @if($question->type === 'matching')
+                                        <div class="card">
+                                            <div class="card-body">
+                                                @php
+                                                $studentAnswer = $studentAnswers->where('question_id', $question->id)->first();
+                                                @endphp
+                                                <input type="hidden"
+                                                    id="studentAnswerId{{ $question->id }}"
+                                                    value="{{ $studentAnswer?->id ?? '' }}">
+
+                                                <!-- Matching Answers -->
+                                                <div class="answers-container">
+                                                    <h6 class="mb-3">{{ __('Connect the pairs') }}</h6>
+                                                    @foreach($question->matchingPairs()->where('side', 'left')->orderBy('order')->get() as $leftItem)
+                                                    <div class="mb-3">
+                                                        <label class="form-label">
+                                                            <strong>{{ $leftItem->key }}.</strong>
+                                                            <span class="math-content">{!! $leftItem->text !!}</span>
+                                                        </label>
+                                                        <select class="form-select matching-select"
+                                                            data-left-id="{{ $leftItem->id }}"
+                                                            data-question-id="{{ $question->id }}">
+                                                            <option value="">{{ __('Select...') }}</option>
+                                                            @foreach($question->matchingPairs()->where('side', 'right')->orderBy('order')->get() as $rightItem)
+                                                            <option value="{{ $rightItem->id }}">
+                                                                {{ $rightItem->key }}) {!! $rightItem->text !!}
+                                                            </option>
+                                                            @endforeach
+                                                        </select>
+                                                    </div>
+                                                    @endforeach
+                                                </div>
+
+                                                <!-- Submit Button for Matching -->
+                                                <button type="button"
+                                                    class="btn btn-primary submit-btn w-100 mt-3"
+                                                    id="submitBtn{{ $question->id }}"
+                                                    data-question-id="{{ $question->id }}"
+                                                    disabled>
+                                                    <i class="icofont icofont-check me-1"></i>
+                                                    <small>{{ __('Confirm Answer') }}</small>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        @endif
+
+                                        @if($question->type === 'sequence')
+                                        <div class="card">
+                                            <div class="card-body">
+                                                @php
+                                                $sequenceCount = $question->answers()->count();
+                                                $studentAnswer = $studentAnswers->where('question_id', $question->id)->first();
+                                                @endphp
+                                                <input type="hidden"
+                                                    id="studentAnswerId{{ $question->id }}"
+                                                    value="{{ $studentAnswer?->id ?? '' }}">
+
+                                                <!-- Sequence Answer -->
+                                                <div class="answers-container">
+                                                    <h6 class="mb-3">{{ __('Enter the sequence') }}</h6>
+                                                    <p class="small text-muted mb-3">{{ __('Enter numbers from 1 to') }} {{ $sequenceCount }}</p>
+                                                    <div class="sequence-input-group">
+                                                        @for($i = 0; $i < $sequenceCount; $i++)
+                                                            <input type="number"
+                                                            class="form-control sequence-input"
+                                                            data-position="{{ $i }}"
+                                                            data-question-id="{{ $question->id }}"
+                                                            min="1"
+                                                            max="{{ $sequenceCount }}"
+                                                            placeholder="{{ $i + 1 }}">
+                                                            @if($i < $sequenceCount - 1)
+                                                                <span class="sequence-arrow">→</span>
+                                                                @endif
+                                                                @endfor
+                                                    </div>
+                                                </div>
+
+                                                <!-- Submit Button for Sequence -->
+                                                <button type="button"
+                                                    class="btn btn-primary submit-btn w-100 mt-3"
+                                                    id="submitBtn{{ $question->id }}"
+                                                    data-question-id="{{ $question->id }}"
+                                                    disabled>
+                                                    <i class="icofont icofont-check me-1"></i>
+                                                    <small>{{ __('Confirm Answer') }}</small>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        @endif
                                     </div>
                                 </div>
                             </div>
@@ -255,7 +278,7 @@
                                                     {{ __('Completed') }}: <span id="completedCount">0</span>/{{ count($questions) }}
                                                 </small>
                                             </div>
-                                            <button type="button" class="btn btn-danger" id="finishTestBtn2">
+                                            <button type="button" class="btn btn-danger" id="finishTestBtn">
                                                 <i class="icofont icofont-racing-flag-alt"></i>
                                                 {{ __('Finish Test') }}
                                             </button>
@@ -297,14 +320,50 @@
 
 @endsection
 
+
 @section('scripts')
-<!-- MATHJAX LIBRARY - YUKLASH BIRINCHI -->
+<!-- MATHJAX LIBRARY -->
 <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
 <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 @endsection
 
 @push('scripts')
-<!-- MATHJAX CONFIGURATION - LIBRARY YUKLANISHIDAN OLDIN -->
+@php
+// === PHP DATA PREPARATION ===
+$testData = [
+'timeLimit' => $remainingSeconds,
+'csrfToken' => csrf_token(),
+'routes' => [
+'submitAnswer' => route('student.test.submit-answer', $testAssignment->id),
+'finish' => route('student.test.submit', $testAssignment->id),
+'logout' => route('logout'),
+],
+];
+
+$translations = [
+'timeUpTitle' => __('Time is up!'),
+'timeUpText' => __('Test is being completed automatically...'),
+'warningTitle' => __('Warning!'),
+'selectAnswer' => __('Please select an answer!'),
+'enterSequence' => __('Please enter the correct sequence!'),
+'invalidSequence' => __('Invalid sequence! Use numbers from 1 to N without repetition.'),
+'errorTitle' => __('Error!'),
+'errorOccurred' => __('An error occurred'),
+'serverError' => __('Could not connect to server'),
+'finishTitle' => __('Finish Test'),
+'finishText' => __('Are you sure you want to finish the test?'),
+'yesFinish' => __('Yes, finish'),
+'cancel' => __('Cancel'),
+'testFinished' => __('Test Finished!'),
+'answeredQuestions' => __('Answered Questions'),
+'correctAnswers' => __('Correct Answers'),
+'score' => __('Score'),
+'timeUsed' => __('Time Used'),
+'logout' => __('Logout'),
+];
+@endphp
+
+<!-- MATHJAX CONFIGURATION -->
 <script>
     window.MathJax = {
         tex: {
@@ -322,59 +381,21 @@
     };
 </script>
 
-@php
-$questionJson = $questions->values();
-@endphp
-
-<!-- Pass data to JavaScript -->
+<!-- DATA INITIALIZATION -->
 <script>
-    window.questions = @json($questionJson);
-    window.testData = {
-        timeLimit: {
-            {
-                $remainingSeconds
-            }
-        },
-        csrfToken: '{{ csrf_token() }}',
-        routes: {
-            submitAnswer: '{{ route("student.test.submit-answer", $testAssignment->id) }}',
-            finish: '{{ route("student.test.submit", $testAssignment->id) }}',
-            logout: '{{ route("logout") }}'
-        }
-    };
-
-    window.translations = {
-        timeUpTitle: "{{ __('Time is up!') }}",
-        timeUpText: "{{ __('Test is being completed automatically...') }}",
-        warningTitle: "{{ __('Warning!') }}",
-        selectAnswer: "{{ __('Please select an answer!') }}",
-        enterSequence: "{{ __('Please enter the correct sequence!') }}",
-        invalidSequence: "{{ __('Invalid sequence! Use numbers from 1 to N without repetition.') }}",
-        errorTitle: "{{ __('Error!') }}",
-        errorOccurred: "{{ __('An error occurred') }}",
-        serverError: "{{ __('Could not connect to server') }}",
-        finishTitle: "{{ __('Finish Test') }}",
-        finishText: "{{ __('Are you sure you want to finish the test?') }}",
-        yesFinish: "{{ __('Yes, finish') }}",
-        cancel: "{{ __('Cancel') }}",
-        testFinished: "{{ __('Test Finished!') }}",
-        answeredQuestions: "{{ __('Answered Questions') }}",
-        correctAnswers: "{{ __('Correct Answers') }}",
-        score: "{{ __('Score') }}",
-        timeUsed: "{{ __('Time Used') }}",
-        logout: "{{ __('Logout') }}"
-    };
+    window.testData = @json($testData);
+    window.translations = @json($translations);
+    window.questions = @json($questions);
 </script>
 
 <!-- SweetAlert2 -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-<!-- Your test.js file -->
-<script src="{{ asset('js/test.js') }}"></script>
+<!-- Main JS -->
+@vite('resources/js/student/test.js')
 
-<!-- MathJax Rendering - LIBRARY YUKLANGANIDAN KEYIN -->
+<!-- MathJax Rendering -->
 <script>
-    // MathJax render qilish funksiyasi
     window.renderMathContent = function(element = null) {
         if (typeof MathJax !== 'undefined' && MathJax.typesetPromise) {
             try {
@@ -391,24 +412,19 @@ $questionJson = $questions->values();
                 console.warn('MathJax error:', err);
             }
         } else {
-            // Retry if MathJax not ready
             setTimeout(() => window.renderMathContent(element), 500);
         }
     };
 
-    // Sahifa yuklanganda MathJax render qilish
     document.addEventListener('DOMContentLoaded', function() {
-        console.log('DOM loaded, starting MathJax render...');
-        setTimeout(() => {
-            window.renderMathContent();
-        }, 1000);
+        setTimeout(() => window.renderMathContent(), 1000);
     });
 
-    // MathJax script o'zini yuklashi tugagach
-    if (typeof MathJax !== 'undefined') {
+    if (typeof MathJax !== 'undefined' && MathJax.startup && MathJax.startup.promise) {
         MathJax.startup.promise.then(() => {
-            console.log('MathJax initialized');
             window.renderMathContent();
+        }).catch(err => {
+            console.warn('MathJax startup error:', err);
         });
     }
 </script>

@@ -1,12 +1,20 @@
 document.addEventListener("DOMContentLoaded", function () {
+    console.log("=== TEST.JS STARTED ===");
+
     const questions = window.questions || [];
     const testData = window.testData || {};
+
+    console.log("Questions loaded:", questions.length);
+    console.log("Test Data:", testData);
 
     const defaultTranslations = {
         timeUpTitle: "Vaqt tugadi!",
         timeUpText: "Test avtomatik yakunlanmoqda...",
         warningTitle: "Ogohlantirish!",
         selectAnswer: "Iltimos javob tanlang!",
+        enterSequence: "Iltimos ketma-ketlik kiriting!",
+        invalidSequence:
+            "Noto'g'ri ketma-ketlik! 1 dan N gacha bo'lgan raqamlarni takrorlanmay kiriting.",
         errorTitle: "Xato!",
         errorOccurred: "Xatolik yuz berdi",
         serverError: "Serverga ulanib bo'lmadi",
@@ -40,20 +48,30 @@ document.addEventListener("DOMContentLoaded", function () {
     let currentQuestionId = questions.length > 0 ? questions[0].id : 0;
     let currentQuestionIndex = 0;
     let selectedAnswers = {};
+    let matchingAnswers = {};
+    let sequenceAnswers = {};
     let completedQuestions = 0;
     let answeredQuestions = new Set();
 
-    // ✅ Vaqt sekundlarda keladi
-    let totalTimeInSeconds = Math.floor(testData.timeLimit || 0);
+    // ✅ timeLimit qiymatini to'g'ri olyapti
+    let totalTimeInSeconds = Math.floor(testData.timeLimit || 600);
+    if (!totalTimeInSeconds || totalTimeInSeconds <= 0) {
+        totalTimeInSeconds = 600;
+    }
     let remainingTime = totalTimeInSeconds;
     let timerInterval;
     let isTimerActive = true;
     let testFinished = false;
 
+    console.log("Total time in seconds:", totalTimeInSeconds);
+
     function startTimer() {
         const timerDisplay = document.getElementById("timerDisplay");
         const progressCircle = document.getElementById("progressCircle");
-        if (!timerDisplay) return;
+        if (!timerDisplay) {
+            console.warn("timerDisplay not found");
+            return;
+        }
 
         let circumference = 0;
         if (progressCircle) {
@@ -114,6 +132,15 @@ document.addEventListener("DOMContentLoaded", function () {
             card.style.pointerEvents = "none";
             card.classList.add("disabled");
         });
+
+        document.querySelectorAll(".matching-select").forEach((select) => {
+            select.disabled = true;
+        });
+
+        document.querySelectorAll(".sequence-input").forEach((input) => {
+            input.disabled = true;
+        });
+
         document
             .querySelectorAll(".submit-btn")
             .forEach((btn) => (btn.disabled = true));
@@ -129,39 +156,34 @@ document.addEventListener("DOMContentLoaded", function () {
         }).then(() => finishTest(true));
     }
 
+    // ✅ NAVIGATION BUTTONS - Event Delegation bo'lishi kerak
     function setupNavigationButtons() {
-        const prevBtn = document.getElementById("prevQuestionBtn");
-        if (prevBtn) {
-            prevBtn.addEventListener("click", function () {
-                if (currentQuestionIndex > 0 && !testFinished) {
-                    currentQuestionIndex--;
-                    const prevQuestionId = questions[currentQuestionIndex].id;
-                    showQuestion(prevQuestionId, currentQuestionIndex + 1);
-                }
-            });
-        }
+        console.log("Setting up navigation buttons...");
 
-        const nextBtn = document.getElementById("nextQuestionBtn");
-        if (nextBtn) {
-            nextBtn.addEventListener("click", function () {
-                if (
-                    currentQuestionIndex < questions.length - 1 &&
-                    !testFinished
-                ) {
-                    currentQuestionIndex++;
-                    const nextQuestionId = questions[currentQuestionIndex].id;
-                    showQuestion(nextQuestionId, currentQuestionIndex + 1);
-                }
-            });
-        }
+        const navButtons = document.querySelectorAll(".nav-btn");
+        console.log("Found nav buttons:", navButtons.length);
 
-        document.querySelectorAll(".nav-btn").forEach(function (btn) {
-            btn.addEventListener("click", function () {
+        navButtons.forEach((btn) => {
+            btn.addEventListener("click", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+
+                console.log("Nav button clicked:", this.dataset.questionId);
+
                 if (testFinished) return;
+
                 const questionId = parseInt(this.dataset.questionId, 10);
                 const questionIndex = questions.findIndex(
                     (q) => q.id === questionId
                 );
+
+                console.log(
+                    "Question ID:",
+                    questionId,
+                    "Index:",
+                    questionIndex
+                );
+
                 if (questionIndex !== -1) {
                     currentQuestionIndex = questionIndex;
                     showQuestion(questionId, questionIndex + 1);
@@ -170,79 +192,268 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    document.querySelectorAll(".variant-card").forEach(function (card) {
-        card.addEventListener("click", function (e) {
-            if (!isTimerActive || testFinished) return;
-            e.preventDefault();
-            e.stopPropagation();
+    // ✅ SINGLE CHOICE - variant cards with event delegation
+    function setupVariantCards() {
+        console.log("Setting up variant cards...");
 
-            const answerId = parseInt(this.dataset.answerId, 10);
-            const questionId = parseInt(this.dataset.questionId, 10);
-            const questionContainer = document.getElementById(
-                `question-${questionId}`
-            );
-            if (!questionContainer) return;
+        const variantCards = document.querySelectorAll(".variant-card");
+        console.log("Found variant cards:", variantCards.length);
 
-            const allVariants =
-                questionContainer.querySelectorAll(".variant-card");
-            allVariants.forEach((variant) =>
-                variant.classList.remove("selected")
-            );
-            this.classList.add("selected");
+        variantCards.forEach((card) => {
+            card.addEventListener("click", function (e) {
+                if (!isTimerActive || testFinished) return;
+                e.preventDefault();
+                e.stopPropagation();
 
-            const radioInput = questionContainer.querySelector(
-                `input[value="${answerId}"]`
-            );
-            if (radioInput) {
-                questionContainer
-                    .querySelectorAll('input[type="radio"]')
-                    .forEach((radio) => (radio.checked = false));
-                radioInput.checked = true;
-            }
+                console.log("Variant card clicked");
 
-            selectedAnswers[questionId] = answerId;
-            const submitBtn = document.getElementById(`submitBtn${questionId}`);
-            if (submitBtn) submitBtn.disabled = false;
+                const answerId = parseInt(this.dataset.answerId, 10);
+                const questionId = parseInt(this.dataset.questionId, 10);
 
-            this.style.animation = "pulse 0.6s ease-in-out";
+                console.log("Answer ID:", answerId, "Question ID:", questionId);
+
+                const questionContainer = document.getElementById(
+                    `question-${questionId}`
+                );
+                if (!questionContainer) return;
+
+                const allVariants =
+                    questionContainer.querySelectorAll(".variant-card");
+                allVariants.forEach((variant) =>
+                    variant.classList.remove("selected")
+                );
+                this.classList.add("selected");
+
+                const radioInput = questionContainer.querySelector(
+                    `input[value="${answerId}"]`
+                );
+                if (radioInput) {
+                    questionContainer
+                        .querySelectorAll('input[type="radio"]')
+                        .forEach((radio) => (radio.checked = false));
+                    radioInput.checked = true;
+                }
+
+                selectedAnswers[questionId] = answerId;
+                const submitBtn = document.getElementById(
+                    `submitBtn${questionId}`
+                );
+                if (submitBtn) submitBtn.disabled = false;
+
+                this.style.animation = "pulse 0.6s ease-in-out";
+            });
         });
-    });
+    }
 
-    document.querySelectorAll(".submit-btn").forEach(function (btn) {
-        btn.addEventListener("click", function (e) {
-            if (!isTimerActive || testFinished) return;
-            e.preventDefault();
+    // ✅ MATCHING select changes
+    function setupMatchingSelects() {
+        console.log("Setting up matching selects...");
 
-            const questionId = parseInt(this.dataset.questionId, 10);
-            const selectedAnswerId = selectedAnswers[questionId];
+        const matchingSelects = document.querySelectorAll(".matching-select");
+        console.log("Found matching selects:", matchingSelects.length);
 
-            if (!selectedAnswerId) {
-                Swal.fire({
-                    title: t("warningTitle"),
-                    text: t("selectAnswer"),
-                    icon: "warning",
-                    confirmButtonText: "OK",
-                });
-                return;
-            }
+        matchingSelects.forEach((select) => {
+            select.addEventListener("change", function () {
+                if (!isTimerActive || testFinished) return;
 
-            if (testData.routes && testData.routes.submitAnswer) {
-                submitAnswerToServer(questionId, selectedAnswerId, this);
-            }
+                const questionId = parseInt(this.dataset.questionId, 10);
+                const leftId = parseInt(this.dataset.leftId, 10);
+                const rightId = this.value ? parseInt(this.value, 10) : null;
+
+                console.log(
+                    "Matching changed - Q:",
+                    questionId,
+                    "L:",
+                    leftId,
+                    "R:",
+                    rightId
+                );
+
+                if (!matchingAnswers[questionId]) {
+                    matchingAnswers[questionId] = {};
+                }
+
+                if (rightId) {
+                    matchingAnswers[questionId][leftId] = rightId;
+                } else {
+                    delete matchingAnswers[questionId][leftId];
+                }
+
+                const submitBtn = document.getElementById(
+                    `submitBtn${questionId}`
+                );
+                if (submitBtn) {
+                    const hasAnswers =
+                        Object.keys(matchingAnswers[questionId] || {}).length >
+                        0;
+                    submitBtn.disabled = !hasAnswers;
+                }
+            });
         });
-    });
+    }
 
-    function submitAnswerToServer(questionId, answerId, submitBtn) {
-        const questionContainer = document.getElementById(
-            `question-${questionId}`
-        );
-        const selectedCard = questionContainer?.querySelector(
-            `[data-answer-id="${answerId}"]`
-        );
-        const studentAnswerId = selectedCard?.dataset.studentAnswerId;
+    // ✅ SEQUENCE input changes
+    function setupSequenceInputs() {
+        console.log("Setting up sequence inputs...");
+
+        const sequenceInputs = document.querySelectorAll(".sequence-input");
+        console.log("Found sequence inputs:", sequenceInputs.length);
+
+        sequenceInputs.forEach((input) => {
+            input.addEventListener("change", function () {
+                if (!isTimerActive || testFinished) return;
+
+                const questionId = parseInt(this.dataset.questionId, 10);
+                const position = parseInt(this.dataset.position, 10);
+
+                console.log(
+                    "Sequence changed - Q:",
+                    questionId,
+                    "Pos:",
+                    position,
+                    "Val:",
+                    this.value
+                );
+
+                if (!sequenceAnswers[questionId]) {
+                    sequenceAnswers[questionId] = {};
+                }
+
+                sequenceAnswers[questionId][position] = this.value
+                    ? parseInt(this.value, 10)
+                    : 0;
+
+                const submitBtn = document.getElementById(
+                    `submitBtn${questionId}`
+                );
+                if (submitBtn) {
+                    const allInputs = document.querySelectorAll(
+                        `[data-question-id="${questionId}"].sequence-input`
+                    );
+                    const hasAllAnswers = Array.from(allInputs).every(
+                        (inp) => inp.value
+                    );
+                    submitBtn.disabled = !hasAllAnswers;
+                }
+            });
+        });
+    }
+
+    // ✅ SUBMIT buttons - barcha turlari uchun
+    function setupSubmitButtons() {
+        console.log("Setting up submit buttons...");
+
+        const submitBtns = document.querySelectorAll(".submit-btn");
+        console.log("Found submit buttons:", submitBtns.length);
+
+        submitBtns.forEach((btn) => {
+            btn.addEventListener("click", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+
+                if (!isTimerActive || testFinished) return;
+
+                const questionId = parseInt(this.dataset.questionId, 10);
+                const question = questions.find((q) => q.id === questionId);
+
+                console.log(
+                    "Submit clicked - Q:",
+                    questionId,
+                    "Type:",
+                    question?.type
+                );
+
+                if (!question) {
+                    console.error("Question not found:", questionId);
+                    return;
+                }
+
+                // Single choice
+                if (question.type === "single_choice") {
+                    const selectedAnswerId = selectedAnswers[questionId];
+                    if (!selectedAnswerId) {
+                        Swal.fire({
+                            title: t("warningTitle"),
+                            text: t("selectAnswer"),
+                            icon: "warning",
+                            confirmButtonText: "OK",
+                        });
+                        return;
+                    }
+                    submitSingleChoice(questionId, selectedAnswerId, this);
+                }
+                // Matching
+                else if (question.type === "matching") {
+                    const pairs = matchingAnswers[questionId] || {};
+                    if (Object.keys(pairs).length === 0) {
+                        Swal.fire({
+                            title: t("warningTitle"),
+                            text: t("selectAnswer"),
+                            icon: "warning",
+                            confirmButtonText: "OK",
+                        });
+                        return;
+                    }
+                    submitMatching(questionId, pairs, this);
+                }
+                // Sequence
+                else if (question.type === "sequence") {
+                    const sequence = sequenceAnswers[questionId] || {};
+                    if (Object.keys(sequence).length === 0) {
+                        Swal.fire({
+                            title: t("warningTitle"),
+                            text: t("enterSequence"),
+                            icon: "warning",
+                            confirmButtonText: "OK",
+                        });
+                        return;
+                    }
+
+                    const values = Object.values(sequence).sort(
+                        (a, b) => a - b
+                    );
+                    const expectedLength = Object.keys(sequence).length;
+                    const isValid =
+                        values.every((v, i) => v === i + 1) &&
+                        values.length === expectedLength;
+
+                    if (!isValid) {
+                        Swal.fire({
+                            title: t("warningTitle"),
+                            text: t("invalidSequence"),
+                            icon: "warning",
+                            confirmButtonText: "OK",
+                        });
+                        return;
+                    }
+
+                    submitSequence(questionId, sequence, this);
+                }
+            });
+        });
+    }
+
+    function getStudentAnswerId(questionId) {
+        const input = document.getElementById(`studentAnswerId${questionId}`);
+        const val = input ? input.value : "";
+        console.log("Student Answer ID for Q", questionId, ":", val);
+        return val;
+    }
+
+    function submitSingleChoice(questionId, answerId, submitBtn) {
+        const studentAnswerId = getStudentAnswerId(questionId);
 
         if (!studentAnswerId) {
-            console.error("Student answer ID not found");
+            console.error(
+                "Student answer ID not found for question:",
+                questionId
+            );
+            Swal.fire({
+                title: t("errorTitle"),
+                text: "Student answer ID not found",
+                icon: "error",
+                confirmButtonText: "OK",
+            });
             return;
         }
 
@@ -259,6 +470,7 @@ document.addEventListener("DOMContentLoaded", function () {
         })
             .then((response) => response.json())
             .then((data) => {
+                console.log("Server response:", data);
                 if (data.success) {
                     handleAnswerResult(questionId, submitBtn);
                 } else {
@@ -270,7 +482,94 @@ document.addEventListener("DOMContentLoaded", function () {
                     });
                 }
             })
-            .catch(() => {
+            .catch((error) => {
+                console.error("Error:", error);
+                Swal.fire({
+                    title: t("errorTitle"),
+                    text: t("serverError"),
+                    icon: "error",
+                    confirmButtonText: "OK",
+                });
+            });
+    }
+
+    function submitMatching(questionId, pairs, submitBtn) {
+        const studentAnswerId = getStudentAnswerId(questionId);
+
+        if (!studentAnswerId) {
+            console.error("Student answer ID not found");
+            return;
+        }
+
+        fetch(testData.routes.submitAnswer, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRF-TOKEN": testData.csrfToken,
+            },
+            body: JSON.stringify({
+                student_answer_id: studentAnswerId,
+                matching_pairs: pairs,
+            }),
+        })
+            .then((response) => response.json())
+            .then((data) => {
+                if (data.success) {
+                    handleAnswerResult(questionId, submitBtn);
+                } else {
+                    Swal.fire({
+                        title: t("errorTitle"),
+                        text: data.message || t("errorOccurred"),
+                        icon: "error",
+                        confirmButtonText: "OK",
+                    });
+                }
+            })
+            .catch((error) => {
+                console.error("Error:", error);
+                Swal.fire({
+                    title: t("errorTitle"),
+                    text: t("serverError"),
+                    icon: "error",
+                    confirmButtonText: "OK",
+                });
+            });
+    }
+
+    function submitSequence(questionId, sequence, submitBtn) {
+        const studentAnswerId = getStudentAnswerId(questionId);
+
+        if (!studentAnswerId) {
+            console.error("Student answer ID not found");
+            return;
+        }
+
+        fetch(testData.routes.submitAnswer, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRF-TOKEN": testData.csrfToken,
+            },
+            body: JSON.stringify({
+                student_answer_id: studentAnswerId,
+                sequence: sequence,
+            }),
+        })
+            .then((response) => response.json())
+            .then((data) => {
+                if (data.success) {
+                    handleAnswerResult(questionId, submitBtn);
+                } else {
+                    Swal.fire({
+                        title: t("errorTitle"),
+                        text: data.message || t("errorOccurred"),
+                        icon: "error",
+                        confirmButtonText: "OK",
+                    });
+                }
+            })
+            .catch((error) => {
+                console.error("Error:", error);
                 Swal.fire({
                     title: t("errorTitle"),
                     text: t("serverError"),
@@ -288,7 +587,6 @@ document.addEventListener("DOMContentLoaded", function () {
         const navBtn = document.getElementById(`navBtn${questionId}`);
         if (navBtn) {
             navBtn.classList.remove("current");
-            // ✅ Faqat "answered" klassini qo'shamiz (ko'k rang)
             if (!navBtn.classList.contains("answered")) {
                 navBtn.classList.add("answered");
             }
@@ -309,6 +607,18 @@ document.addEventListener("DOMContentLoaded", function () {
                 .forEach((variant) => {
                     variant.style.pointerEvents = "none";
                     variant.classList.add("disabled");
+                });
+
+            questionContainer
+                .querySelectorAll(".matching-select")
+                .forEach((select) => {
+                    select.disabled = true;
+                });
+
+            questionContainer
+                .querySelectorAll(".sequence-input")
+                .forEach((input) => {
+                    input.disabled = true;
                 });
         }
 
@@ -347,7 +657,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function setupFinishButton() {
         const finishBtn = document.querySelector("#finishTestBtn");
-        if (finishBtn) finishBtn.addEventListener("click", handleFinishClick);
+        if (finishBtn) {
+            console.log("Finish button found");
+            finishBtn.addEventListener("click", handleFinishClick);
+        } else {
+            console.warn("Finish button not found");
+        }
         return finishBtn;
     }
 
@@ -372,6 +687,8 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function showQuestion(questionId, questionNumber) {
+        console.log("Showing question:", questionId, "Number:", questionNumber);
+
         if (testFinished) return;
 
         document
@@ -381,7 +698,10 @@ document.addEventListener("DOMContentLoaded", function () {
         const targetQuestion = document.getElementById(
             `question-${questionId}`
         );
-        if (targetQuestion) targetQuestion.classList.add("active");
+        if (targetQuestion) {
+            targetQuestion.classList.add("active");
+            console.log("Question container shown");
+        }
 
         document
             .querySelectorAll(".nav-btn")
@@ -402,6 +722,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         updateNavigationButtons();
 
+        // Restore selected answers
         if (selectedAnswers[questionId]) {
             const selectedAnswerId = selectedAnswers[questionId];
             const questionContainer = document.getElementById(
@@ -421,13 +742,37 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
 
-        // 🔥 MathJax QAYTA RENDER QILISH - TAB O'ZGARGANDA
+        // Restore matching answers
+        if (matchingAnswers[questionId]) {
+            Object.keys(matchingAnswers[questionId]).forEach((leftId) => {
+                const rightId = matchingAnswers[questionId][leftId];
+                const select = document.querySelector(
+                    `[data-left-id="${leftId}"][data-question-id="${questionId}"]`
+                );
+                if (select) {
+                    select.value = rightId;
+                }
+            });
+        }
+
+        // Restore sequence answers
+        if (sequenceAnswers[questionId]) {
+            Object.keys(sequenceAnswers[questionId]).forEach((position) => {
+                const value = sequenceAnswers[questionId][position];
+                const input = document.querySelector(
+                    `[data-position="${position}"][data-question-id="${questionId}"]`
+                );
+                if (input) {
+                    input.value = value;
+                }
+            });
+        }
+
+        // MathJax re-render
         setTimeout(() => {
             if (typeof window.renderMathContent === "function") {
                 console.log("Calling renderMathContent from showQuestion");
                 window.renderMathContent();
-            } else {
-                console.warn("renderMathContent not available yet");
             }
         }, 200);
     }
@@ -487,7 +832,6 @@ document.addEventListener("DOMContentLoaded", function () {
             body: JSON.stringify({}),
         })
             .then((response) => {
-                // ✅ Response statusni tekshiramiz
                 if (!response.ok) {
                     return response.json().then((err) => {
                         throw new Error(err.message || "Server xatosi");
@@ -576,14 +920,20 @@ document.addEventListener("DOMContentLoaded", function () {
     window.showQuestion = showQuestion;
     window.finishTest = finishTest;
 
+    // ✅ INITIALIZE EVERYTHING
+    console.log("Starting initialization...");
     startTimer();
+    setupFinishButton();
+    setupNavigationButtons();
+    setupVariantCards();
+    setupMatchingSelects();
+    setupSequenceInputs();
+    setupSubmitButtons();
+    updateNavigationButtons();
+
     if (questions.length > 0) {
         showQuestion(questions[0].id, 1);
     }
 
-    setTimeout(() => {
-        setupFinishButton();
-        setupNavigationButtons();
-        updateNavigationButtons();
-    }, 500);
+    console.log("=== INITIALIZATION COMPLETE ===");
 });

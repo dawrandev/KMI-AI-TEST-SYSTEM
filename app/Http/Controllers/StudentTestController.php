@@ -203,81 +203,151 @@ class StudentTestController extends Controller
 
     public function takeTest($id)
     {
-        $user = auth()->user();
-        $student = $user->student;
-        $testAssignment = TestAssignment::findOrFail($id);
+        try {
+            $user = auth()->user();
+            $student = $user->student;
+            $testAssignment = TestAssignment::findOrFail($id);
 
-        if (!$student) {
-            return redirect()->route('student.home')->with('error', __('Student information not found'));
-        }
+            if (!$student) {
+                return redirect()->route('student.home')->with('error', __('Student information not found'));
+            }
 
-        $testResult = TestResult::where('test_assignment_id', $testAssignment->id)
-            ->where('student_id', $student->id)
-            ->where('status', 'in_progress')
-            ->firstOrFail();
+            $testResult = TestResult::where('test_assignment_id', $testAssignment->id)
+                ->where('student_id', $student->id)
+                ->where('status', 'in_progress')
+                ->firstOrFail();
 
-        $studentAnswers = StudentAnswer::where('test_result_id', $testResult->id)
-            ->with([
-                'question' => function ($query) use ($testAssignment) {
-                    $query->where('language_id', $testAssignment->language_id);
-                },
-                'question.answers' => function ($query) use ($testAssignment) {
-                    $query->where('language_id', $testAssignment->language_id)
-                        ->inRandomOrder();
+            // ✅ StudentAnswer bilan relationship - DEBUG
+            Log::info('Loading student answers...', [
+                'test_result_id' => $testResult->id
+            ]);
+
+            $studentAnswers = StudentAnswer::where('test_result_id', $testResult->id)
+                ->with([
+                    'question' => function ($query) use ($testAssignment) {
+                        $query->where('language_id', $testAssignment->language_id);
+                    },
+                    'question.answers' => function ($query) use ($testAssignment) {
+                        $query->where('language_id', $testAssignment->language_id)
+                            ->orderBy('order', 'asc');
+                    },
+                    'question.matchingPairs' => function ($query) {
+                        $query->orderBy('order', 'asc');
+                    }
+                ])
+                ->get();
+
+            Log::info('Student answers loaded:', [
+                'count' => $studentAnswers->count()
+            ]);
+
+            $questions = $studentAnswers->pluck('question')->unique('id')->values();
+
+            Log::info('Questions extracted:', [
+                'count' => $questions->count(),
+                'question_ids' => $questions->pluck('id')->toArray()
+            ]);
+
+            // ✅ HTML decode qilish
+            $questions = $questions->map(function ($question) {
+                // Savol matnini decode qilish
+                if ($question->text) {
+                    $question->text = html_entity_decode($question->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
                 }
-            ])
-            ->get();
 
-        $questions = $studentAnswers->pluck('question')->unique('id');
+                // Javoblarni decode qilish
+                if ($question->answers) {
+                    $question->answers = $question->answers->map(function ($answer) {
+                        if ($answer->text) {
+                            $answer->text = html_entity_decode($answer->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
+                        }
+                        return $answer;
+                    });
+                }
 
-        // ADMIN PANELDAGI KABI SODDA USULDA - FAQAT HTML DECODE
-        $questions = $questions->map(function ($question) {
-            // Savol matnini decode qilish
-            if ($question->text) {
-                $question->text = html_entity_decode($question->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
+                // Matching pairs uchun
+                if (method_exists($question, 'matchingPairs')) {
+                    $pairs = $question->matchingPairs()->get();
+                    $pairs->each(function ($pair) {
+                        if ($pair->text) {
+                            $pair->text = html_entity_decode($pair->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
+                        }
+                    });
+                }
+
+                return $question;
+            });
+
+            Log::info('Questions decoded successfully');
+
+            // ✅ Vaqtni hisoblash
+            $elapsedSeconds = now()->diffInSeconds($testResult->started_at);
+            $totalSeconds = $testAssignment->duration * 60;
+            $remainingSeconds = max(0, $totalSeconds - $elapsedSeconds);
+
+            Log::info('Time calculated:', [
+                'elapsed' => $elapsedSeconds,
+                'total' => $totalSeconds,
+                'remaining' => $remainingSeconds
+            ]);
+
+            if ($remainingSeconds == 0) {
+                $this->finishTest($testResult);
+                return redirect()->route('student.test.result', $testAssignment)
+                    ->with('warning', __('Time is over'));
             }
 
-            // Javoblarni decode qilish
-            if ($question->answers) {
-                $question->answers = $question->answers->map(function ($answer) {
-                    if ($answer->text) {
-                        $answer->text = html_entity_decode($answer->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
-                    }
-                    return $answer;
-                });
-            }
+            // ✅ Tarjimalar
+            $translations = [
+                'timeUpTitle' => __('Time is up!'),
+                'timeUpText' => __('Test is being completed automatically...'),
+                'warningTitle' => __('Warning!'),
+                'selectAnswer' => __('Please select an answer!'),
+                'enterSequence' => __('Please enter the correct sequence!'),
+                'invalidSequence' => __('Invalid sequence! Use numbers from 1 to N without repetition.'),
+                'errorTitle' => __('Error!'),
+                'errorOccurred' => __('An error occurred'),
+                'serverError' => __('Could not connect to server'),
+                'finishTitle' => __('Finish Test'),
+                'finishText' => __('Are you sure you want to finish the test?'),
+                'yesFinish' => __('Yes, finish'),
+                'cancel' => __('Cancel'),
+                'testFinished' => __('Test Finished!'),
+                'answeredQuestions' => __('Answered Questions'),
+                'correctAnswers' => __('Correct Answers'),
+                'score' => __('Score'),
+                'timeUsed' => __('Time Used'),
+                'logout' => __('Logout')
+            ];
 
-            // Matching pairs uchun (agar kerak bo'lsa)
-            if (method_exists($question, 'matchingPairs')) {
-                $pairs = $question->matchingPairs()->get();
-                $pairs->each(function ($pair) {
-                    if ($pair->text) {
-                        $pair->text = html_entity_decode($pair->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
-                    }
-                });
-            }
+            $viewData = [
+                'testAssignment' => $testAssignment,
+                'testResult' => $testResult,
+                'questions' => $questions,
+                'studentAnswers' => $studentAnswers,
+                'language' => $testAssignment->language,
+                'remainingSeconds' => $remainingSeconds,
+                'translations' => $translations
+            ];
 
-            return $question;
-        });
+            Log::info('View data prepared:', [
+                'test_id' => $testAssignment->id,
+                'questions_count' => $questions->count(),
+                'remaining_seconds' => $remainingSeconds
+            ]);
 
-        $elapsedSeconds = now()->diffInSeconds($testResult->started_at);
-        $totalSeconds = $testAssignment->duration * 60;
-        $remainingSeconds = max(0, $totalSeconds - $elapsedSeconds);
+            return view('pages.student.test', $viewData);
+        } catch (\Exception $e) {
+            Log::error('takeTest error:', [
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTraceAsString()
+            ]);
 
-        if ($remainingSeconds == 0) {
-            $this->finishTest($testResult);
-            return redirect()->route('student.test.result', $testAssignment)
-                ->with('warning', __('Time is over'));
+            return redirect()->route('student.home')
+                ->with('error', 'Test ochilmadi: ' . $e->getMessage());
         }
-
-        return view('pages.student.test', [
-            'testAssignment' => $testAssignment,
-            'testResult' => $testResult,
-            'questions' => $questions,
-            'studentAnswers' => $studentAnswers,
-            'language' => $testAssignment->language,
-            'remainingSeconds' => $remainingSeconds
-        ]);
     }
 
     public function submitAnswer(Request $request, TestAssignment $testAssignment)

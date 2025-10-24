@@ -85,39 +85,59 @@ body {
     color: #1e293b;
 }
 
-/* ===== TIMER CIRCLE ===== */
-.timer-wrapper {
+.timer-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.timer-circle {
+    position: relative;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.1);
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
-.timer-circle {
+.timer-text {
+    text-align: center;
+    z-index: 2;
     position: relative;
-    width: 90px;
-    height: 90px;
 }
 
-.timer-circle svg {
+.timer-text span {
+    font-size: 12px;
+    font-weight: bold;
+    color: #3b82f6;
+    display: block;
+    line-height: 1;
+}
+
+.timer-text small {
+    font-size: 8px;
+    color: #64748b;
+    display: block;
+    margin-top: 1px;
+}
+
+.timer-progress {
+    position: absolute;
+    top: 0;
+    left: 0;
     width: 100%;
     height: 100%;
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+    transform: rotate(-90deg);
 }
 
-.timer-display {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    text-align: center;
-}
-
-#timerDisplay {
-    display: block;
-    font-size: 24px;
-    font-weight: 700;
-    color: var(--primary-color);
-    line-height: 1;
+.timer-progress circle:last-child {
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1s linear, stroke 0.3s ease;
+    stroke-dasharray: 188;
+    stroke-dashoffset: 0;
 }
 
 /* ===== TEST CONTAINER ===== */
@@ -183,44 +203,58 @@ body {
     margin-bottom: 20px;
 }
 
-/* ===== NAVIGATION BUTTONS ===== */
+/* Navigation Button Styles */
 .nav-btn {
-    width: 50px;
-    height: 50px;
-    border: 2px solid var(--border-color);
-    background: white;
+    background: #f8fafc;
+    border: 2px solid #e2e8f0;
     color: #64748b;
-    font-weight: 700;
-    border-radius: 10px;
-    cursor: pointer;
     transition: all 0.3s ease;
-    font-size: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    min-width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    font-weight: 600;
 }
 
 .nav-btn:hover {
-    border-color: var(--primary-color);
-    background: linear-gradient(135deg, #f0f4ff 0%, #f5f3ff 100%);
-    color: var(--primary-color);
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #475569;
+    transform: translateY(-1px);
 }
 
 .nav-btn.current {
-    background: linear-gradient(
-        135deg,
-        var(--primary-color) 0%,
-        var(--secondary-color) 100%
-    );
+    background: #3b82f6;
+    border-color: #3b82f6;
     color: white;
-    border-color: var(--primary-color);
-    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+/* Javob berilgan tugma (ko'k rang) */
+.nav-btn.answered {
+    background: #3b82f6;
+    border-color: #3b82f6;
+    color: white;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
 }
 
-.nav-btn.answered {
-    background: var(--success-color);
+/* Hozirgi savol (binafsha rang) */
+.nav-btn.current {
+    background: #8b5cf6;
+    border-color: #8b5cf6;
     color: white;
-    border-color: var(--success-color);
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+}
+
+/* Pulse Animation */
+@keyframes pulse {
+    0% {
+        transform: scale(1.02);
+    }
+    50% {
+        transform: scale(1.05);
+    }
+    100% {
+        transform: scale(1.02);
+    }
 }
 
 /* ===== FINISH BUTTON ===== */
@@ -358,18 +392,12 @@ body {
 }
 
 /* ===== QUESTION IMAGE ===== */
-.question-image-wrapper {
-    display: flex;
-    justify-content: center;
-    margin: 25px 0;
-}
 
 .question-image {
+    max-height: 450px;
+    object-fit: contain;
+    width: auto;
     max-width: 100%;
-    max-height: 400px;
-    border: 2px solid var(--border-color);
-    background: var(--light-bg);
-    padding: 15px;
 }
 
 /* ===== ANSWERS CONTAINER ===== */
@@ -389,53 +417,124 @@ body {
 
 /* ===== VARIANT CARD ===== */
 .variant-card {
-    background: white;
-    border: 2px solid var(--border-color);
+    border: 2px solid #e2e8f0;
     border-radius: 12px;
-    padding: 16px 20px;
-    margin-bottom: 12px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     cursor: pointer;
-    transition: all 0.3s ease;
-    display: flex;
-    align-items: center;
+    background: #f8fafc;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 8px;
 }
 
 .variant-card:hover {
-    border-color: var(--primary-color);
-    background: linear-gradient(135deg, #f0f4ff 0%, #f5f3ff 100%);
-    box-shadow: 0 2px 8px rgba(99, 102, 241, 0.1);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+    border-color: #3b82f6;
+    background: #f1f5f9;
 }
 
 .variant-card.selected {
-    background: linear-gradient(135deg, #f0f4ff 0%, #f5f3ff 100%);
-    border-color: var(--primary-color);
-    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    border-color: #1d4ed8;
+    color: white;
+    transform: scale(1.02);
+    box-shadow: 0 12px 30px rgba(59, 130, 246, 0.3);
+}
+
+.variant-card.disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.variant-card.disabled:hover {
+    transform: none;
+    box-shadow: none;
+    border-color: #e2e8f0;
+    background: #f8fafc;
+}
+
+.variant-card .d-flex {
+    justify-content: flex-start;
+    align-items: flex-start;
+}
+
+.variant-card .form-check-label span {
+    text-align: left;
 }
 
 .variant-card .form-check {
-    width: 100%;
     margin: 0;
+    width: 100%;
 }
 
 .variant-card .form-check-input {
-    cursor: pointer;
-    border: 2px solid var(--border-color);
-    width: 20px;
-    height: 20px;
-    margin-right: 15px;
-    flex-shrink: 0;
-}
-
-.variant-card .form-check-input:checked {
-    background-color: var(--primary-color);
-    border-color: var(--primary-color);
+    display: none;
 }
 
 .variant-card .form-check-label {
     cursor: pointer;
+    padding: 0;
+    width: 100%;
     margin: 0;
+}
+
+.variant-card .badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 0.9em;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: white;
+    border: none;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+}
+
+.variant-card.selected .badge {
+    background: white;
+    color: #3b82f6;
+    transform: scale(1.05);
+}
+
+.variant-card span:not(.badge) {
+    font-size: 0.95em;
     font-weight: 500;
-    color: #1e293b;
+    transition: color 0.3s ease;
+    flex: 1;
+    text-align: left;
+}
+
+.variant-card.selected span:not(.badge) {
+    color: white;
+}
+
+/* Shine Effect */
+.variant-card::before {
+    content: "";
+    position: absolute;
+    top: -50%;
+    right: -50%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        45deg,
+        transparent,
+        rgba(255, 255, 255, 0.1),
+        transparent
+    );
+    transform: rotate(45deg);
+    transition: all 0.6s ease;
+    opacity: 0;
+}
+
+.variant-card:hover::before {
+    animation: shine 0.6s ease-in-out;
 }
 
 /* ===== MATCHING CONTAINER ===== */
@@ -835,7 +934,7 @@ body {
     }
 
     .variant-card {
-        padding: 12px 15px;
+        padding: 12px 12px;
     }
 
     .sequence-items {
