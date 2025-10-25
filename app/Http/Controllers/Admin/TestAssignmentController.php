@@ -235,25 +235,113 @@ class TestAssignmentController extends Controller
         $testAssignment = TestAssignment::findOrFail($testAssignmentId);
         $testResult = TestResult::where('id', $testResultId)
             ->where('test_assignment_id', $testAssignmentId)
+            ->with('student.user')
             ->firstOrFail();
+
         $studentAnswers = StudentAnswer::where('test_result_id', $testResult->id)
             ->with([
                 'question' => function ($query) use ($testAssignment) {
                     $query->where('language_id', $testAssignment->language_id);
                 },
                 'question.answers' => function ($query) use ($testAssignment) {
-                    $query->where('language_id', $testAssignment->language_id);
+                    $query->where('language_id', $testAssignment->language_id)
+                        ->orderBy('order', 'asc');
                 },
-                'answer' => function ($query) use ($testAssignment) {
-                    $query->where('language_id', $testAssignment->language_id);
-                }
+                'question.matchingPairs' => function ($query) {
+                    $query->orderBy('order', 'asc');
+                },
+                'answer'
             ])
             ->get();
+
+        // Har bir studentAnswer uchun qo'shimcha ma'lumotlarni tayyorlash
+        $studentAnswers = $studentAnswers->map(function ($studentAnswer) use ($testAssignment) {
+            $question = $studentAnswer->question;
+
+            if (!$question) {
+                return $studentAnswer;
+            }
+
+            // HTML decode
+            if ($question->text) {
+                $question->text = html_entity_decode($question->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
+            }
+
+            // Answers decode
+            if ($question->answers) {
+                $question->answers = $question->answers->map(function ($answer) {
+                    if ($answer->text) {
+                        $answer->text = html_entity_decode($answer->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
+                    }
+                    return $answer;
+                });
+            }
+
+            // Matching pairs decode
+            if ($question->matchingPairs) {
+                $question->matchingPairs = $question->matchingPairs->map(function ($pair) {
+                    if ($pair->text) {
+                        $pair->text = html_entity_decode($pair->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
+                    }
+                    return $pair;
+                });
+            }
+
+            // Matching type uchun student javobini parse qilish
+            if ($question->type === 'matching' && $studentAnswer->answer_text) {
+                $studentAnswer->parsed_matching = $this->parseMatchingAnswer($studentAnswer->answer_text);
+
+                // To'g'ri javobni ham parse qilish
+                $correctAnswer = $question->answers->where('is_correct', true)->first();
+                if ($correctAnswer) {
+                    $studentAnswer->correct_matching = $this->parseMatchingAnswer($correctAnswer->text);
+                }
+            }
+
+            // Sequence type uchun student javobini parse qilish
+            if ($question->type === 'sequence' && $studentAnswer->answer_text) {
+                $studentAnswer->parsed_sequence = array_map('intval', explode(',', $studentAnswer->answer_text));
+
+                // To'g'ri ketma-ketlikni olish
+                $studentAnswer->correct_sequence = $question->answers
+                    ->where('is_correct', true)
+                    ->sortBy('order')
+                    ->pluck('id')
+                    ->toArray();
+            }
+
+            return $studentAnswer;
+        });
+
         return view('pages.admin.test-assignments.student-detail', [
             'testAssignment' => $testAssignment,
             'testResult' => $testResult,
             'studentAnswers' => $studentAnswers
         ]);
+    }
+
+    /**
+     * Matching javobni parse qilish: "A-1,B-2,C-3" -> ['A' => '1', 'B' => '2', 'C' => '3']
+     */
+    private function parseMatchingAnswer(string $text): array
+    {
+        $result = [];
+
+        // Bo'shliqlarni va ; ni tozalash
+        $text = str_replace([' ', ';'], ['', ','], $text);
+        $text = trim($text, ',');
+
+        // Juftliklarni parse qilish
+        $pairs = explode(',', $text);
+
+        foreach ($pairs as $pair) {
+            if (strpos($pair, '-') !== false) {
+                list($left, $right) = explode('-', $pair, 2);
+                $result[$left] = $right;
+            }
+        }
+
+        return $result;
     }
 
     public function downloadPdf($testAssignmentId, $testResultId)
