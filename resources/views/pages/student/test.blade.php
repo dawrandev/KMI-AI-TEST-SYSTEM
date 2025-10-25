@@ -119,6 +119,15 @@
 
                                                 <!-- SEQUENCE: Show sequence items -->
                                                 @if($question->type === 'sequence')
+                                                <div class="sequence-items-container">
+                                                    <h6 class="text-info mb-3">{{ __('Items to order') }}:</h6>
+                                                    @foreach($question->answers as $seqIndex => $seqAnswer)
+                                                    <div class="sequence-item mb-2">
+                                                        <span class="badge bg-light text-dark me-2">{{ $seqIndex + 1 }}</span>
+                                                        <span class="math-content">{!! $seqAnswer->text !!}</span>
+                                                    </div>
+                                                    @endforeach
+                                                </div>
                                                 @endif
                                             </div>
                                         </div>
@@ -131,6 +140,7 @@
                                             <div class="card-body">
                                                 @php
                                                 $studentAnswer = $studentAnswers->where('question_id', $question->id)->first();
+                                                $letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
                                                 @endphp
                                                 <input type="hidden"
                                                     id="studentAnswerId{{ $question->id }}"
@@ -151,7 +161,7 @@
                                                         <label class="form-check-label w-100"
                                                             for="answer_{{ $answer->id }}"
                                                             style="cursor: pointer; margin: 0; display: flex; align-items: center; width: 100%;">
-                                                            <span class="badge me-2">{{ $answerIndex + 1 }}</span>
+                                                            <span class="badge me-2">{{ $letters[$answerIndex] ?? ($answerIndex + 1) }}</span>
                                                             <span class="answer-text math-content">{!! $answer->text !!}</span>
                                                         </label>
                                                     </div>
@@ -176,6 +186,7 @@
                                             <div class="card-body">
                                                 @php
                                                 $studentAnswer = $studentAnswers->where('question_id', $question->id)->first();
+                                                $leftItems = $question->matchingPairs()->where('side', 'left')->orderBy('order')->get();
                                                 @endphp
                                                 <input type="hidden"
                                                     id="studentAnswerId{{ $question->id }}"
@@ -184,19 +195,18 @@
                                                 <!-- Matching Answers -->
                                                 <div class="answers-container">
                                                     <h6 class="mb-3">{{ __('Connect the pairs') }}</h6>
-                                                    @foreach($question->matchingPairs()->where('side', 'left')->orderBy('order')->get() as $leftItem)
+                                                    @foreach($leftItems as $leftItem)
                                                     <div class="mb-3">
                                                         <label class="form-label">
-                                                            <strong>{{ $leftItem->key }}.</strong>
-                                                            <span class="math-content">{!! $leftItem->text !!}</span>
+                                                            <strong>{{ $leftItem->key }}</strong>
                                                         </label>
                                                         <select class="form-select matching-select"
-                                                            data-left-id="{{ $leftItem->id }}"
+                                                            data-left-key="{{ $leftItem->key }}"
                                                             data-question-id="{{ $question->id }}">
                                                             <option value="">{{ __('Select...') }}</option>
                                                             @foreach($question->matchingPairs()->where('side', 'right')->orderBy('order')->get() as $rightItem)
-                                                            <option value="{{ $rightItem->id }}">
-                                                                {{ $rightItem->key }}) {!! $rightItem->text !!}
+                                                            <option value="{{ $rightItem->key }}">
+                                                                {{ $rightItem->key }}
                                                             </option>
                                                             @endforeach
                                                         </select>
@@ -221,7 +231,8 @@
                                         <div class="card">
                                             <div class="card-body">
                                                 @php
-                                                $sequenceCount = $question->answers()->count();
+                                                $sequenceAnswers = $question->answers;
+                                                $sequenceCount = $sequenceAnswers->count();
                                                 $studentAnswer = $studentAnswers->where('question_id', $question->id)->first();
                                                 @endphp
                                                 <input type="hidden"
@@ -231,20 +242,21 @@
                                                 <!-- Sequence Answer -->
                                                 <div class="answers-container">
                                                     <h6 class="mb-3">{{ __('Enter the sequence') }}</h6>
-                                                    <p class="small text-muted mb-3">{{ __('Enter numbers from 1 to') }} {{ $sequenceCount }}</p>
+                                                    <p class="small text-muted mb-3">{{ __('Drag numbers or enter the order') }}</p>
                                                     <div class="sequence-input-group">
-                                                        @for($i = 0; $i < $sequenceCount; $i++)
-                                                            <input type="number"
-                                                            class="form-control sequence-input"
-                                                            data-position="{{ $i }}"
-                                                            data-question-id="{{ $question->id }}"
-                                                            min="1"
-                                                            max="{{ $sequenceCount }}"
-                                                            placeholder="{{ $i + 1 }}">
-                                                            @if($i < $sequenceCount - 1)
-                                                                <span class="sequence-arrow">→</span>
-                                                                @endif
-                                                                @endfor
+                                                        @foreach($sequenceAnswers as $seqIndex => $seqAnswer)
+                                                        <div class="sequence-input-wrapper mb-2">
+                                                            <label class="form-label small">{{ __('Position') }} {{ $seqIndex + 1 }}:</label>
+                                                            <select class="form-control sequence-input"
+                                                                data-position="{{ $seqIndex }}"
+                                                                data-question-id="{{ $question->id }}">
+                                                                <option value="">{{ __('Select...') }}</option>
+                                                                @for($i = 1; $i <= $sequenceCount; $i++)
+                                                                    <option value="{{ $sequenceAnswers[$i-1]->id }}">{{ $i }}</option>
+                                                                    @endfor
+                                                            </select>
+                                                        </div>
+                                                        @endforeach
                                                     </div>
                                                 </div>
 
@@ -346,6 +358,7 @@ $translations = [
 'warningTitle' => __('Warning!'),
 'selectAnswer' => __('Please select an answer!'),
 'enterSequence' => __('Please enter the correct sequence!'),
+'enterMatching' => __('Please complete all matching pairs!'),
 'invalidSequence' => __('Invalid sequence! Use numbers from 1 to N without repetition.'),
 'errorTitle' => __('Error!'),
 'errorOccurred' => __('An error occurred'),

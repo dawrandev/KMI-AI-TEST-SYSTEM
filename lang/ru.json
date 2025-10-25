@@ -526,5 +526,11 @@
     "Questions by Subject": "Вопросы по предметам",
     "Top 10 subjects with most questions": "Топ 10 предметов с наибольшим количеством вопросов",
     "groups": "группы",
-    "Number of Groups": "Количество групп"
+    "Number of Groups": "Количество групп",
+    "Select...": "Выберите...",
+    "Connect the pairs": "Соедините пары",
+    "Enter the sequence": "Введите последовательность",
+    "Left Side": "Левая сторона",
+    "Right Side": "Правая сторона",
+    "Enter numbers from 1 to": "Введите числа от 1 до"
 }

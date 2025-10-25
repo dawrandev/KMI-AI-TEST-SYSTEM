@@ -527,5 +527,11 @@
     "Questions by Subject": "Fanlar bo‘yicha savollar",
     "Top 10 subjects with most questions": "Eng ko‘p savollarga ega 10 ta fan",
     "groups": "guruhlar",
-    "Number of Groups": "Guruhlar soni"
+    "Number of Groups": "Guruhlar soni",
+    "Select...": "Tanlang...",
+    "Connect the pairs": "Juftlarni ulang",
+    "Enter the sequence": "Ketma-ketlikni kiriting",
+    "Left Side": "Chap tomon",
+    "Right Side": "O'ng tomon",
+    "Enter numbers from 1 to": "1 dan boshlab raqamlarni kiriting"
 }

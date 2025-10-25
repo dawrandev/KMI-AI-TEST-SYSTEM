@@ -16,6 +16,7 @@ return new class extends Migration
             $table->foreignId('test_result_id')->constrained('test_results')->onDelete('cascade');
             $table->foreignId('question_id')->constrained('questions')->onDelete('cascade');
             $table->foreignId('answer_id')->nullable()->constrained('answers')->onDelete('cascade');
+            $table->text('answer_text')->nullable();
             $table->boolean('is_correct')->default(false);
 
             $table->index(['test_result_id', 'question_id'], 'test_question_idx');

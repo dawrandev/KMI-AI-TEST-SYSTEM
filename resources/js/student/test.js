@@ -13,6 +13,7 @@ document.addEventListener("DOMContentLoaded", function () {
         warningTitle: "Ogohlantirish!",
         selectAnswer: "Iltimos javob tanlang!",
         enterSequence: "Iltimos ketma-ketlik kiriting!",
+        enterMatching: "Iltimos barcha juftliklarni tanlang!",
         invalidSequence:
             "Noto'g'ri ketma-ketlik! 1 dan N gacha bo'lgan raqamlarni takrorlanmay kiriting.",
         errorTitle: "Xato!",
@@ -53,7 +54,6 @@ document.addEventListener("DOMContentLoaded", function () {
     let completedQuestions = 0;
     let answeredQuestions = new Set();
 
-    // ✅ timeLimit qiymatini to'g'ri olyapti
     let totalTimeInSeconds = Math.floor(testData.timeLimit || 600);
     if (!totalTimeInSeconds || totalTimeInSeconds <= 0) {
         totalTimeInSeconds = 600;
@@ -156,7 +156,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }).then(() => finishTest(true));
     }
 
-    // ✅ NAVIGATION BUTTONS - Event Delegation bo'lishi kerak
     function setupNavigationButtons() {
         console.log("Setting up navigation buttons...");
 
@@ -192,7 +191,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // ✅ SINGLE CHOICE - variant cards with event delegation
     function setupVariantCards() {
         console.log("Setting up variant cards...");
 
@@ -222,6 +220,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 allVariants.forEach((variant) =>
                     variant.classList.remove("selected")
                 );
+
                 this.classList.add("selected");
 
                 const radioInput = questionContainer.querySelector(
@@ -257,36 +256,43 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (!isTimerActive || testFinished) return;
 
                 const questionId = parseInt(this.dataset.questionId, 10);
-                const leftId = parseInt(this.dataset.leftId, 10);
-                const rightId = this.value ? parseInt(this.value, 10) : null;
+                const leftKey = this.dataset.leftKey; // A, B, C, D
+                const rightKey = this.value; // 1, 2, 3, 4
 
                 console.log(
                     "Matching changed - Q:",
                     questionId,
                     "L:",
-                    leftId,
+                    leftKey,
                     "R:",
-                    rightId
+                    rightKey
                 );
 
                 if (!matchingAnswers[questionId]) {
                     matchingAnswers[questionId] = {};
                 }
 
-                if (rightId) {
-                    matchingAnswers[questionId][leftId] = rightId;
+                if (rightKey) {
+                    matchingAnswers[questionId][leftKey] = rightKey;
                 } else {
-                    delete matchingAnswers[questionId][leftId];
+                    delete matchingAnswers[questionId][leftKey];
                 }
+
+                // Check if all pairs are selected
+                const questionContainer = document.getElementById(
+                    `question-${questionId}`
+                );
+                const allSelects =
+                    questionContainer.querySelectorAll(".matching-select");
+                const allFilled = Array.from(allSelects).every(
+                    (sel) => sel.value !== ""
+                );
 
                 const submitBtn = document.getElementById(
                     `submitBtn${questionId}`
                 );
                 if (submitBtn) {
-                    const hasAnswers =
-                        Object.keys(matchingAnswers[questionId] || {}).length >
-                        0;
-                    submitBtn.disabled = !hasAnswers;
+                    submitBtn.disabled = !allFilled;
                 }
             });
         });
@@ -320,8 +326,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
 
                 sequenceAnswers[questionId][position] = this.value
-                    ? parseInt(this.value, 10)
-                    : 0;
+                    ? this.value
+                    : null;
 
                 const submitBtn = document.getElementById(
                     `submitBtn${questionId}`
@@ -339,7 +345,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // ✅ SUBMIT buttons - barcha turlari uchun
+    // ✅ SUBMIT buttons
     function setupSubmitButtons() {
         console.log("Setting up submit buttons...");
 
@@ -388,7 +394,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     if (Object.keys(pairs).length === 0) {
                         Swal.fire({
                             title: t("warningTitle"),
-                            text: t("selectAnswer"),
+                            text: t("enterMatching"),
                             icon: "warning",
                             confirmButtonText: "OK",
                         });
@@ -408,25 +414,6 @@ document.addEventListener("DOMContentLoaded", function () {
                         });
                         return;
                     }
-
-                    const values = Object.values(sequence).sort(
-                        (a, b) => a - b
-                    );
-                    const expectedLength = Object.keys(sequence).length;
-                    const isValid =
-                        values.every((v, i) => v === i + 1) &&
-                        values.length === expectedLength;
-
-                    if (!isValid) {
-                        Swal.fire({
-                            title: t("warningTitle"),
-                            text: t("invalidSequence"),
-                            icon: "warning",
-                            confirmButtonText: "OK",
-                        });
-                        return;
-                    }
-
                     submitSequence(questionId, sequence, this);
                 }
             });
@@ -466,6 +453,7 @@ document.addEventListener("DOMContentLoaded", function () {
             body: JSON.stringify({
                 student_answer_id: studentAnswerId,
                 answer_id: answerId,
+                question_type: "single_choice",
             }),
         })
             .then((response) => response.json())
@@ -501,6 +489,14 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
+        // Format: "A-1,B-2,C-3,D-4"
+        const answerText = Object.entries(pairs)
+            .map(([left, right]) => `${left}-${right}`)
+            .sort()
+            .join(",");
+
+        console.log("Submitting matching answer:", answerText);
+
         fetch(testData.routes.submitAnswer, {
             method: "POST",
             headers: {
@@ -509,7 +505,8 @@ document.addEventListener("DOMContentLoaded", function () {
             },
             body: JSON.stringify({
                 student_answer_id: studentAnswerId,
-                matching_pairs: pairs,
+                answer_text: answerText,
+                question_type: "matching",
             }),
         })
             .then((response) => response.json())
@@ -544,6 +541,14 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
+        // Convert sequence object to comma-separated answer IDs
+        const answerText = Object.keys(sequence)
+            .sort((a, b) => parseInt(a) - parseInt(b))
+            .map((key) => sequence[key])
+            .join(",");
+
+        console.log("Submitting sequence answer:", answerText);
+
         fetch(testData.routes.submitAnswer, {
             method: "POST",
             headers: {
@@ -552,7 +557,8 @@ document.addEventListener("DOMContentLoaded", function () {
             },
             body: JSON.stringify({
                 student_answer_id: studentAnswerId,
-                sequence: sequence,
+                answer_text: answerText,
+                question_type: "sequence",
             }),
         })
             .then((response) => response.json())
@@ -744,13 +750,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Restore matching answers
         if (matchingAnswers[questionId]) {
-            Object.keys(matchingAnswers[questionId]).forEach((leftId) => {
-                const rightId = matchingAnswers[questionId][leftId];
+            Object.keys(matchingAnswers[questionId]).forEach((leftKey) => {
+                const rightKey = matchingAnswers[questionId][leftKey];
                 const select = document.querySelector(
-                    `[data-left-id="${leftId}"][data-question-id="${questionId}"]`
+                    `[data-left-key="${leftKey}"][data-question-id="${questionId}"]`
                 );
                 if (select) {
-                    select.value = rightId;
+                    select.value = rightKey;
                 }
             });
         }

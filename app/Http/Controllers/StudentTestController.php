@@ -217,7 +217,7 @@ class StudentTestController extends Controller
                 ->where('status', 'in_progress')
                 ->firstOrFail();
 
-            // ✅ StudentAnswer bilan relationship - DEBUG
+            // ✅ StudentAnswer bilan relationship - savollar tartibini saqlash uchun
             Log::info('Loading student answers...', [
                 'test_result_id' => $testResult->id
             ]);
@@ -241,6 +241,7 @@ class StudentTestController extends Controller
                 'count' => $studentAnswers->count()
             ]);
 
+            // ✅ Savollarni studentAnswers tartibida olish
             $questions = $studentAnswers->pluck('question')->unique('id')->values();
 
             Log::info('Questions extracted:', [
@@ -304,6 +305,7 @@ class StudentTestController extends Controller
                 'warningTitle' => __('Warning!'),
                 'selectAnswer' => __('Please select an answer!'),
                 'enterSequence' => __('Please enter the correct sequence!'),
+                'enterMatching' => __('Please complete all matching pairs!'),
                 'invalidSequence' => __('Invalid sequence! Use numbers from 1 to N without repetition.'),
                 'errorTitle' => __('Error!'),
                 'errorOccurred' => __('An error occurred'),
@@ -352,24 +354,145 @@ class StudentTestController extends Controller
 
     public function submitAnswer(Request $request, TestAssignment $testAssignment)
     {
-        $validated = $request->validate([
-            'student_answer_id' => 'required|exists:student_answers,id',
-            'answer_id' => 'required|exists:answers,id'
-        ]);
+        try {
+            $validated = $request->validate([
+                'student_answer_id' => 'required|exists:student_answers,id',
+                'answer_id' => 'nullable|exists:answers,id',
+                'answer_text' => 'nullable|string',
+                'question_type' => 'required|in:single_choice,matching,sequence'
+            ]);
 
-        $studentAnswer = StudentAnswer::findOrFail($validated['student_answer_id']);
-        $testResult = $studentAnswer->testResult;
+            $studentAnswer = StudentAnswer::with('question.answers')->findOrFail($validated['student_answer_id']);
+            $question = $studentAnswer->question;
 
-        $answer = \App\Models\Answer::findOrFail($validated['answer_id']);
+            $isCorrect = false;
 
-        $studentAnswer->update([
-            'answer_id' => $validated['answer_id'],
-            'is_correct' => $answer->is_correct
-        ]);
+            // SINGLE CHOICE tekshirish
+            if ($validated['question_type'] === 'single_choice') {
+                if (!isset($validated['answer_id'])) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => __('Answer not selected')
+                    ], 400);
+                }
 
-        return response()->json([
-            'success' => true
-        ]);
+                $answer = \App\Models\Answer::findOrFail($validated['answer_id']);
+                $isCorrect = $answer->is_correct;
+
+                $studentAnswer->update([
+                    'answer_id' => $validated['answer_id'],
+                    'answer_text' => null,
+                    'is_correct' => $isCorrect
+                ]);
+            }
+            // MATCHING tekshirish
+            elseif ($validated['question_type'] === 'matching') {
+                if (!isset($validated['answer_text']) || empty($validated['answer_text'])) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => __('Matching pairs not completed')
+                    ], 400);
+                }
+
+                // Javobni format: "A-1,B-2,C-3,D-4"
+                $userAnswer = $validated['answer_text'];
+
+                // To'g'ri javobni answers jadvalidan olish
+                $correctAnswer = $question->answers()->where('is_correct', true)->first();
+
+                if ($correctAnswer) {
+                    // Formatni normalize qilish (bo'shliqlarni olib tashlash, ; ni , ga o'zgartirish)
+                    $normalizedUser = $this->normalizeMatchingAnswer($userAnswer);
+                    $normalizedCorrect = $this->normalizeMatchingAnswer($correctAnswer->text);
+
+                    $isCorrect = ($normalizedUser === $normalizedCorrect);
+
+                    Log::info('Matching comparison:', [
+                        'user' => $normalizedUser,
+                        'correct' => $normalizedCorrect,
+                        'is_correct' => $isCorrect
+                    ]);
+                }
+
+                $studentAnswer->update([
+                    'answer_id' => null,
+                    'answer_text' => $userAnswer,
+                    'is_correct' => $isCorrect
+                ]);
+            }
+            // SEQUENCE tekshirish
+            elseif ($validated['question_type'] === 'sequence') {
+                if (!isset($validated['answer_text']) || empty($validated['answer_text'])) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => __('Sequence not entered')
+                    ], 400);
+                }
+
+                // Javobni format: "13,10,12,9,11" (answer IDs)
+                $userSequence = $validated['answer_text'];
+
+                // User javobini array ga o'girish
+                $userAnswerIds = array_map('intval', array_filter(explode(',', $userSequence)));
+
+                // To'g'ri ketma-ketlikni answers jadvalidagi order bo'yicha olish
+                $correctSequence = $question->answers()
+                    ->where('is_correct', true)
+                    ->orderBy('order')
+                    ->pluck('id')
+                    ->toArray();
+
+                // Tekshirish: Har ikkala array uzunligi va elementlari bir xil bo'lishi kerak
+                $isCorrect = (count($userAnswerIds) === count($correctSequence))
+                    && ($userAnswerIds === $correctSequence);
+
+                Log::info('Sequence comparison:', [
+                    'user' => $userAnswerIds,
+                    'correct' => $correctSequence,
+                    'is_correct' => $isCorrect
+                ]);
+
+                $studentAnswer->update([
+                    'answer_id' => null,
+                    'answer_text' => $userSequence,
+                    'is_correct' => $isCorrect
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'is_correct' => $isCorrect
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Submit answer error: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
+            return response()->json([
+                'success' => false,
+                'message' => __('An error occurred')
+            ], 500);
+        }
+    }
+
+    /**
+     * Matching javobni normalize qilish
+     */
+    private function normalizeMatchingAnswer(string $text): string
+    {
+        // Bo'shliqlarni olib tashlash
+        $text = str_replace(' ', '', $text);
+
+        // ; ni , ga o'zgartirish
+        $text = str_replace(';', ',', $text);
+
+        // Oxiridagi , yoki ; ni olib tashlash
+        $text = trim($text, ',;');
+
+        // Juftliklarni tartiblash (A-1,B-2 -> masalan alfabetik)
+        $pairs = explode(',', $text);
+        sort($pairs);
+
+        return implode(',', $pairs);
     }
 
     public function finishTest($testResult)
@@ -379,7 +502,7 @@ class StudentTestController extends Controller
             ->count();
 
         $totalQuestions = StudentAnswer::where('test_result_id', $testResult->id)->count();
-        $score = round(($correctAnswers / $totalQuestions) * 100, 2);
+        $score = $totalQuestions > 0 ? round(($correctAnswers / $totalQuestions) * 100, 2) : 0;
 
         $testResult->update([
             'status' => 'completed',
