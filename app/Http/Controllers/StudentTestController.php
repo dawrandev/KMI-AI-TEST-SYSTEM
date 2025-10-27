@@ -10,7 +10,7 @@ use App\Models\Topic;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\App;
 
 class StudentTestController extends Controller
 {
@@ -120,10 +120,6 @@ class StudentTestController extends Controller
                 ->has('questions')
                 ->get();
 
-            if ($topics->isEmpty()) {
-                throw new \Exception(__('No topics found for this subject'));
-            }
-
             $totalQuestions = $testAssignment->question_count;
             $topicCount = $topics->count();
             $questionsPerTopic = floor($totalQuestions / $topicCount);
@@ -165,9 +161,7 @@ class StudentTestController extends Controller
             }
 
             if ($selectedQuestions->count() < $totalQuestions) {
-                throw new \Exception(
-                    __("Not enough questions available") . " ({$selectedQuestions->count()} / {$totalQuestions})"
-                );
+                throw new \Exception(__('Not enough questions available'));
             }
 
             $testResult->update([
@@ -192,7 +186,6 @@ class StudentTestController extends Controller
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Start test error: ' . $e->getMessage());
 
             return response()->json([
                 'success' => false,
@@ -206,21 +199,22 @@ class StudentTestController extends Controller
         try {
             $user = auth()->user();
             $student = $user->student;
-            $testAssignment = TestAssignment::findOrFail($id);
+            $testAssignment = TestAssignment::with('language')->findOrFail($id);
 
             if (!$student) {
                 return redirect()->route('student.home')->with('error', __('Student information not found'));
+            }
+
+            // 🟢 Test tilini o‘rnatish
+            if ($testAssignment->language && $testAssignment->language->code) {
+                App::setLocale($testAssignment->language->code);
+                session()->put('locale', $testAssignment->language->code);
             }
 
             $testResult = TestResult::where('test_assignment_id', $testAssignment->id)
                 ->where('student_id', $student->id)
                 ->where('status', 'in_progress')
                 ->firstOrFail();
-
-            // ✅ StudentAnswer bilan relationship - savollar tartibini saqlash uchun
-            Log::info('Loading student answers...', [
-                'test_result_id' => $testResult->id
-            ]);
 
             $studentAnswers = StudentAnswer::where('test_result_id', $testResult->id)
                 ->with([
@@ -237,26 +231,13 @@ class StudentTestController extends Controller
                 ])
                 ->get();
 
-            Log::info('Student answers loaded:', [
-                'count' => $studentAnswers->count()
-            ]);
-
-            // ✅ Savollarni studentAnswers tartibida olish
             $questions = $studentAnswers->pluck('question')->unique('id')->values();
 
-            Log::info('Questions extracted:', [
-                'count' => $questions->count(),
-                'question_ids' => $questions->pluck('id')->toArray()
-            ]);
-
-            // ✅ HTML decode qilish
             $questions = $questions->map(function ($question) {
-                // Savol matnini decode qilish
                 if ($question->text) {
                     $question->text = html_entity_decode($question->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
                 }
 
-                // Javoblarni decode qilish
                 if ($question->answers) {
                     $question->answers = $question->answers->map(function ($answer) {
                         if ($answer->text) {
@@ -266,7 +247,6 @@ class StudentTestController extends Controller
                     });
                 }
 
-                // Matching pairs uchun
                 if (method_exists($question, 'matchingPairs')) {
                     $pairs = $question->matchingPairs()->get();
                     $pairs->each(function ($pair) {
@@ -279,18 +259,9 @@ class StudentTestController extends Controller
                 return $question;
             });
 
-            Log::info('Questions decoded successfully');
-
-            // ✅ Vaqtni hisoblash
             $elapsedSeconds = now()->diffInSeconds($testResult->started_at);
             $totalSeconds = $testAssignment->duration * 60;
             $remainingSeconds = max(0, $totalSeconds - $elapsedSeconds);
-
-            Log::info('Time calculated:', [
-                'elapsed' => $elapsedSeconds,
-                'total' => $totalSeconds,
-                'remaining' => $remainingSeconds
-            ]);
 
             if ($remainingSeconds == 0) {
                 $this->finishTest($testResult);
@@ -298,7 +269,6 @@ class StudentTestController extends Controller
                     ->with('warning', __('Time is over'));
             }
 
-            // ✅ Tarjimalar
             $translations = [
                 'timeUpTitle' => __('Time is up!'),
                 'timeUpText' => __('Test is being completed automatically...'),
@@ -322,7 +292,7 @@ class StudentTestController extends Controller
                 'logout' => __('Logout')
             ];
 
-            $viewData = [
+            return view('pages.student.test', [
                 'testAssignment' => $testAssignment,
                 'testResult' => $testResult,
                 'questions' => $questions,
@@ -330,168 +300,81 @@ class StudentTestController extends Controller
                 'language' => $testAssignment->language,
                 'remainingSeconds' => $remainingSeconds,
                 'translations' => $translations
-            ];
-
-            Log::info('View data prepared:', [
-                'test_id' => $testAssignment->id,
-                'questions_count' => $questions->count(),
-                'remaining_seconds' => $remainingSeconds
             ]);
-
-            return view('pages.student.test', $viewData);
         } catch (\Exception $e) {
-            Log::error('takeTest error:', [
-                'message' => $e->getMessage(),
-                'file' => $e->getFile(),
-                'line' => $e->getLine(),
-                'trace' => $e->getTraceAsString()
-            ]);
-
             return redirect()->route('student.home')
-                ->with('error', 'Test ochilmadi: ' . $e->getMessage());
+                ->with('error', 'Test could not be opened.');
         }
     }
 
     public function submitAnswer(Request $request, TestAssignment $testAssignment)
     {
-        try {
-            $validated = $request->validate([
-                'student_answer_id' => 'required|exists:student_answers,id',
-                'answer_id' => 'nullable|exists:answers,id',
-                'answer_text' => 'nullable|string',
-                'question_type' => 'required|in:single_choice,matching,sequence'
-            ]);
+        $validated = $request->validate([
+            'student_answer_id' => 'required|exists:student_answers,id',
+            'answer_id' => 'nullable|exists:answers,id',
+            'answer_text' => 'nullable|string',
+            'question_type' => 'required|in:single_choice,matching,sequence'
+        ]);
 
-            $studentAnswer = StudentAnswer::with('question.answers')->findOrFail($validated['student_answer_id']);
-            $question = $studentAnswer->question;
+        $studentAnswer = StudentAnswer::with('question.answers')->findOrFail($validated['student_answer_id']);
+        $question = $studentAnswer->question;
+        $isCorrect = false;
 
-            $isCorrect = false;
-
-            // SINGLE CHOICE tekshirish
-            if ($validated['question_type'] === 'single_choice') {
-                if (!isset($validated['answer_id'])) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => __('Answer not selected')
-                    ], 400);
-                }
-
-                $answer = \App\Models\Answer::findOrFail($validated['answer_id']);
-                $isCorrect = $answer->is_correct;
-
-                $studentAnswer->update([
-                    'answer_id' => $validated['answer_id'],
-                    'answer_text' => null,
-                    'is_correct' => $isCorrect
-                ]);
-            }
-            // MATCHING tekshirish
-            elseif ($validated['question_type'] === 'matching') {
-                if (!isset($validated['answer_text']) || empty($validated['answer_text'])) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => __('Matching pairs not completed')
-                    ], 400);
-                }
-
-                // Javobni format: "A-1,B-2,C-3,D-4"
-                $userAnswer = $validated['answer_text'];
-
-                // To'g'ri javobni answers jadvalidan olish
-                $correctAnswer = $question->answers()->where('is_correct', true)->first();
-
-                if ($correctAnswer) {
-                    // Formatni normalize qilish (bo'shliqlarni olib tashlash, ; ni , ga o'zgartirish)
-                    $normalizedUser = $this->normalizeMatchingAnswer($userAnswer);
-                    $normalizedCorrect = $this->normalizeMatchingAnswer($correctAnswer->text);
-
-                    $isCorrect = ($normalizedUser === $normalizedCorrect);
-
-                    Log::info('Matching comparison:', [
-                        'user' => $normalizedUser,
-                        'correct' => $normalizedCorrect,
-                        'is_correct' => $isCorrect
-                    ]);
-                }
-
-                $studentAnswer->update([
-                    'answer_id' => null,
-                    'answer_text' => $userAnswer,
-                    'is_correct' => $isCorrect
-                ]);
-            }
-            // SEQUENCE tekshirish
-            elseif ($validated['question_type'] === 'sequence') {
-                if (!isset($validated['answer_text']) || empty($validated['answer_text'])) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => __('Sequence not entered')
-                    ], 400);
-                }
-
-                // Javobni format: "13,10,12,9,11" (answer IDs)
-                $userSequence = $validated['answer_text'];
-
-                // User javobini array ga o'girish
-                $userAnswerIds = array_map('intval', array_filter(explode(',', $userSequence)));
-
-                // To'g'ri ketma-ketlikni answers jadvalidagi order bo'yicha olish
-                $correctSequence = $question->answers()
-                    ->where('is_correct', true)
-                    ->orderBy('order')
-                    ->pluck('id')
-                    ->toArray();
-
-                // Tekshirish: Har ikkala array uzunligi va elementlari bir xil bo'lishi kerak
-                $isCorrect = (count($userAnswerIds) === count($correctSequence))
-                    && ($userAnswerIds === $correctSequence);
-
-                Log::info('Sequence comparison:', [
-                    'user' => $userAnswerIds,
-                    'correct' => $correctSequence,
-                    'is_correct' => $isCorrect
-                ]);
-
-                $studentAnswer->update([
-                    'answer_id' => null,
-                    'answer_text' => $userSequence,
-                    'is_correct' => $isCorrect
-                ]);
-            }
-
-            return response()->json([
-                'success' => true,
+        if ($validated['question_type'] === 'single_choice') {
+            $answer = \App\Models\Answer::find($validated['answer_id']);
+            $isCorrect = $answer && $answer->is_correct;
+            $studentAnswer->update([
+                'answer_id' => $validated['answer_id'],
+                'answer_text' => null,
                 'is_correct' => $isCorrect
             ]);
-        } catch (\Exception $e) {
-            Log::error('Submit answer error: ' . $e->getMessage(), [
-                'trace' => $e->getTraceAsString()
+        } elseif ($validated['question_type'] === 'matching') {
+            $userAnswer = $validated['answer_text'];
+            $correctAnswer = $question->answers()->where('is_correct', true)->first();
+
+            if ($correctAnswer) {
+                $normalizedUser = $this->normalizeMatchingAnswer($userAnswer);
+                $normalizedCorrect = $this->normalizeMatchingAnswer($correctAnswer->text);
+                $isCorrect = ($normalizedUser === $normalizedCorrect);
+            }
+
+            $studentAnswer->update([
+                'answer_id' => null,
+                'answer_text' => $userAnswer,
+                'is_correct' => $isCorrect
             ]);
-            return response()->json([
-                'success' => false,
-                'message' => __('An error occurred')
-            ], 500);
+        } elseif ($validated['question_type'] === 'sequence') {
+            $userSequence = $validated['answer_text'];
+            $userAnswerIds = array_map('intval', array_filter(explode(',', $userSequence)));
+
+            // To'g'ri ketma-ketlik: ID bo'yicha sortlab, order bo'yicha sortlash
+            $correctSequence = $question->answers()
+                ->orderBy('order')
+                ->pluck('id')
+                ->toArray();
+
+            $isCorrect = (count($userAnswerIds) === count($correctSequence))
+                && ($userAnswerIds === $correctSequence);
+
+            $studentAnswer->update([
+                'answer_id' => null,
+                'answer_text' => $userSequence,
+                'is_correct' => $isCorrect
+            ]);
         }
+
+        return response()->json([
+            'success' => true,
+            'is_correct' => $isCorrect
+        ]);
     }
 
-    /**
-     * Matching javobni normalize qilish
-     */
     private function normalizeMatchingAnswer(string $text): string
     {
-        // Bo'shliqlarni olib tashlash
-        $text = str_replace(' ', '', $text);
-
-        // ; ni , ga o'zgartirish
-        $text = str_replace(';', ',', $text);
-
-        // Oxiridagi , yoki ; ni olib tashlash
-        $text = trim($text, ',;');
-
-        // Juftliklarni tartiblash (A-1,B-2 -> masalan alfabetik)
+        $text = str_replace([' ', ';'], ['', ','], $text);
+        $text = trim($text, ',');
         $pairs = explode(',', $text);
         sort($pairs);
-
         return implode(',', $pairs);
     }
 
@@ -516,61 +399,43 @@ class StudentTestController extends Controller
 
     public function submitTest(Request $request, $id)
     {
-        try {
-            $testAssignment = TestAssignment::findOrFail($id);
-            $student = auth()->user()->student;
+        $testAssignment = TestAssignment::findOrFail($id);
+        $student = auth()->user()->student;
 
-            if (!$student) {
-                return response()->json([
-                    'success' => false,
-                    'message' => __('Student information not found')
-                ], 403);
-            }
-
-            Log::info('Submit test - Student ID: ' . $student->id);
-            Log::info('Submit test - Test Assignment ID: ' . $testAssignment->id);
-
-            $testResult = TestResult::where('test_assignment_id', $testAssignment->id)
-                ->where('student_id', $student->id)
-                ->first();
-
-            if (!$testResult) {
-                return response()->json([
-                    'success' => false,
-                    'message' => __('Test not found')
-                ], 404);
-            }
-
-            if ($testResult->status === 'completed') {
-                return response()->json([
-                    'success' => false,
-                    'message' => __('The test has already been completed'),
-                    'redirect_url' => route('student.home')
-                ], 400);
-            }
-
-            if ($testResult->status === 'not_started') {
-                return response()->json([
-                    'success' => false,
-                    'message' => __('The test has not started yet')
-                ], 400);
-            }
-
-            $this->finishTest($testResult);
-
-            return response()->json([
-                'success' => true,
-                'correct_answers' => $testResult->correct_answers,
-                'score' => $testResult->score,
-                'redirect_url' => route('student.home')
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Submit test error: ' . $e->getMessage());
+        if (!$student) {
             return response()->json([
                 'success' => false,
-                'message' => __('An error occurred') . ': ' . $e->getMessage()
-            ], 500);
+                'message' => __('Student information not found')
+            ], 403);
         }
+
+        $testResult = TestResult::where('test_assignment_id', $testAssignment->id)
+            ->where('student_id', $student->id)
+            ->first();
+
+        if (!$testResult) {
+            return response()->json([
+                'success' => false,
+                'message' => __('Test not found')
+            ], 404);
+        }
+
+        if ($testResult->status === 'completed') {
+            return response()->json([
+                'success' => false,
+                'message' => __('The test has already been completed'),
+                'redirect_url' => route('student.home')
+            ], 400);
+        }
+
+        $this->finishTest($testResult);
+
+        return response()->json([
+            'success' => true,
+            'correct_answers' => $testResult->correct_answers,
+            'score' => $testResult->score,
+            'redirect_url' => route('student.home')
+        ]);
     }
 
     public function result(TestAssignment $testAssignment)
@@ -582,6 +447,11 @@ class StudentTestController extends Controller
             ->where('status', 'completed')
             ->with(['studentAnswers.question', 'studentAnswers.answer'])
             ->firstOrFail();
+
+        if ($testAssignment->language && $testAssignment->language->code) {
+            App::setLocale($testAssignment->language->code);
+            session()->put('locale', $testAssignment->language->code);
+        }
 
         return view('student.test.result', [
             'testAssignment' => $testAssignment,

@@ -277,17 +277,11 @@
                             </div>
 
                             <!-- Student's sequence -->
-                            @if(isset($studentAnswer->parsed_sequence))
+                            @if(isset($studentAnswer->parsed_sequence_orders))
                             <div class="mt-4">
                                 <h6 class="text-muted mb-3">{{ __('Student Sequence') }}:</h6>
                                 <div class="sequence-answer {{ $isCorrect ? 'correct' : 'incorrect' }}">
-                                    @foreach($studentAnswer->parsed_sequence as $seqIndex => $answerId)
-                                    @php
-                                    // Answer ID ni order raqamiga o'zgartirish
-                                    $displayNumber = isset($studentAnswer->id_to_order_map[$answerId])
-                                    ? $studentAnswer->id_to_order_map[$answerId]
-                                    : '?';
-                                    @endphp
+                                    @foreach($studentAnswer->parsed_sequence_orders as $displayNumber)
                                     <div class="sequence-number {{ $isCorrect ? 'correct' : 'incorrect' }}">
                                         {{ $displayNumber }}
                                     </div>
@@ -304,14 +298,9 @@
                             <div class="mt-3 alert alert-success">
                                 <strong>{{ __('Correct Sequence') }}:</strong>
                                 <div class="sequence-answer correct mt-2">
-                                    @foreach($studentAnswer->correct_sequence as $seqIndex => $answerId)
-                                    @php
-                                    $displayNumber = isset($studentAnswer->id_to_order_map[$answerId])
-                                    ? $studentAnswer->id_to_order_map[$answerId]
-                                    : '?';
-                                    @endphp
+                                    @foreach($studentAnswer->correct_sequence as $order)
                                     <div class="sequence-number correct">
-                                        {{ $displayNumber }}
+                                        {{ $order }}
                                     </div>
                                     @if(!$loop->last)
                                     <i class="icofont icofont-arrow-right sequence-arrow text-success"></i>

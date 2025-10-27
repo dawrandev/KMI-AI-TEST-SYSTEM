@@ -261,7 +261,6 @@ class QuestionController extends Controller
                         ->toArray();
                     break;
             }
-
             return response()->json([
                 'success' => true,
                 'data' => $formattedQuestion

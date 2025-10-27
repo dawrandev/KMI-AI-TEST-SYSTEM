@@ -380,8 +380,8 @@ body {
 }
 
 .question-text {
-    font-size: 18px;
-    font-weight: 500;
+    font-size: 24px;
+    font-weight: 700; /* yoki Bootstrap'da fw-bold bilan bir xil */
     color: #1e293b;
     line-height: 1.6;
     margin-bottom: 20px;

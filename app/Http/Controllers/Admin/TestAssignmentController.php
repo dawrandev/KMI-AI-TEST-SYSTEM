@@ -261,12 +261,10 @@ class TestAssignmentController extends Controller
                 return $studentAnswer;
             }
 
-            // HTML decode - LEKIN matematik formulalarni himoya qilish
             if ($question->text) {
                 $question->text = $this->decodePreservingMath($question->text);
             }
 
-            // Answers decode
             if ($question->answers) {
                 $question->answers = $question->answers->map(function ($answer) {
                     if ($answer->text) {
@@ -276,7 +274,6 @@ class TestAssignmentController extends Controller
                 });
             }
 
-            // Matching pairs decode
             if ($question->matchingPairs) {
                 $question->matchingPairs = $question->matchingPairs->map(function ($pair) {
                     if ($pair->text) {
@@ -286,7 +283,6 @@ class TestAssignmentController extends Controller
                 });
             }
 
-            // Matching type uchun student javobini parse qilish
             if ($question->type === 'matching' && $studentAnswer->answer_text) {
                 $studentAnswer->parsed_matching = $this->parseMatchingAnswer($studentAnswer->answer_text);
 
@@ -296,26 +292,29 @@ class TestAssignmentController extends Controller
                 }
             }
 
-            // Sequence type uchun student javobini parse qilish
             if ($question->type === 'sequence' && $studentAnswer->answer_text) {
+                // Talabaning javobi (ID lar ketma-ketligi)
                 $studentAnswer->parsed_sequence = array_map('intval', explode(',', $studentAnswer->answer_text));
 
-                $correctAnswers = $question->answers
-                    ->where('is_correct', true)
-                    ->sortBy('order');
+                // To'g'ri ketma-ketlik: ID bo'yicha sortlab, order larni olish (show methoddagi kabi)
+                $studentAnswer->correct_sequence = $question->answers
+                    ->sortBy('id')
+                    ->pluck('order')
+                    ->values()
+                    ->toArray();
 
-                $studentAnswer->correct_sequence = $correctAnswers->pluck('id')->values()->toArray();
-
-                $answerIdToOrder = [];
-                foreach ($correctAnswers as $answer) {
-                    $answerIdToOrder[$answer->id] = $answer->order;
-                }
+                // Talabaning javobini order larga aylantirish (blade da ko'rsatish uchun)
+                $answerIdToOrder = $question->answers->pluck('order', 'id')->toArray();
                 $studentAnswer->id_to_order_map = $answerIdToOrder;
-            }
 
+                // Talabaning javobini order larda ko'rsatish uchun
+                $studentAnswer->parsed_sequence_orders = array_map(function ($id) use ($answerIdToOrder) {
+                    return $answerIdToOrder[$id] ?? '?';
+                }, $studentAnswer->parsed_sequence);
+            }
             return $studentAnswer;
         });
-
+        // return $studentAnswers;
         return view('pages.admin.test-assignments.student-detail', [
             'testAssignment' => $testAssignment,
             'testResult' => $testResult,

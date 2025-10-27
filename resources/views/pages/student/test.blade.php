@@ -74,16 +74,33 @@
                                                 </div>
 
                                                 <!-- Question Text -->
-                                                <h6 class="mb-3 question-text math-content">{!! $question->text ?? __('Question text not found') !!}</h6>
+                                                <h6 class="mb-3 question-text math-content fw-bold">
+                                                    {!! $question->text ?? __('Question text not found') !!}
+                                                </h6>
 
                                                 <!-- Question Image -->
                                                 @if($question->image)
+                                                @php
+                                                $showImage = false;
+
+                                                if ($question->type === 'single_choice') {
+                                                // single_choice bo'lsa har doim rasm ko'rsat
+                                                $showImage = true;
+                                                } elseif (in_array($question->type, ['matching', 'sequence'])) {
+                                                // matching yoki sequence bo'lsa faqat medicaltest.png bo'lmaganda ko'rsat
+                                                $showImage = ($question->image !== 'medicaltest.png');
+                                                }
+                                                @endphp
+
+                                                @if($showImage)
                                                 <div class="text-center mb-3">
                                                     <img src="{{ asset('storage/questions/' . $question->image) }}"
                                                         class="img-fluid w-100 rounded border question-image"
                                                         alt="{{ __('Question image') }}">
                                                 </div>
                                                 @endif
+                                                @endif
+
 
                                                 <!-- MATCHING: Show left and right items -->
                                                 @if($question->type === 'matching')
@@ -120,7 +137,6 @@
                                                 <!-- SEQUENCE: Show sequence items -->
                                                 @if($question->type === 'sequence')
                                                 <div class="sequence-items-container">
-                                                    <h6 class="text-info mb-3">{{ __('Items to order') }}:</h6>
                                                     @foreach($question->answers as $seqIndex => $seqAnswer)
                                                     <div class="sequence-item mb-2">
                                                         <span class="badge bg-light text-dark me-2">{{ $seqIndex + 1 }}</span>
@@ -242,11 +258,10 @@
                                                 <!-- Sequence Answer -->
                                                 <div class="answers-container">
                                                     <h6 class="mb-3">{{ __('Enter the sequence') }}</h6>
-                                                    <p class="small text-muted mb-3">{{ __('Drag numbers or enter the order') }}</p>
+                                                    <p class="small text-muted mb-3">{{ __('Enter the numbers in order') }}</p>
                                                     <div class="sequence-input-group">
                                                         @foreach($sequenceAnswers as $seqIndex => $seqAnswer)
                                                         <div class="sequence-input-wrapper mb-2">
-                                                            <label class="form-label small">{{ __('Position') }} {{ $seqIndex + 1 }}:</label>
                                                             <select class="form-control sequence-input"
                                                                 data-position="{{ $seqIndex }}"
                                                                 data-question-id="{{ $question->id }}">
@@ -254,7 +269,10 @@
                                                                 @for($i = 1; $i <= $sequenceCount; $i++)
                                                                     <option value="{{ $sequenceAnswers[$i-1]->id }}">{{ $i }}</option>
                                                                     @endfor
-                                                            </select>
+                                                            </select><br>
+                                                            @if($seqIndex + 1 < $sequenceCount)
+                                                                <i class="icofont icofont-arrow-down text-primary mt-2 fs-5"></i>
+                                                                @endif
                                                         </div>
                                                         @endforeach
                                                     </div>

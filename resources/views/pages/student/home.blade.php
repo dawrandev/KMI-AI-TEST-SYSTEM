@@ -9,14 +9,7 @@
                 <div class="cuba-demo-content">
                     <div class="couting">
                         <div class="container-fluid">
-                            <!-- Header -->
-                            <div class="row mb-5">
-                                <div class="col-12 text-center">
-                                    <!--  -->
-                                </div>
-                            </div>
                             @if($tests->isEmpty())
-                            <!-- Bo'sh holat -->
                             <div class="row justify-content-center">
                                 <div class="col-lg-6 col-md-8">
                                     <div class="card shadow-sm border-0 text-center p-5">
@@ -41,13 +34,10 @@
                                                     <small>{{ $test->group->name }}</small>
                                                 </div>
                                                 <span class="badge bg-light text-primary fs-6 px-3 py-2">
-                                                    @if($test->language_id == 1)
-                                                    O'zbekcha
-                                                    @elseif($test->language_id == 2)
-                                                    Русский
-                                                    @else
-                                                    Karakalpak
-                                                    @endif
+                                                    @php
+                                                    $language = getLanguages()->firstWhere('id', $test->language_id);
+                                                    @endphp
+                                                    {{ $language ? $language->name : 'Noma’lum til' }}
                                                 </span>
                                             </div>
                                         </div>
