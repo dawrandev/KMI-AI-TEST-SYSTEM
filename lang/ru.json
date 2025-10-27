@@ -532,5 +532,10 @@
     "Enter the sequence": "Введите последовательность",
     "Left Side": "Левая сторона",
     "Right Side": "Правая сторона",
-    "Enter numbers from 1 to": "Введите числа от 1 до"
+    "Enter numbers from 1 to": "Введите числа от 1 до",
+    "Selected": "Выбрано",
+    "Incorrect": "Неправильно",
+    "Items to Order": "Элементы для упорядочивания",
+    "Correct Sequence": "Правильная последовательность",
+    "Student Sequence": "Последовательность студента"
 }

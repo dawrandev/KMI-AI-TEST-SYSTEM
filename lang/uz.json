@@ -533,5 +533,10 @@
     "Enter the sequence": "Ketma-ketlikni kiriting",
     "Left Side": "Chap tomon",
     "Right Side": "O'ng tomon",
-    "Enter numbers from 1 to": "1 dan boshlab raqamlarni kiriting"
+    "Enter numbers from 1 to": "1 dan boshlab raqamlarni kiriting",
+    "Selected": "Tanlangan",
+    "Incorrect": "Noto'g'ri",
+    "Items to Order": "Tartiblash uchun elementlar",
+    "Correct Sequence": "To'g'ri ketma-ketlik",
+    "Student Sequence": "Talaba ketma-ketligi"
 }

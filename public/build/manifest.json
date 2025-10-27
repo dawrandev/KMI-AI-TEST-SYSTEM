@@ -10,8 +10,13 @@
     "isEntry": true
   },
   "resources/css/admin/questions/index.css": {
-    "file": "assets/index-B19-8a92.css",
+    "file": "assets/index-C6AvR5hs.css",
     "src": "resources/css/admin/questions/index.css",
+    "isEntry": true
+  },
+  "resources/css/admin/test-assignments/student-detail.css": {
+    "file": "assets/student-detail-S4WLKecU.css",
+    "src": "resources/css/admin/test-assignments/student-detail.css",
     "isEntry": true
   },
   "resources/css/app.css": {
@@ -31,7 +36,7 @@
     "isEntry": true
   },
   "resources/css/student/test.css": {
-    "file": "assets/test-Dpb8-vOf.css",
+    "file": "assets/test-Bs6-oFmG.css",
     "src": "resources/css/student/test.css",
     "isEntry": true
   },
@@ -54,7 +59,7 @@
     "isEntry": true
   },
   "resources/js/admin/questions/index.js": {
-    "file": "assets/index-DhY3Pvpo.js",
+    "file": "assets/index-l0sNRNKZ.js",
     "name": "index",
     "src": "resources/js/admin/questions/index.js",
     "isEntry": true
@@ -78,7 +83,7 @@
     "isEntry": true
   },
   "resources/js/alert.js": {
-    "file": "assets/alert-By8rkIl3.js",
+    "file": "assets/alert-Bdx8dHZu.js",
     "name": "alert",
     "src": "resources/js/alert.js",
     "isEntry": true
@@ -90,7 +95,7 @@
     "isEntry": true
   },
   "resources/js/student/test.js": {
-    "file": "assets/test-Cm6508Mk.js",
+    "file": "assets/test-BVvApl4t.js",
     "name": "test",
     "src": "resources/js/student/test.js",
     "isEntry": true

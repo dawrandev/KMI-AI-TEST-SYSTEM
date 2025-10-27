@@ -11,6 +11,8 @@ export default defineConfig({
                 "resources/css/admin/dashboard.css",
                 "resources/js/admin/dashboard.js",
 
+                "resources/css/admin/test-assignments/student-detail.css",
+
                 "resources/js/admin/students/index.js",
                 "resources/js/admin/students/edit.js",
                 "resources/js/admin/students/create.js",

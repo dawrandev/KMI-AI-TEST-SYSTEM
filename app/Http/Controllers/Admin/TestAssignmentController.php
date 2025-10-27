@@ -254,7 +254,6 @@ class TestAssignmentController extends Controller
             ])
             ->get();
 
-        // Har bir studentAnswer uchun qo'shimcha ma'lumotlarni tayyorlash
         $studentAnswers = $studentAnswers->map(function ($studentAnswer) use ($testAssignment) {
             $question = $studentAnswer->question;
 
@@ -262,16 +261,16 @@ class TestAssignmentController extends Controller
                 return $studentAnswer;
             }
 
-            // HTML decode
+            // HTML decode - LEKIN matematik formulalarni himoya qilish
             if ($question->text) {
-                $question->text = html_entity_decode($question->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
+                $question->text = $this->decodePreservingMath($question->text);
             }
 
             // Answers decode
             if ($question->answers) {
                 $question->answers = $question->answers->map(function ($answer) {
                     if ($answer->text) {
-                        $answer->text = html_entity_decode($answer->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
+                        $answer->text = $this->decodePreservingMath($answer->text);
                     }
                     return $answer;
                 });
@@ -281,7 +280,7 @@ class TestAssignmentController extends Controller
             if ($question->matchingPairs) {
                 $question->matchingPairs = $question->matchingPairs->map(function ($pair) {
                     if ($pair->text) {
-                        $pair->text = html_entity_decode($pair->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
+                        $pair->text = $this->decodePreservingMath($pair->text);
                     }
                     return $pair;
                 });
@@ -291,7 +290,6 @@ class TestAssignmentController extends Controller
             if ($question->type === 'matching' && $studentAnswer->answer_text) {
                 $studentAnswer->parsed_matching = $this->parseMatchingAnswer($studentAnswer->answer_text);
 
-                // To'g'ri javobni ham parse qilish
                 $correctAnswer = $question->answers->where('is_correct', true)->first();
                 if ($correctAnswer) {
                     $studentAnswer->correct_matching = $this->parseMatchingAnswer($correctAnswer->text);
@@ -302,12 +300,17 @@ class TestAssignmentController extends Controller
             if ($question->type === 'sequence' && $studentAnswer->answer_text) {
                 $studentAnswer->parsed_sequence = array_map('intval', explode(',', $studentAnswer->answer_text));
 
-                // To'g'ri ketma-ketlikni olish
-                $studentAnswer->correct_sequence = $question->answers
+                $correctAnswers = $question->answers
                     ->where('is_correct', true)
-                    ->sortBy('order')
-                    ->pluck('id')
-                    ->toArray();
+                    ->sortBy('order');
+
+                $studentAnswer->correct_sequence = $correctAnswers->pluck('id')->values()->toArray();
+
+                $answerIdToOrder = [];
+                foreach ($correctAnswers as $answer) {
+                    $answerIdToOrder[$answer->id] = $answer->order;
+                }
+                $studentAnswer->id_to_order_map = $answerIdToOrder;
             }
 
             return $studentAnswer;
@@ -320,18 +323,44 @@ class TestAssignmentController extends Controller
         ]);
     }
 
-    /**
-     * Matching javobni parse qilish: "A-1,B-2,C-3" -> ['A' => '1', 'B' => '2', 'C' => '3']
-     */
+    private function decodePreservingMath(string $text): string
+    {
+        // Matematik formulalarni vaqtinchalik placeholder bilan almashtirish
+        $mathPlaceholders = [];
+        $placeholderIndex = 0;
+
+        // \( \) va \[ \] orasidagi formulalarni saqlash
+        $text = preg_replace_callback('/\\\\\[.*?\\\\\]|\\\\\(.*?\\\\\)/s', function ($matches) use (&$mathPlaceholders, &$placeholderIndex) {
+            $placeholder = "___MATH_PLACEHOLDER_{$placeholderIndex}___";
+            $mathPlaceholders[$placeholder] = $matches[0];
+            $placeholderIndex++;
+            return $placeholder;
+        }, $text);
+
+        // $$ $$ va $ $ orasidagi formulalarni saqlash
+        $text = preg_replace_callback('/\$\$.*?\$\$|\$.*?\$/s', function ($matches) use (&$mathPlaceholders, &$placeholderIndex) {
+            $placeholder = "___MATH_PLACEHOLDER_{$placeholderIndex}___";
+            $mathPlaceholders[$placeholder] = $matches[0];
+            $placeholderIndex++;
+            return $placeholder;
+        }, $text);
+
+        // HTML entities ni decode qilish
+        $text = html_entity_decode($text, ENT_QUOTES | ENT_XML1, 'UTF-8');
+
+        // Matematik formulalarni qaytarish
+        foreach ($mathPlaceholders as $placeholder => $mathContent) {
+            $text = str_replace($placeholder, $mathContent, $text);
+        }
+
+        return $text;
+    }
+
     private function parseMatchingAnswer(string $text): array
     {
         $result = [];
-
-        // Bo'shliqlarni va ; ni tozalash
         $text = str_replace([' ', ';'], ['', ','], $text);
         $text = trim($text, ',');
-
-        // Juftliklarni parse qilish
         $pairs = explode(',', $text);
 
         foreach ($pairs as $pair) {
