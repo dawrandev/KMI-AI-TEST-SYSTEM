@@ -540,5 +540,18 @@
     "Correct Sequence": "To'g'ri ketma-ketlik",
     "Student Sequence": "Talaba ketma-ketligi",
 
-    "Enter the numbers in order": "Raqamlarni tartibda kiriting"
+    "Enter the numbers in order": "Raqamlarni tartibda kiriting",
+    "Time Period": "Vaqt davri",
+    "Original Test Information": "Asl test ma'lumotlari",
+    "Create a retake test": "Qayta topshirish testini yaratish",
+    "Select students who failed the assignment.": "Topshiriqdan o'ta olmagan talabalarini tanlang",
+    "selected": "tanlangan",
+    "Select All": "Hammasini tanlash",
+    "Deselect All": "Hammasini bekor qilish",
+    "Original test had": "Asl testda bor edi",
+    "Original Questions": "Asl savollar",
+    "Original Duration": "Asl davomiylik",
+    "Students will be able to take the retake test within this time range": "Talabalar ushbu vaqt oralig'ida qayta imtihon topshirishlari mumkin bo'ladi",
+    "If activated, selected students will immediately have access to the retake test": "Agar faollashtirilsa, tanlangan talabalar darhol qayta topshirish testiga kirish huquqiga ega bo'ladilar",
+    "Create Retake Test": "Qayta topshirish testini yaratish"
 }

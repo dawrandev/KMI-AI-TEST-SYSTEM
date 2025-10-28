@@ -96,8 +96,8 @@ class StudentTestController extends Controller
         if (!$testResult) {
             return response()->json([
                 'success' => false,
-                'message' => __('Test not found')
-            ], 404);
+                'message' => __('You are not assigned to this test')
+            ], 403);
         }
 
         if ($testResult->status == 'completed') {

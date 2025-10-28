@@ -48,10 +48,44 @@
 </x-admin.breadcrumb>
 
 <div class="container-fluid">
+    <!-- Retake Alert -->
+    @if($testAssignment->is_retake && $testAssignment->parentAssignment)
+    <div class="alert alert-warning mb-3" role="alert">
+        <div class="d-flex align-items-center">
+            <i class="icofont icofont-refresh icofont-2x me-3"></i>
+            <div>
+                <h6 class="alert-heading mb-1">
+                    {{ __('Retake Assignment') }}
+                </h6>
+                <p class="mb-0 small">
+                    {{ __('This is a retake test.') }}
+                    <a href="{{ route('admin.test-assignments.show', $testAssignment->parent_assignment_id) }}"
+                        class="alert-link">
+                        {{ __('View Original Test') }} #{{ $testAssignment->parent_assignment_id }}
+                    </a>
+                </p>
+            </div>
+        </div>
+    </div>
+    @endif
+
     <!-- Student Info Card -->
     <div class="row mb-4">
         <div class="col-12">
             <div class="card shadow-sm">
+                <div class="card-header bg-{{ $testResult->score >= 60 ? 'success' : 'danger' }} text-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="icofont icofont-user"></i>
+                            {{ $testResult->student->full_name }}
+                        </h5>
+                        @if($testAssignment->is_retake)
+                        <span class="badge bg-warning text-dark">
+                            <i class="icofont icofont-refresh"></i> {{ __('RETAKE') }}
+                        </span>
+                        @endif
+                    </div>
+                </div>
                 <div class="card-body">
                     <div class="row">
                         <div class="col-md-6">
@@ -72,6 +106,20 @@
                                     <th>{{ __('Group') }}:</th>
                                     <td>{{ $testAssignment->group->name }}</td>
                                 </tr>
+                                <tr>
+                                    <th>{{ __('Test Type') }}:</th>
+                                    <td>
+                                        @if($testAssignment->is_retake)
+                                        <span class="badge bg-warning text-dark">
+                                            <i class="icofont icofont-refresh"></i> {{ __('Retake') }}
+                                        </span>
+                                        @else
+                                        <span class="badge bg-primary">
+                                            <i class="icofont icofont-file-document"></i> {{ __('Original') }}
+                                        </span>
+                                        @endif
+                                    </td>
+                                </tr>
                             </table>
                         </div>
                         <div class="col-md-6">
@@ -87,6 +135,15 @@
                                             <span class="badge bg-{{ $testResult->score >= 60 ? 'success' : 'danger' }}">
                                                 {{ $testResult->score }}%
                                             </span>
+                                            @if($testResult->score >= 60)
+                                            <span class="text-success ms-2">
+                                                <i class="icofont icofont-check-circled"></i> {{ __('Passed') }}
+                                            </span>
+                                            @else
+                                            <span class="text-danger ms-2">
+                                                <i class="icofont icofont-close-circled"></i> {{ __('Failed') }}
+                                            </span>
+                                            @endif
                                         </h4>
                                     </td>
                                 </tr>
@@ -120,6 +177,7 @@
                     <h5 class="mb-0">
                         <i class="icofont icofont-question-circle"></i>
                         {{ __('Questions and Answers') }}
+                        <span class="badge bg-light text-dark ms-2">{{ $studentAnswers->count() }} {{ __('Questions') }}</span>
                     </h5>
                 </div>
                 <div class="card-body">
@@ -174,28 +232,61 @@
                             $isSelected = $studentAnswer->answer_id == $answer->id;
                             $isAnswerCorrect = $answer->is_correct;
                             $classes = 'answer-option';
-                            if ($isAnswerCorrect) $classes .= ' correct';
-                            if ($isSelected && $isAnswerCorrect) $classes .= ' selected correct';
-                            if ($isSelected && !$isAnswerCorrect) $classes .= ' selected incorrect';
+                            if ($isSelected && $isAnswerCorrect) {
+                            $classes .= ' correct-selected';
+                            } elseif ($isSelected && !$isAnswerCorrect) {
+                            $classes .= ' incorrect-selected';
+                            } elseif (!$isSelected && $isAnswerCorrect) {
+                            $classes .= ' correct-not-selected';
+                            }
                             @endphp
-                            <div class="{{ $classes }}">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <span class="badge bg-{{ $isAnswerCorrect ? 'success' : 'secondary' }} me-2">
-                                            {{ $letters[$answerIndex] ?? ($answerIndex + 1) }}
-                                        </span>
-                                        <span>{!! $answer->text !!}</span>
-                                    </div>
-                                    <div>
-                                        @if($isSelected)
-                                        <span class="badge bg-warning">
-                                            <i class="icofont icofont-hand-right"></i> {{ __('Selected') }}
-                                        </span>
-                                        @endif
-                                        @if($isAnswerCorrect)
-                                        <i class="icofont icofont-check-circled text-success fs-4"></i>
-                                        @endif
-                                    </div>
+                            <div class="{{ $classes }} p-3 mb-2 border rounded">
+                                <div class="d-flex align-items-center">
+                                    <span class="badge bg-dark me-3">{{ $letters[$answerIndex] }}</span>
+                                    <span class="flex-grow-1">{!! $answer->text !!}</span>
+                                    @if($isSelected)
+                                    <i class="icofont icofont-hand-right text-primary ms-2"></i>
+                                    @endif
+                                    @if($isAnswerCorrect)
+                                    <i class="icofont icofont-check text-success ms-2"></i>
+                                    @endif
+                                </div>
+                            </div>
+                            @endforeach
+                        </div>
+                        @endif
+
+                        <!-- MULTIPLE CHOICE TYPE -->
+                        @if($question->type === 'multiple_choice')
+                        <div class="mt-4">
+                            <h6 class="text-muted mb-3">{{ __('Answer Options (Multiple)') }}:</h6>
+                            @php
+                            $letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+                            $selectedIds = $studentAnswer->answer_text ? explode(',', $studentAnswer->answer_text) : [];
+                            @endphp
+                            @foreach($question->answers as $answerIndex => $answer)
+                            @php
+                            $isSelected = in_array($answer->id, $selectedIds);
+                            $isAnswerCorrect = $answer->is_correct;
+                            $classes = 'answer-option';
+                            if ($isSelected && $isAnswerCorrect) {
+                            $classes .= ' correct-selected';
+                            } elseif ($isSelected && !$isAnswerCorrect) {
+                            $classes .= ' incorrect-selected';
+                            } elseif (!$isSelected && $isAnswerCorrect) {
+                            $classes .= ' correct-not-selected';
+                            }
+                            @endphp
+                            <div class="{{ $classes }} p-3 mb-2 border rounded">
+                                <div class="d-flex align-items-center">
+                                    <span class="badge bg-dark me-3">{{ $letters[$answerIndex] }}</span>
+                                    <span class="flex-grow-1">{!! $answer->text !!}</span>
+                                    @if($isSelected)
+                                    <i class="icofont icofont-hand-right text-primary ms-2"></i>
+                                    @endif
+                                    @if($isAnswerCorrect)
+                                    <i class="icofont icofont-check text-success ms-2"></i>
+                                    @endif
                                 </div>
                             </div>
                             @endforeach
@@ -205,39 +296,19 @@
                         <!-- MATCHING TYPE -->
                         @if($question->type === 'matching')
                         <div class="mt-4">
-                            <!-- Display matching pairs -->
-                            <div class="matching-display">
-                                <div>
-                                    <h6 class="text-primary mb-3">{{ __('Left Side') }}</h6>
-                                    @foreach($question->matchingPairs->where('side', 'left') as $leftItem)
-                                    <div class="matching-item left">
-                                        <strong>{{ $leftItem->key }}.</strong> {!! $leftItem->text !!}
-                                    </div>
-                                    @endforeach
-                                </div>
-                                <div>
-                                    <h6 class="text-success mb-3">{{ __('Right Side') }}</h6>
-                                    @foreach($question->matchingPairs->where('side', 'right') as $rightItem)
-                                    <div class="matching-item right">
-                                        <strong>{{ $rightItem->key }})</strong> {!! $rightItem->text !!}
-                                    </div>
-                                    @endforeach
-                                </div>
-                            </div>
+                            <h6 class="text-muted mb-3">{{ __('Matching') }}:</h6>
 
                             <!-- Student's answer -->
-                            @if(isset($studentAnswer->parsed_matching))
-                            <div class="mt-4">
-                                <h6 class="text-muted mb-3">{{ __('Student Answer') }}:</h6>
-                                <div class="p-3 border rounded text-dark">
-                                    @foreach($studentAnswer->parsed_matching as $left => $right)
-                                    @php
-                                    $isMatch = isset($studentAnswer->correct_matching[$left]) &&
-                                    $studentAnswer->correct_matching[$left] == $right;
-                                    @endphp
-                                    <div class="matching-pair {{ $isMatch ? 'correct' : 'incorrect' }} mb-2">
-                                        <strong>{{ $left }}</strong> → <strong>{{ $right }}</strong>
-                                        @if($isMatch)
+                            @if(isset($studentAnswer->student_matching) && count($studentAnswer->student_matching) > 0)
+                            <div class="mb-3">
+                                <strong>{{ __('Student Answer') }}:</strong>
+                                <div class="mt-2">
+                                    @foreach($studentAnswer->student_matching as $left => $right)
+                                    <div class="mb-2 p-2 border rounded {{ isset($studentAnswer->correct_matching[$left]) && $studentAnswer->correct_matching[$left] == $right ? 'bg-success bg-opacity-10' : 'bg-danger bg-opacity-10' }}">
+                                        <span class="badge bg-primary">{{ $left }}</span>
+                                        <i class="icofont icofont-arrow-right mx-2"></i>
+                                        <span class="badge bg-info">{{ $right }}</span>
+                                        @if(isset($studentAnswer->correct_matching[$left]) && $studentAnswer->correct_matching[$left] == $right)
                                         <i class="icofont icofont-check text-success float-end"></i>
                                         @else
                                         <i class="icofont icofont-close text-danger float-end"></i>
@@ -412,6 +483,14 @@
         });
     }
 </script>
+@endpush
+
+@push('styles')
+<style>
+    .icofont-2x {
+        font-size: 2rem;
+    }
+</style>
 @endpush
 
 @endsection

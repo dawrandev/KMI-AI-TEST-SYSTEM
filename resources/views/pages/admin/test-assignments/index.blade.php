@@ -29,6 +29,16 @@
     .progress {
         background-color: #e9ecef;
     }
+
+    /* Retake badge uchun */
+    .badge-retake {
+        font-size: 0.75rem;
+        padding: 0.35em 0.65em;
+    }
+
+    .retake-row {
+        background-color: #fff8e1;
+    }
 </style>
 @endpush
 @section('title', __('Test Assignments'))
@@ -59,11 +69,19 @@
     </div>
     @endif
 
+    @if(session('info'))
+    <div class="alert alert-info alert-dismissible fade show" role="alert">
+        <i class="icofont icofont-info-circle"></i>
+        {{ session('info') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    @endif
+
     <!-- Statistics Cards -->
     <div class="row mb-4">
         <div class="col-md-3">
             <div class="card border-left-primary shadow h-100">
-                <div class="card-body p-3"> <!-- p-4 o‘rniga p-3 -->
+                <div class="card-body p-3">
                     <div class="row align-items-center">
                         <div class="col">
                             <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
@@ -81,7 +99,7 @@
 
         <div class="col-md-3">
             <div class="card border-left-success shadow h-100">
-                <div class="card-body p-3"> <!-- padding kamaytirildi -->
+                <div class="card-body p-3">
                     <div class="row align-items-center">
                         <div class="col">
                             <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
@@ -190,144 +208,114 @@
                     <button type="submit" class="btn btn-primary me-2">
                         <i class="icofont icofont-filter"></i>
                     </button>
-                    <a href="{{ route('admin.test-assignments.index') }}" class="btn btn-outline-secondary">
+                    <a href="{{ route('admin.test-assignments.index') }}" class="btn btn-secondary">
                         <i class="icofont icofont-refresh"></i>
                     </a>
                 </div>
             </form>
-
         </div>
     </div>
 
     <!-- Assignments Table -->
     <div class="card shadow-sm">
-        <div class="card-header bg-light d-flex justify-content-between align-items-center">
-            <h5 class="mb-0 text-dark">{{ __('Test Assignments List') }}</h5>
-            <span class="badge bg-primary text-white">{{ $assignments->total() }} </span>
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">{{ __('All Assignments') }}</h5>
         </div>
         <div class="card-body p-0">
             @if($assignments->count() > 0)
             <div class="table-responsive">
-                <table class="table table-hover table-striped mb-0">
+                <table class="table table-hover mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th width="50">#</th>
-                            <th>{{ __('Group') }}</th>
-                            <th>{{ __('Subject') }}</th>
-                            <th>{{ __('Language') }}</th>
-                            <th>{{ __('Questions') }}</th>
-                            <th>{{ __('Duration') }}</th>
-                            <th>{{ __('Schedule') }}</th>
-                            <th>{{ __('Progress') }}</th>
-                            <th>{{ __('Status') }}</th>
-                            <th width="150" class="text-center">{{ __('Actions') }}</th>
+                            <th width="5%">#</th>
+                            <th width="15%">{{ __('Subject') }}</th>
+                            <th width="10%">{{ __('Group') }}</th>
+                            <th width="10%">{{ __('Language') }}</th>
+                            <th width="10%" class="text-center">{{ __('Questions') }}</th>
+                            <th width="10%" class="text-center">{{ __('Duration') }}</th>
+                            <th width="15%">{{ __('Time Period') }}</th>
+                            <th width="10%" class="text-center">{{ __('Status') }}</th>
+                            <th width="15%" class="text-center">{{ __('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach($assignments as $index => $assignment)
-                        <tr>
-                            <td class="border text-center">
-                                {{ $assignments->firstItem() + $index }}
+                        <tr class="{{ $assignment->is_retake ? 'retake-row' : '' }}">
+                            <td>{{ $assignments->firstItem() + $index }}</td>
+
+                            <!-- Subject with Retake Badge -->
+                            <td>
+                                <div class="d-flex flex-column">
+                                    <span class="fw-bold">
+                                        {{ optional($assignment->subject->translations->firstWhere('language_id', currentLanguageId()))->name ?? 'N/A' }}
+                                    </span>
+
+                                    @if($assignment->is_retake)
+                                    <span class="badge bg-warning text-dark badge-retake mt-1">
+                                        <i class="icofont icofont-refresh"></i> {{ __('Retake') }}
+                                    </span>
+                                    @if($assignment->parentAssignment)
+                                    <small class="text-muted mt-1">
+                                        <i class="icofont icofont-link"></i>
+                                        <a href="{{ route('admin.test-assignments.show', $assignment->parent_assignment_id) }}"
+                                            class="text-decoration-none"
+                                            title="{{ __('View Original Test') }}">
+                                            {{ __('Original Test') }} #{{ $assignment->parent_assignment_id }}
+                                        </a>
+                                    </small>
+                                    @endif
+                                    @endif
+                                </div>
                             </td>
 
-
-                            <!-- Group Info -->
                             <td>
-                                <strong>{{ $assignment->group->name }}</strong>
-                                <br>
-                                <small class="text-muted">
-                                    <i class="icofont icofont-users"></i>
-                                    {{ $assignment->test_results_count }} {{ __('students') }}
+                                <span class="badge bg-info">{{ $assignment->group->name }}</span>
+                            </td>
+
+                            <td>
+                                <span class="badge bg-secondary">{{ $assignment->language->name }}</span>
+                            </td>
+
+                            <td class="text-center">
+                                <span class="badge bg-primary">{{ $assignment->question_count }}</span>
+                            </td>
+
+                            <td class="text-center">
+                                <i class="icofont icofont-clock-time"></i>
+                                {{ $assignment->duration }} {{ __('min') }}
+                            </td>
+
+                            <td>
+                                <small class="d-block">
+                                    <i class="icofont icofont-calendar"></i>
+                                    {{ $assignment->start_time->format('d.m.Y H:i') }}
+                                </small>
+                                <small class="d-block">
+                                    <i class="icofont icofont-flag"></i>
+                                    {{ $assignment->end_time->format('d.m.Y H:i') }}
                                 </small>
                             </td>
 
-                            <!-- Subject -->
-                            <td>
-                                <span class="badge bg-info">
-                                    {{ optional($assignment->subject->translations->firstWhere('language_id', currentLanguageId()))->name ?? 'N/A' }}
-                                </span>
-                            </td>
-
-                            <!-- Language -->
-                            <td>
-                                <span class="badge {{ optional($assignment->language)->badge_class ?? 'bg-primary' }}">
-                                    {{ optional($assignment->language)->name ?? '-' }}
-                                </span>
-                            </td>
-
-
-                            <!-- Questions Count -->
                             <td class="text-center">
-                                <strong>{{ $assignment->question_count }}</strong>
-                                <small class="text-muted d-block">{{ __('questions') }}</small>
-                            </td>
-
-                            <!-- Duration -->
-                            <td class="text-center">
-                                <i class="icofont icofont-clock-time text-primary"></i>
-                                <strong>{{ $assignment->duration }}</strong>
-                                <small class="text-muted d-block">{{ __('minutes') }}</small>
-                            </td>
-
-                            <!-- Schedule -->
-                            <td>
-                                <div class="small">
-                                    <div>
-                                        <i class="icofont icofont-calendar text-success"></i>
-                                        {{ $assignment->start_time->format('d.m.Y H:i') }}
-                                    </div>
-                                    <div>
-                                        <i class="icofont icofont-calendar text-danger"></i>
-                                        {{ $assignment->end_time->format('d.m.Y H:i') }}
-                                    </div>
-                                </div>
-                            </td>
-
-                            <!-- Progress Bar -->
-                            <td>
-                                @php
-                                $completedPercent = $assignment->test_results_count > 0
-                                ? round(($assignment->completed_count / $assignment->test_results_count) * 100)
-                                : 0;
-                                @endphp
-                                <div class="progress" style="height: 25px;">
-                                    <div class="progress-bar bg-success" role="progressbar"
-                                        style="width: {{ $completedPercent }}%;"
-                                        aria-valuenow="{{ $completedPercent }}"
-                                        aria-valuemin="0"
-                                        aria-valuemax="100">
-                                        {{ $assignment->completed_count }}/{{ $assignment->test_results_count }}
-                                    </div>
-                                </div>
-                                <small class="text-muted">{{ $completedPercent }}% {{ __('completed') }}</small>
-                            </td>
-
-                            <!-- Status -->
-                            <td>
                                 @if($assignment->start_time > now())
-                                <span class="badge bg-warning text-dark">
-                                    <i class="icofont icofont-clock-time"></i>
-                                    {{ __('Scheduled') }}
+                                <span class="badge bg-warning">
+                                    <i class="icofont icofont-clock-time"></i> {{ __('Scheduled') }}
                                 </span>
                                 @elseif($assignment->end_time < now())
                                     <span class="badge bg-secondary">
-                                    <i class="icofont icofont-flag"></i>
-                                    {{ __('Completed') }}
+                                    <i class="icofont icofont-flag"></i> {{ __('Completed') }}
                                     </span>
                                     @elseif($assignment->is_active)
                                     <span class="badge bg-success">
-                                        <i class="icofont icofont-check-circled"></i>
-                                        {{ __('Active') }}
+                                        <i class="icofont icofont-check-circled"></i> {{ __('Active') }}
                                     </span>
                                     @else
                                     <span class="badge bg-danger">
-                                        <i class="icofont icofont-close-circled"></i>
-                                        {{ __('Inactive') }}
+                                        <i class="icofont icofont-close"></i> {{ __('Inactive') }}
                                     </span>
                                     @endif
                             </td>
 
-                            <!-- Actions -->
                             <td class="text-center">
                                 <div class="btn-group btn-group-sm" role="group">
                                     <!-- View Details -->
@@ -353,11 +341,11 @@
                                     </a>
                                     @endif
 
-                                    <!-- Retake (faqat yiqilgan studentlar bo'lsa va bu retake emas) -->
+                                    <!-- Retake (faqat original test lar uchun va yiqilgan studentlar bo'lsa) -->
                                     @if(!$assignment->is_retake && $assignment->failed_count > 0)
                                     <a href="{{ route('admin.test-assignments.retake.create', $assignment->id) }}"
                                         class="btn btn-outline-primary"
-                                        title="{{ __('Create Retake') }}">
+                                        title="{{ __('Create Retake') }} ({{ $assignment->failed_count }} {{ __('failed') }})">
                                         <i class="icofont icofont-refresh"></i>
                                     </a>
                                     @endif

@@ -513,5 +513,19 @@
     "Incorrect": "Nadurıs",
     "Items to Order": "Tártipke salıw ushın elementler",
     "Correct Sequence": "Durısizbe-izlik",
-    "Student Sequence": "Student izbe-izligi"
+    "Student Sequence": "Student izbe-izligi",
+    "Enter the numbers in order": "Sanlardı tártippen kirgiziń",
+    "Time Period": "Waqıt aralığı",
+    "Original Test Information": "Tiykarģı test maǵlıwmatları",
+    "Create a retake test": "Qayta tapsırıw testin jaratıw",
+    "Select students who failed the assignment.": "Tapsırmadan óte almaǵan studentlerdi tańlań",
+    "selected": "tańlanǵan",
+    "Select All": "Barlıǵın tańlaw",
+    "Deselect All": "Barlıǵın biykarlaw",
+    "Original test had": "Tiykarǵı testte bar edi",
+    "Original Questions": "Tiykarǵı sorawlar",
+    "Original Duration": "Tiykarǵı dawamlılıq",
+    "Students will be able to take the retake test within this time range": "Studentler usı waqıt aralıǵında qayta imtixan tapsırıwı múmkin boladı",
+    "If activated, selected students will immediately have access to the retake test": "Eger aktivlestirilse, tańlangan studentler dárhal qayta tapsırıw testine kiriw huqıqına iye boladı.",
+    "Create Retake Test": "Qayta tapsırıw testin jaratıw"
 }

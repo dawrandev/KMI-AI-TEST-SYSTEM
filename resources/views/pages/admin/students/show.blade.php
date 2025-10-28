@@ -158,32 +158,37 @@
                                 <a href="{{ route('admin.students.edit', $student) }}" class="btn btn-outline-warning btn-sm py-1 px-2 flex-fill" style="min-width: 120px;">
                                     <i class="icofont icofont-edit"></i> {{ __('Edit') }}
                                 </a>
-                                <button type="button" class="btn btn-outline-info btn-sm py-1 px-2 flex-fill" style="min-width: 120px;" data-bs-toggle="modal" data-bs-target="#resetPasswordModal">
+                                <button type="button" class="btn btn-outline-info btn-sm py-1 px-2 flex-fill" data-bs-toggle="modal" data-bs-target="#resetPasswordModal" style="min-width: 120px;">
                                     <i class="icofont icofont-key"></i> {{ __('Reset Password') }}
                                 </button>
-                                <button type="button" class="btn btn-outline-danger btn-sm py-1 px-2 flex-fill" style="min-width: 120px;" data-bs-toggle="modal" data-bs-target="#deleteModal">
-                                    <i class="icofont icofont-trash"></i> {{ __('Delete') }}
+                                <button type="button" class="btn btn-outline-danger btn-sm py-1 px-2 flex-fill" data-bs-toggle="modal" data-bs-target="#deleteModal" style="min-width: 120px;">
+                                    <i class="icofont icofont-delete"></i> {{ __('Delete') }}
                                 </button>
                             </div>
-
                         </div>
                     </div>
                 </div>
             </div>
         </div>
+    </div>
 
-
-        <!-- Test Results History Row - Full Width -->
-        <div class="row">
-            <div class="col-12">
-                <div class="card shadow-sm">
-                    <div class="card-header bg-info text-white">
+    <!-- Test Results Row -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <div class="d-flex justify-content-between align-items-center">
                         <h5 class="mb-0">
-                            <i class="icofont icofont-file-document"></i>
-                            {{ __('Test Results History') }}
+                            <i class="icofont icofont-chart-bar-graph"></i>
+                            {{ __('Test Results') }}
                         </h5>
+                        <span class="badge bg-light text-success">
+                            {{ $testResults->count() }} {{ __('Tests') }}
+                        </span>
                     </div>
-                    <div class="card-body">
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
                         @if($testResults->count() > 0)
                         <div class="table-responsive">
                             <table class="table table-hover table-bordered align-middle">
@@ -191,17 +196,18 @@
                                     <tr>
                                         <th class="text-center" style="width: 50px;">#</th>
                                         <th>{{ __('Subject') }}</th>
-                                        <th class="text-center" style="width: 120px;">{{ __('Language') }}</th>
-                                        <th class="text-center" style="width: 150px;">{{ __('Date') }}</th>
-                                        <th class="text-center" style="width: 100px;">{{ __('Score') }}</th>
-                                        <th class="text-center" style="width: 140px;">{{ __('Questions') }}</th>
-                                        <th class="text-center" style="width: 140px;">{{ __('Status') }}</th>
-                                        <th class="text-center" style="width: 150px;">{{ __('Actions') }}</th>
+                                        <th class="text-center" style="width: 100px;">{{ __('Type') }}</th>
+                                        <th class="text-center" style="width: 100px;">{{ __('Language') }}</th>
+                                        <th class="text-center" style="width: 130px;">{{ __('Date') }}</th>
+                                        <th class="text-center" style="width: 90px;">{{ __('Score') }}</th>
+                                        <th class="text-center" style="width: 120px;">{{ __('Questions') }}</th>
+                                        <th class="text-center" style="width: 120px;">{{ __('Status') }}</th>
+                                        <th class="text-center" style="width: 140px;">{{ __('Actions') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @foreach($testResults as $index => $result)
-                                    <tr>
+                                    <tr class="{{ $result->testAssignment->is_retake ? 'table-warning' : '' }}">
                                         <td class="text-center">
                                             <span class="badge bg-secondary">{{ $index + 1 }}</span>
                                         </td>
@@ -210,6 +216,17 @@
                                                 <i class="icofont icofont-book-alt text-primary me-2 fs-5"></i>
                                                 <strong>{{ optional($result->testAssignment->subject->translations->where('language_id', $result->testAssignment->language_id)->first())->name ?? __('No subject') }}</strong>
                                             </div>
+                                        </td>
+                                        <td class="text-center">
+                                            @if($result->testAssignment->is_retake)
+                                            <span class="badge bg-warning text-dark" title="{{ __('Retake Test') }}">
+                                                <i class="icofont icofont-refresh"></i>
+                                            </span>
+                                            @else
+                                            <span class="badge bg-primary" title="{{ __('Original Test') }}">
+                                                <i class="icofont icofont-file-document"></i>
+                                            </span>
+                                            @endif
                                         </td>
                                         <td class="text-center">
                                             <span class="badge bg-secondary">
@@ -281,7 +298,6 @@
                                             <a href="{{ route('admin.test-assignments.student-detail', ['testAssignment' => $result->test_assignment_id, 'testResult' => $result->id]) }}"
                                                 class="btn btn-sm btn-outline-primary">
                                                 <i class="icofont icofont-eye"></i>
-                                                {{ __('View Details') }}
                                             </a>
                                             @else
                                             <span class="text-muted small">{{ __('Not available') }}</span>
@@ -413,6 +429,15 @@
 
         .card-header {
             border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Retake row styling */
+        .table-warning {
+            background-color: rgba(255, 193, 7, 0.15) !important;
+        }
+
+        .table-warning:hover {
+            background-color: rgba(255, 193, 7, 0.25) !important;
         }
 
         @media print {

@@ -1,4 +1,5 @@
 @extends('layouts.admin.main')
+
 @push('css')
 <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/vendors/select2.css') }}">
 <style>
@@ -31,9 +32,10 @@
     }
 </style>
 @endpush
-@section('title', __('Create Retake Assignment'))
-@section('content')
 
+@section('title', __('Create Retake Test'))
+
+@section('content')
 <x-admin.breadcrumb :title="__('Create Retake Assignment')">
     <a href="{{ route('admin.test-assignments.index') }}" class="btn btn-outline-primary">
         <i class="icofont icofont-arrow-left"></i>
@@ -49,43 +51,38 @@
                 <div class="card-header bg-info text-white">
                     <h5 class="mb-0">
                         <i class="icofont icofont-info-circle"></i>
-                        {{ __('Original Assignment Information') }}
+                        {{ __('Original Test Information') }}
                     </h5>
                 </div>
                 <div class="card-body">
                     <div class="row">
-                        <div class="col-md-3">
+                        <div class="col-md-4 mb-3">
                             <strong>{{ __('Language') }}:</strong>
                             <p class="mb-0">{{ $assignment->language->name }}</p>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4 mb-3">
                             <strong>{{ __('Faculty') }}:</strong>
                             <p class="mb-0">{{ $assignment->faculty->translations->first()->name ?? 'N/A' }}</p>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4 mb-3">
                             <strong>{{ __('Group') }}:</strong>
                             <p class="mb-0">{{ $assignment->group->name }}</p>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4 mb-3">
                             <strong>{{ __('Subject') }}:</strong>
                             <p class="mb-0">{{ $assignment->subject->translations->first()->name ?? 'N/A' }}</p>
                         </div>
-                    </div>
-                    <div class="row mt-3">
-                        <div class="col-md-4">
+                        <div class="col-md-4 mb-3">
                             <strong>{{ __('Original Questions') }}:</strong>
                             <p class="mb-0">{{ $assignment->question_count }}</p>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-4 mb-3">
                             <strong>{{ __('Original Duration') }}:</strong>
                             <p class="mb-0">{{ $assignment->duration }} {{ __('minutes') }}</p>
                         </div>
-                        <div class="col-md-4">
-                            <strong>{{ __('Total Students') }}:</strong>
-                            <p class="mb-0">{{ $assignment->testResults()->count() }}</p>
-                        </div>
                     </div>
                 </div>
+
             </div>
 
             <!-- Retake Form -->
@@ -93,7 +90,7 @@
                 <div class="card-header bg-warning text-dark">
                     <h5 class="mb-0">
                         <i class="icofont icofont-refresh"></i>
-                        {{ __('Create Retake Assignment') }}
+                        {{ __('Create a retake test') }}
                     </h5>
                 </div>
                 <div class="card-body">
@@ -105,8 +102,9 @@
                         <!-- Failed Students Selection -->
                         <div class="mb-4">
                             <label class="form-label fw-bold">
-                                {{ __('Select Failed Students') }} <span class="text-danger">*</span>
-                                <span class="text-muted">({{ __('Score < 60%') }})</span>
+                                {{ __('Select students who failed the assignment.') }} <span class="text-danger">*</span>
+                                <span class="text-muted">({{ __('Score') }}
+                                    < 60%)</span>
                             </label>
 
                             <div class="mb-2">
@@ -185,7 +183,7 @@
                                 <div class="text-danger small mt-1">{{ $message }}</div>
                                 @enderror
                                 <small class="text-muted">
-                                    {{ __('Original assignment had') }}: {{ $assignment->question_count }} {{ __('questions') }}
+                                    {{ __('Original test had') }}: {{ $assignment->question_count }} {{ __('questions') }}
                                 </small>
                             </div>
 
@@ -244,7 +242,7 @@
                                 @enderror
                                 <small class="text-muted">
                                     <i class="icofont icofont-info-circle"></i>
-                                    {{ __('Students will be able to take the retake test within this time range.') }}
+                                    {{ __('Students will be able to take the retake test within this time range') }}
                                 </small>
                             </div>
                         </div>
@@ -290,7 +288,7 @@
                             </a>
                             <button type="submit" class="btn btn-warning" id="submitBtn" @if($failedStudents->isEmpty()) disabled @endif>
                                 <i class="icofont icofont-refresh"></i>
-                                {{ __('Create Retake Assignment') }}
+                                {{ __('Create Retake Test') }}
                             </button>
                         </div>
                     </form>
@@ -317,7 +315,6 @@
             const selectedCount = document.querySelectorAll('.student-checkbox:checked').length;
             selectedCountSpan.textContent = selectedCount;
 
-            // Enable/disable submit button
             if (selectedCount > 0) {
                 submitBtn.disabled = false;
             } else {
@@ -351,17 +348,14 @@
                 return false;
             }
 
-            // Confirm submission
             if (!confirm('{{ __("Are you sure you want to create a retake assignment for") }} ' + selectedCount + ' {{ __("student(s)?") }}')) {
                 e.preventDefault();
                 return false;
             }
         });
 
-        // Initial count
         updateSelectedCount();
     });
 </script>
 @endpush
-
 @endsection

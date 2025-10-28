@@ -537,5 +537,19 @@
     "Incorrect": "Неправильно",
     "Items to Order": "Элементы для упорядочивания",
     "Correct Sequence": "Правильная последовательность",
-    "Student Sequence": "Последовательность студента"
+    "Student Sequence": "Последовательность студента",
+    "Enter the numbers in order": "Введите числа по порядку",
+    "Time Period": "Период времени",
+    "Original Test Information": "Информация об оригинальном тесте",
+    "Create a retake test": "Создать тест для пересдачи",
+    "Select students who failed the assignment.": "Выберите студентов, не прошедших задание.",
+    "selected": "выбрано",
+    "Select All": "Выбрать все",
+    "Deselect All": "Отменить выбор всех",
+    "Original test had": "В оригинальном тесте было",
+    "Original Questions": "Оригинальные вопросы",
+    "Original Duration": "Оригинальная продолжительность",
+    "Students will be able to take the retake test within this time range": "Студенты смогут пройти пересдачу в этом временном диапазоне",
+    "If activated, selected students will immediately have access to the retake test": "Если активировано, выбранные студенты сразу получат доступ к тесту пересдачи",
+    "Create Retake Test": "Создать тест пересдачи"
 }
