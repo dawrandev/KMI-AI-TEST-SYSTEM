@@ -353,6 +353,15 @@
                                     </a>
                                     @endif
 
+                                    <!-- Retake (faqat yiqilgan studentlar bo'lsa va bu retake emas) -->
+                                    @if(!$assignment->is_retake && $assignment->failed_count > 0)
+                                    <a href="{{ route('admin.test-assignments.retake.create', $assignment->id) }}"
+                                        class="btn btn-outline-primary"
+                                        title="{{ __('Create Retake') }}">
+                                        <i class="icofont icofont-refresh"></i>
+                                    </a>
+                                    @endif
+
                                     @if($assignment->end_time > now())
                                     <form action="{{ route('admin.test-assignments.toggle-status', $assignment) }}"
                                         method="POST"
@@ -368,7 +377,6 @@
                                         </button>
                                     </form>
                                     @endif
-
 
                                     @if($assignment->completed_count == 0)
                                     <form action="{{ route('admin.test-assignments.destroy', $assignment) }}"

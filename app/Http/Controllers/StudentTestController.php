@@ -347,9 +347,8 @@ class StudentTestController extends Controller
             $userSequence = $validated['answer_text'];
             $userAnswerIds = array_map('intval', array_filter(explode(',', $userSequence)));
 
-            // To'g'ri ketma-ketlik: ID bo'yicha sortlab, order bo'yicha sortlash
             $correctSequence = $question->answers()
-                ->orderBy('order')
+                ->orderBy('id')
                 ->pluck('id')
                 ->toArray();
 

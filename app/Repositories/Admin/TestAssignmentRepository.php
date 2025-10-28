@@ -13,13 +13,16 @@ class TestAssignmentRepository
                 'testResults',
                 'testResults as completed_count' => function ($query) {
                     $query->where('status', 'completed');
+                },
+                'testResults as failed_count' => function ($query) {
+                    $query->where('status', 'completed')
+                        ->whereRaw('(correct_answers * 100 / total_questions) < 60');
                 }
             ])
             ->when($request->language_id, fn($q) => $q->where('language_id', $request->language_id))
             ->when($request->group_id, fn($q) => $q->where('group_id', $request->group_id))
             ->when($request->subject_id, fn($q) => $q->where('subject_id', $request->subject_id))
             ->when($request->status, function ($query) use ($request) {
-
                 switch ($request->status) {
                     case 'scheduled':
                         $query->where('start_time', '>', now());

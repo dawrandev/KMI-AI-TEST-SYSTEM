@@ -10,6 +10,8 @@ class TestAssignment extends Model
 
     protected $fillable = [
         'id',
+        'parent_assignment_id',
+        'is_retake',
         'language_id',
         'faculty_id',
         'group_id',
@@ -23,6 +25,8 @@ class TestAssignment extends Model
     ];
 
     protected $casts = [
+        'is_retake' => 'boolean',
+        'is_active' => 'boolean',
         'start_time' => 'datetime',
         'end_time'   => 'datetime',
     ];
@@ -30,6 +34,27 @@ class TestAssignment extends Model
     public function getRouteKeyName()
     {
         return 'id';
+    }
+
+    public function parentAssignment()
+    {
+        return $this->belongsTo(TestAssignment::class, 'parent_assignment_id');
+    }
+
+    public function retakes()
+    {
+        return $this->hasMany(TestAssignment::class, 'parent_assignment_id');
+    }
+
+    public function scopeOnlyOriginal($query)
+    {
+        return $query->where('is_retake', false)
+            ->orWhereNull('parent_assignment_id');
+    }
+
+    public function scopeOnlyRetakes($query)
+    {
+        return $query->where('is_retake', true);
     }
 
     public function language()

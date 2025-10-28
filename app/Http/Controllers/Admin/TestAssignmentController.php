@@ -481,4 +481,131 @@ class TestAssignmentController extends Controller
         $writer->save('php://output');
         exit;
     }
+
+
+    public function retakeCreate($id)
+    {
+        $assignment = TestAssignment::findOrFail($id);
+
+        // Parent assignment emasligini tekshirish
+        if ($assignment->is_retake) {
+            return redirect()
+                ->route('admin.test-assignments.index')
+                ->with('error', __('Cannot create retake for a retake assignment'));
+        }
+
+        // Yiqilgan studentlarni olish (60% dan past)
+        $failedStudents = $this->getFailedStudents($assignment);
+
+        if ($failedStudents->isEmpty()) {
+            return redirect()
+                ->route('admin.test-assignments.index')
+                ->with('info', __('No failed students found for this assignment'));
+        }
+
+        return view('pages.admin.test-assignments.retake', compact('assignment', 'failedStudents'));
+    }
+
+    public function retakeStore(Request $request, $id)
+    {
+        $assignment = TestAssignment::findOrFail($id);
+
+        // Validatsiya
+        $validated = $request->validate([
+            'student_ids' => 'required|array|min:1',
+            'student_ids.*' => 'required|exists:students,id',
+            'question_count' => 'required|integer|min:5|max:100',
+            'duration' => 'required|integer|min:5|max:180',
+            'start_time' => 'required|date|after:now',
+            'end_time' => 'required|date|after:start_time',
+            'description' => 'nullable|string|max:1000',
+            'is_active' => 'boolean',
+        ]);
+
+        // Parent assignment retake emasligini tekshirish
+        if ($assignment->is_retake) {
+            return back()
+                ->withErrors(['error' => __('Cannot create retake for a retake assignment')])
+                ->withInput();
+        }
+
+        // Tanlangan studentlar haqiqatdan yiqilganligini tekshirish
+        $failedStudentIds = $this->getFailedStudents($assignment)->pluck('id')->toArray();
+        $invalidStudents = array_diff($validated['student_ids'], $failedStudentIds);
+
+        if (!empty($invalidStudents)) {
+            return back()
+                ->withErrors(['student_ids' => __('Some selected students have not failed this test')])
+                ->withInput();
+        }
+
+        // Subject va language bo'yicha savol borligini tekshirish
+        $availableQuestions = Question::where('subject_id', $assignment->subject_id)
+            ->where('language_id', $assignment->language_id)
+            ->count();
+
+        if ($availableQuestions < $validated['question_count']) {
+            return back()->withErrors([
+                'question_count' => __('Only :count questions available for this subject and language.', ['count' => $availableQuestions])
+            ])->withInput();
+        }
+
+        // Transaction ichida retake assignment yaratish
+        DB::beginTransaction();
+        try {
+            // Retake assignment yaratish
+            $retakeAssignment = TestAssignment::create([
+                'parent_assignment_id' => $assignment->id,
+                'is_retake' => true,
+                'language_id' => $assignment->language_id,
+                'faculty_id' => $assignment->faculty_id,
+                'group_id' => $assignment->group_id,
+                'subject_id' => $assignment->subject_id,
+                'question_count' => $validated['question_count'],
+                'duration' => $validated['duration'],
+                'start_time' => $validated['start_time'],
+                'end_time' => $validated['end_time'],
+                'description' => $validated['description'] ?? $assignment->description,
+                'is_active' => $request->has('is_active'),
+            ]);
+
+            // Tanlangan studentlar uchun test_results yaratish
+            foreach ($validated['student_ids'] as $studentId) {
+                TestResult::create([
+                    'test_assignment_id' => $retakeAssignment->id,
+                    'student_id' => $studentId,
+                    'status' => 'not_started',
+                    'total_questions' => $validated['question_count'],
+                    'score' => 0,
+                    'correct_answers' => 0,
+                ]);
+            }
+
+            DB::commit();
+
+            return redirect()
+                ->route('admin.test-assignments.index')
+                ->with('success', __('Retake assignment created successfully for :count student(s)', [
+                    'count' => count($validated['student_ids'])
+                ]));
+        } catch (Exception $e) {
+            DB::rollBack();
+            Log::error('Retake creation error: ' . $e->getMessage(), ['assignment_id' => $id]);
+
+            return back()
+                ->withErrors(['error' => __('Failed to create retake assignment. Please try again.')])
+                ->withInput();
+        }
+    }
+
+    private function getFailedStudents(TestAssignment $assignment)
+    {
+        return DB::table('students')
+            ->join('test_results', 'students.id', '=', 'test_results.student_id')
+            ->where('test_results.test_assignment_id', $assignment->id)
+            ->where('test_results.status', 'completed')
+            ->whereRaw('(test_results.correct_answers * 100 / test_results.total_questions) < 60')
+            ->select('students.*', 'test_results.score', 'test_results.correct_answers', 'test_results.total_questions')
+            ->get();
+    }
 }

@@ -13,6 +13,8 @@ return new class extends Migration
     {
         Schema::create('test_assignments', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('parent_assignment_id')->nullable()->constrained('test_assignments')->onDelete('cascade');
+            $table->boolean('is_retake')->default(false);
             $table->foreignId('language_id')->constrained()->onDelete('cascade');
             $table->foreignId('faculty_id')->constrained()->onDelete('cascade');
             $table->foreignId('group_id')->constrained()->onDelete('cascade');

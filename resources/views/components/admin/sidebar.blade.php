@@ -1,6 +1,10 @@
 <div class="sidebar-wrapper">
     <div>
-        <div class="logo-wrapper"><a href="{{ asset('index.html') }}"><img class="img-fluid for-light" src="{{ asset('../assets/images/logo/logo.png') }}" alt=""><img class="img-fluid for-dark" src="{{ asset('../assets/images/logo/logo_dark.png') }}" alt=""></a>
+        <div class="logo-wrapper">
+            <a href="{{ asset('index.html') }}">
+                <img class="img-fluid for-light" src="{{ asset('../assets/images/logo/kmilogo.png') }}" alt="" style="width: 120px;">
+                <img class="img-fluid for-dark" src="{{ asset('../assets/images/logo/kmilogo.png') }}" alt="" style="width: 120px;">
+            </a>
             <div class="back-btn"><i class="fa fa-angle-left"></i></div>
             <div class="toggle-sidebar"><i class="status_toggle middle sidebar-toggle" data-feather="grid"> </i></div>
         </div>
@@ -60,7 +64,6 @@
                         <ul class="sidebar-submenu">
                             <li><a href="{{ route('admin.test-assignments.index') }}">{{__('All Assignments')}}</a></li>
                             <li><a href="{{ route('admin.test-assignments.create') }}">{{__('Create Assignment')}}</a></li>
-                            <li><a href="{{ route('admin.test-assignments.create') }}">{{__('Retake')}}</a></li>
                         </ul>
                     </li>
                 </ul>
