@@ -311,7 +311,7 @@
                                                 <span class="badge bg-success">To'g'ri</span>
                                                 <code>*2)</code> А-2, Б-4, В-1, Г-3;<br>
                                                 <code>3)</code> А-3, Б-1, В-2, Г-4;<br>
-                                                <code>4)</code> А-4, Б-3, В-2, Г-1.
+                                                <code>4)</code> А-4, Б-3, В-2, Г-1;
                                             </div>
                                         </div>
                                     </div>

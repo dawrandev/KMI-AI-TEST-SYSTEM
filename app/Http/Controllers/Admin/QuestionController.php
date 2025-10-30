@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use Exception;
 use App\Http\Controllers\Controller;
 use App\Models\Answer;
 use App\Models\Question;
 use App\Models\Subject;
 use App\Repositories\Admin\QuestionRepository;
 use App\Services\Admin\QuestionImportService;
-use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -194,7 +194,7 @@ class QuestionController extends Controller
 
             switch ($question->type) {
                 case Question::TYPE_SINGLE_CHOICE:
-                    // Oddiy savollar (sizning eski kodingiz)
+                    // Oddiy savollar
                     $formattedQuestion['answers'] = $question->answers->map(function ($answer) {
                         return [
                             'id' => $answer->id,
@@ -205,6 +205,10 @@ class QuestionController extends Controller
                     break;
 
                 case Question::TYPE_MATCHING:
+                    // ✅ Sarlavhalarni qo'shamiz
+                    $formattedQuestion['left_items_title'] = $question->left_items_title;
+                    $formattedQuestion['right_items_title'] = $question->right_items_title;
+
                     // Chap tomon elementlari
                     $formattedQuestion['left_items'] = $question->matchingPairs()
                         ->where('side', 'left')
@@ -243,24 +247,25 @@ class QuestionController extends Controller
                 case Question::TYPE_SEQUENCE:
                     // Ketma-ketlik elementlari
                     $formattedQuestion['sequence_items'] = $question->answers()
-                        ->orderBy('id') // Asl tartibi (1, 2, 3, 4, 5)
+                        ->orderBy('id')
                         ->get()
                         ->map(function ($answer, $index) {
                             return [
-                                'order' => $answer->order, // To'g'ri tartibdagi pozitsiya
+                                'order' => $answer->order,
                                 'text' => $answer->text,
-                                'display_number' => $index + 1, // Ko'rsatiladigan raqam (1, 2, 3...)
+                                'display_number' => $index + 1,
                             ];
                         })
                         ->toArray();
 
-                    // To'g'ri ketma-ketlik (4, 2, 5, 3, 1)
+                    // To'g'ri ketma-ketlik
                     $formattedQuestion['correct_sequence'] = $question->answers()
                         ->orderBy('id')
                         ->pluck('order')
                         ->toArray();
                     break;
             }
+
             return response()->json([
                 'success' => true,
                 'data' => $formattedQuestion

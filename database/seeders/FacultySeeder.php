@@ -4,9 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Faculty;
 use App\Models\FacultyTranslation;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-
 
 class FacultySeeder extends Seeder
 {
@@ -24,20 +22,20 @@ class FacultySeeder extends Seeder
         }
 
         $facultyTranslations = [
-            ['faculty_id' => 1, 'language_id' => 1, 'name' => 'Дәўалаў иши'],
-            ['faculty_id' => 1, 'language_id' => 2, 'name' => 'Даволаш иши'],
+            ['faculty_id' => 1, 'language_id' => 1, 'name' => 'Dawalaw isi'],
+            ['faculty_id' => 1, 'language_id' => 2, 'name' => 'Davolash ishi'],
             ['faculty_id' => 1, 'language_id' => 3, 'name' => 'Лечебное дело'],
 
-            ['faculty_id' => 2, 'language_id' => 1, 'name' => 'Педиатрия'],
-            ['faculty_id' => 2, 'language_id' => 2, 'name' => 'Педиатрия'],
+            ['faculty_id' => 2, 'language_id' => 1, 'name' => 'Pediatriya'],
+            ['faculty_id' => 2, 'language_id' => 2, 'name' => 'Pediatriya'],
             ['faculty_id' => 2, 'language_id' => 3, 'name' => 'Педиатрия'],
 
-            ['faculty_id' => 3, 'language_id' => 1, 'name' => 'Стоматология'],
-            ['faculty_id' => 3, 'language_id' => 2, 'name' => 'Стоматология'],
+            ['faculty_id' => 3, 'language_id' => 1, 'name' => 'Stomatologiya'],
+            ['faculty_id' => 3, 'language_id' => 2, 'name' => 'Stomatologiya'],
             ['faculty_id' => 3, 'language_id' => 3, 'name' => 'Стоматология'],
 
-            ['faculty_id' => 4, 'language_id' => 1, 'name' => 'Фармация'],
-            ['faculty_id' => 4, 'language_id' => 2, 'name' => 'Фармация'],
+            ['faculty_id' => 4, 'language_id' => 1, 'name' => 'Farmatsiya'],
+            ['faculty_id' => 4, 'language_id' => 2, 'name' => 'Farmatsiya'],
             ['faculty_id' => 4, 'language_id' => 3, 'name' => 'Фармация'],
         ];
 

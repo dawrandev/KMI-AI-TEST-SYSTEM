@@ -36,7 +36,7 @@
 @section('title', __('Create Retake Test'))
 
 @section('content')
-<x-admin.breadcrumb :title="__('Create Retake Assignment')">
+<x-admin.breadcrumb :title="__('Create Retake Test')">
     <a href="{{ route('admin.test-assignments.index') }}" class="btn btn-outline-primary">
         <i class="icofont icofont-arrow-left"></i>
         {{ __('Back to Assignments') }}
@@ -204,7 +204,7 @@
                                 <div class="text-danger small mt-1">{{ $message }}</div>
                                 @enderror
                                 <small class="text-muted">
-                                    {{ __('Original assignment had') }}: {{ $assignment->duration }} {{ __('minutes') }}
+                                    {{ __('Original test had') }}: {{ $assignment->duration }} {{ __('minutes') }}
                                 </small>
                             </div>
                         </div>
@@ -310,7 +310,6 @@
         const submitBtn = document.getElementById('submitBtn');
         const form = document.getElementById('retakeForm');
 
-        // Update selected count
         function updateSelectedCount() {
             const selectedCount = document.querySelectorAll('.student-checkbox:checked').length;
             selectedCountSpan.textContent = selectedCount;
@@ -322,24 +321,20 @@
             }
         }
 
-        // Select all
         selectAllBtn.addEventListener('click', function() {
             checkboxes.forEach(cb => cb.checked = true);
             updateSelectedCount();
         });
 
-        // Deselect all
         deselectAllBtn.addEventListener('click', function() {
             checkboxes.forEach(cb => cb.checked = false);
             updateSelectedCount();
         });
 
-        // Update count on checkbox change
         checkboxes.forEach(cb => {
             cb.addEventListener('change', updateSelectedCount);
         });
 
-        // Form validation
         form.addEventListener('submit', function(e) {
             const selectedCount = document.querySelectorAll('.student-checkbox:checked').length;
             if (selectedCount === 0) {

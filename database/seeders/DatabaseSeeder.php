@@ -22,9 +22,6 @@ class DatabaseSeeder extends Seeder
             GroupSeeder::class,
             SubjectSeeder::class,
             TopicSeeder::class,
-            // QuestionSeeder::class,
-            // QuestionTranslationSeeder::class,
-            // AnswerSeeder::class,
             UserSeeder::class,
             StudentSeeder::class,
         ]);

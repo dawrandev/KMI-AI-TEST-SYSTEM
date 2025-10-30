@@ -515,7 +515,7 @@
                 <div class="col-md-6">
                     <div class="card border-primary">
                         <div class="card-header bg-primary text-white">
-                            <strong>Chap tomon</strong>
+                            <strong>${question.left_items_title || 'Chap tomon'}</strong>
                         </div>
                         <div class="card-body">
     `;
@@ -551,7 +551,7 @@
                 <div class="col-md-6">
                     <div class="card border-success">
                         <div class="card-header bg-success text-white">
-                            <strong>O'ng tomon</strong>
+                            <strong>${question.right_items_title || "O'ng tomon"}</strong>
                         </div>
                         <div class="card-body">
     `;

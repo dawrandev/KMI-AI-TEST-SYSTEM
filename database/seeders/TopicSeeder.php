@@ -14,24 +14,24 @@ class TopicSeeder extends Seeder
             [
                 'subject_id' => 1,
                 'translations' => [
-                    ['language_id' => 1, 'name' => 'Скелет системасы'],
-                    ['language_id' => 2, 'name' => 'Скелет системаси'],
+                    ['language_id' => 1, 'name' => 'Skelet sistemasi'],
+                    ['language_id' => 2, 'name' => 'Skelet sistemasi'],
                     ['language_id' => 3, 'name' => 'Скелетная система'],
                 ],
             ],
             [
                 'subject_id' => 2,
                 'translations' => [
-                    ['language_id' => 1, 'name' => 'Кан айланыў системасы'],
-                    ['language_id' => 2, 'name' => 'Қон айланиш тизими'],
+                    ['language_id' => 1, 'name' => 'qan aylanıw sisteması'],
+                    ['language_id' => 2, 'name' => 'Qon aylanish tizimi'],
                     ['language_id' => 3, 'name' => 'Кровеносная система'],
                 ],
             ],
             [
                 'subject_id' => 3,
                 'translations' => [
-                    ['language_id' => 1, 'name' => 'Белоклардың дүзилиси ҳәм функциялары.'],
-                    ['language_id' => 2, 'name' => 'Оқсилларнинг тузилиши ва вазифалари'],
+                    ['language_id' => 1, 'name' => 'Beloklardıń dúzilisi hám funktsiyaları'],
+                    ['language_id' => 2, 'name' => 'Oqsillarning tuzilishi va vazifalari'],
                     ['language_id' => 3, 'name' => 'Структура и функции белков'],
                 ],
             ],

@@ -17,7 +17,32 @@ class MatchingParser implements ParserInterface
         $lineNum = $context['line_num'] ?? 0;
         $answerVariantsStarted = $context['answer_variants_started'] ?? false;
 
-        // Parse left items (А., Б., В., Г.)
+        // ==========================================
+        // 1. SARLAVHALARNI ANIQLASH
+        // ==========================================
+
+        // Agar satr ":" bilan tugasa va bu sarlavha bo'lishi mumkin
+        if (!$answerVariantsStarted && preg_match('/^(.+):\s*$/u', $line, $matches)) {
+            $titleText = trim($matches[1]);
+
+            // Left items sarlavhasi (left items hali boshlanmagan)
+            if (empty($context['left_items']) && empty($context['left_items_title'])) {
+                $context['left_items_title'] = $titleText . ':';
+                Log::info("Line $lineNum: Left items title - {$titleText}:");
+                return;
+            }
+
+            // Right items sarlavhasi (left items bor, lekin right items yo'q)
+            if (!empty($context['left_items']) && empty($context['right_items']) && empty($context['right_items_title'])) {
+                $context['right_items_title'] = $titleText . ':';
+                Log::info("Line $lineNum: Right items title - {$titleText}:");
+                return;
+            }
+        }
+
+        // ==========================================
+        // 2. LEFT ITEMS (А, Б, В, Г)
+        // ==========================================
         if (!$answerVariantsStarted && preg_match('/^([А-ЯA-Z]+)\.\s*(.+)$/u', $line, $matches)) {
             $key = trim($matches[1]);
             $text = trim($matches[2]);
@@ -30,49 +55,49 @@ class MatchingParser implements ParserInterface
             }
         }
 
-        // Parse right items (1), 2), 3), 4))
-        if (!$answerVariantsStarted && preg_match('/^\*?(\d+)\)\s*(.+)$/u', $line, $matches)) {
+        // ==========================================
+        // 3. JAVOB VARIANTLARI yoki RIGHT ITEMS
+        // ==========================================
+        if (preg_match('/^\*?(\d+)\)\s*(.+)$/u', $line, $matches)) {
             $key = trim($matches[1]);
             $text = trim($matches[2]);
             $text = rtrim($text, ';');
+            $isCorrect = str_starts_with(trim($originalLine), '*');
 
-            // Agar matnda matching pattern YO'Q bo'lsa (А-1, Б-2 formatida emas)
-            if (!preg_match('/[А-ЯA-Z]+-\d+/', $text)) {
-                $context['right_items'][] = ['key' => $key, 'text' => $text];
-                Log::info("Line $lineNum: Right item - {$key}: {$text}");
-                return;
-            }
-        }
+            // MUHIM: Matching pattern tekshiruvi
+            // Agar matnda А-1, Б-2 yoki 1-А, 2-Б formatida pattern bor bo'lsa - bu JAVOB VARIANTI
+            $hasMatchingPattern = preg_match('/[А-ЯA-Z0-9]+-[А-ЯA-Z0-9]+/', $text);
 
-        // Parse matching answer variants (1) А-2, Б-1, В-4)
-        if (preg_match('/^\*?(\d+)\)\s*(.+)$/u', $line, $matches)) {
-            $answerText = trim($matches[2]);
-
-            // Agar matching pattern bor bo'lsa (А-1, Б-2)
-            if (preg_match('/[А-ЯA-Z]+-\d+/', $answerText)) {
+            // Agar javob variantlari boshlangan yoki pattern bor bo'lsa - bu javob varianti
+            if ($hasMatchingPattern || $answerVariantsStarted) {
                 $context['answer_variants_started'] = true;
-                $isCorrect = str_starts_with(trim($originalLine), '*');
 
                 $currentQuestion['answers'][] = [
-                    'text' => $answerText,
+                    'text' => $text,
                     'is_correct' => $isCorrect,
                     'original_text' => $line,
                 ];
-                Log::info("Line $lineNum: Matching answer - {$answerText} (correct: " . ($isCorrect ? 'YES' : 'NO') . ")");
+
+                Log::info("Line $lineNum: Matching answer - {$text} (correct: " . ($isCorrect ? 'YES' : 'NO') . ")");
                 return;
             }
-        }
 
-        // Section markers ending with colon
-        if (preg_match('/:\s*$/u', $line) && !preg_match('/^\d+\)/', $line)) {
-            $currentQuestion['text'] .= "\n" . $line;
-            Log::info("Line $lineNum: Section header - {$line}");
+            // Aks holda - bu right item (faqat javob variantlari boshlanmagan bo'lsa)
+            $context['right_items'][] = ['key' => $key, 'text' => $text];
+            Log::info("Line $lineNum: Right item - {$key}: {$text}");
             return;
         }
 
-        // Continue question text
+        // ==========================================
+        // 4. SAVOL MATNI DAVOMI
+        // ==========================================
         if (!$answerVariantsStarted && !empty($line)) {
-            if (!preg_match('/^[А-ЯA-Z]+\.\s/', $line) && !preg_match('/^\d+\)\s/', $line)) {
+            // Agar bu sarlavha yoki variant emas, savolga qo'shamiz
+            if (
+                !preg_match('/^[А-ЯA-Z]+\.\s/', $line) &&
+                !preg_match('/^\*?\d+\)\s/', $line) &&
+                !preg_match('/:\s*$/', $line)
+            ) {
                 $currentQuestion['text'] .= ' ' . $line;
                 Log::info("Line $lineNum: Continuing question text");
             }
@@ -88,6 +113,9 @@ class MatchingParser implements ParserInterface
     {
         $question['left_items'] = $context['left_items'] ?? [];
         $question['right_items'] = $context['right_items'] ?? [];
+        $question['left_items_title'] = $context['left_items_title'] ?? null;
+        $question['right_items_title'] = $context['right_items_title'] ?? null;
+
         return $question;
     }
 }

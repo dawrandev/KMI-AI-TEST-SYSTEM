@@ -29,6 +29,7 @@ document.addEventListener("DOMContentLoaded", function () {
         score: "Ball",
         timeUsed: "Sarflangan vaqt",
         logout: "Chiqish",
+        cannotSelectAll: "Barcha variantlarni tanlab bo'lmaydi!",
     };
 
     const translations = window.translations || defaultTranslations;
@@ -48,7 +49,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let currentQuestionId = questions.length > 0 ? questions[0].id : 0;
     let currentQuestionIndex = 0;
-    let selectedAnswers = {};
+    let selectedAnswers = {}; // ✅ Now stores array of selected answer IDs
     let matchingAnswers = {};
     let sequenceAnswers = {};
     let completedQuestions = 0;
@@ -191,6 +192,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    // ✅ UPDATED: Support both single and multiple choice based on question data
     function setupVariantCards() {
         console.log("Setting up variant cards...");
 
@@ -215,31 +217,96 @@ document.addEventListener("DOMContentLoaded", function () {
                 );
                 if (!questionContainer) return;
 
+                // ✅ Check if this question is multiple choice
+                const question = questions.find((q) => q.id === questionId);
+                const isMultiple = question?.is_multiple || false;
+
+                console.log("Question is multiple:", isMultiple);
+
                 const allVariants =
                     questionContainer.querySelectorAll(".variant-card");
-                allVariants.forEach((variant) =>
-                    variant.classList.remove("selected")
-                );
+                const totalVariants = allVariants.length;
 
-                this.classList.add("selected");
+                if (isMultiple) {
+                    // MULTIPLE CHOICE LOGIC
+                    if (!selectedAnswers[questionId]) {
+                        selectedAnswers[questionId] = [];
+                    }
 
-                const radioInput = questionContainer.querySelector(
-                    `input[value="${answerId}"]`
-                );
-                if (radioInput) {
-                    questionContainer
-                        .querySelectorAll('input[type="radio"]')
-                        .forEach((radio) => (radio.checked = false));
-                    radioInput.checked = true;
+                    const currentSelected = selectedAnswers[questionId];
+                    const isCurrentlySelected =
+                        currentSelected.includes(answerId);
+
+                    // Toggle selection
+                    if (isCurrentlySelected) {
+                        // Deselect
+                        selectedAnswers[questionId] = currentSelected.filter(
+                            (id) => id !== answerId
+                        );
+                        this.classList.remove("selected");
+                    } else {
+                        // Check if trying to select all variants
+                        if (currentSelected.length >= totalVariants - 1) {
+                            Swal.fire({
+                                title: t("warningTitle"),
+                                text: t("cannotSelectAll"),
+                                icon: "warning",
+                                confirmButtonText: "OK",
+                                timer: 2000,
+                            });
+                            return;
+                        }
+
+                        // Add to selection
+                        selectedAnswers[questionId].push(answerId);
+                        this.classList.add("selected");
+                    }
+
+                    console.log(
+                        "Selected answers for Q",
+                        questionId,
+                        ":",
+                        selectedAnswers[questionId]
+                    );
+                } else {
+                    // SINGLE CHOICE LOGIC (original behavior)
+                    allVariants.forEach((variant) =>
+                        variant.classList.remove("selected")
+                    );
+
+                    this.classList.add("selected");
+
+                    const radioInput = questionContainer.querySelector(
+                        `input[value="${answerId}"]`
+                    );
+                    if (radioInput) {
+                        questionContainer
+                            .querySelectorAll('input[type="radio"]')
+                            .forEach((radio) => (radio.checked = false));
+                        radioInput.checked = true;
+                    }
+
+                    selectedAnswers[questionId] = answerId; // Store as single value
                 }
 
-                selectedAnswers[questionId] = answerId;
+                // Enable/disable submit button
                 const submitBtn = document.getElementById(
                     `submitBtn${questionId}`
                 );
-                if (submitBtn) submitBtn.disabled = false;
+                if (submitBtn) {
+                    if (isMultiple) {
+                        submitBtn.disabled =
+                            selectedAnswers[questionId].length === 0;
+                    } else {
+                        submitBtn.disabled = !selectedAnswers[questionId];
+                    }
+                }
 
+                // Animation
                 this.style.animation = "pulse 0.6s ease-in-out";
+                setTimeout(() => {
+                    this.style.animation = "";
+                }, 600);
             });
         });
     }
@@ -256,8 +323,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (!isTimerActive || testFinished) return;
 
                 const questionId = parseInt(this.dataset.questionId, 10);
-                const leftKey = this.dataset.leftKey; // A, B, C, D
-                const rightKey = this.value; // 1, 2, 3, 4
+                const leftKey = this.dataset.leftKey;
+                const rightKey = this.value;
 
                 console.log(
                     "Matching changed - Q:",
@@ -278,7 +345,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     delete matchingAnswers[questionId][leftKey];
                 }
 
-                // Check if all pairs are selected
                 const questionContainer = document.getElementById(
                     `question-${questionId}`
                 );
@@ -374,10 +440,10 @@ document.addEventListener("DOMContentLoaded", function () {
                     return;
                 }
 
-                // Single choice
+                // Single choice (now supports multiple selections)
                 if (question.type === "single_choice") {
-                    const selectedAnswerId = selectedAnswers[questionId];
-                    if (!selectedAnswerId) {
+                    const selectedAnswerIds = selectedAnswers[questionId];
+                    if (!selectedAnswerIds || selectedAnswerIds.length === 0) {
                         Swal.fire({
                             title: t("warningTitle"),
                             text: t("selectAnswer"),
@@ -386,7 +452,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         });
                         return;
                     }
-                    submitSingleChoice(questionId, selectedAnswerId, this);
+                    submitSingleChoice(questionId, selectedAnswerIds, this);
                 }
                 // Matching
                 else if (question.type === "matching") {
@@ -427,7 +493,8 @@ document.addEventListener("DOMContentLoaded", function () {
         return val;
     }
 
-    function submitSingleChoice(questionId, answerId, submitBtn) {
+    // ✅ UPDATED: Submit single or multiple answer IDs based on question type
+    function submitSingleChoice(questionId, answerData, submitBtn) {
         const studentAnswerId = getStudentAnswerId(questionId);
 
         if (!studentAnswerId) {
@@ -444,17 +511,32 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
+        const question = questions.find((q) => q.id === questionId);
+        const isMultiple = question?.is_multiple || false;
+
+        let requestBody = {
+            student_answer_id: studentAnswerId,
+            question_type: "single_choice",
+        };
+
+        if (isMultiple) {
+            // Multiple choice - send comma-separated IDs
+            const answerIdsString = Array.isArray(answerData)
+                ? answerData.join(",")
+                : String(answerData);
+            requestBody.answer_ids = answerIdsString;
+        } else {
+            // Single choice - send single answer_id
+            requestBody.answer_id = answerData;
+        }
+
         fetch(testData.routes.submitAnswer, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
                 "X-CSRF-TOKEN": testData.csrfToken,
             },
-            body: JSON.stringify({
-                student_answer_id: studentAnswerId,
-                answer_id: answerId,
-                question_type: "single_choice",
-            }),
+            body: JSON.stringify(requestBody),
         })
             .then((response) => response.json())
             .then((data) => {
@@ -489,7 +571,6 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        // Format: "A-1,B-2,C-3,D-4"
         const answerText = Object.entries(pairs)
             .map(([left, right]) => `${left}-${right}`)
             .sort()
@@ -541,7 +622,6 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        // Convert sequence object to comma-separated answer IDs
         const answerText = Object.keys(sequence)
             .sort((a, b) => parseInt(a) - parseInt(b))
             .map((key) => sequence[key])
@@ -728,22 +808,38 @@ document.addEventListener("DOMContentLoaded", function () {
 
         updateNavigationButtons();
 
-        // Restore selected answers
+        // Restore selected answers (single or multiple selections)
         if (selectedAnswers[questionId]) {
-            const selectedAnswerId = selectedAnswers[questionId];
             const questionContainer = document.getElementById(
                 `question-${questionId}`
             );
             if (questionContainer) {
-                const selectedCard = questionContainer.querySelector(
-                    `[data-answer-id="${selectedAnswerId}"]`
-                );
-                if (selectedCard) {
-                    selectedCard.classList.add("selected");
-                    const radioInput = questionContainer.querySelector(
-                        `input[value="${selectedAnswerId}"]`
+                const question = questions.find((q) => q.id === questionId);
+                const isMultiple = question?.is_multiple || false;
+
+                if (isMultiple && Array.isArray(selectedAnswers[questionId])) {
+                    // Multiple choice - restore all selected
+                    selectedAnswers[questionId].forEach((answerId) => {
+                        const selectedCard = questionContainer.querySelector(
+                            `[data-answer-id="${answerId}"]`
+                        );
+                        if (selectedCard) {
+                            selectedCard.classList.add("selected");
+                        }
+                    });
+                } else {
+                    // Single choice - restore one selected
+                    const answerId = selectedAnswers[questionId];
+                    const selectedCard = questionContainer.querySelector(
+                        `[data-answer-id="${answerId}"]`
                     );
-                    if (radioInput) radioInput.checked = true;
+                    if (selectedCard) {
+                        selectedCard.classList.add("selected");
+                        const radioInput = questionContainer.querySelector(
+                            `input[value="${answerId}"]`
+                        );
+                        if (radioInput) radioInput.checked = true;
+                    }
                 }
             }
         }
@@ -774,7 +870,6 @@ document.addEventListener("DOMContentLoaded", function () {
             });
         }
 
-        // MathJax re-render
         setTimeout(() => {
             if (typeof window.renderMathContent === "function") {
                 console.log("Calling renderMathContent from showQuestion");
@@ -926,7 +1021,6 @@ document.addEventListener("DOMContentLoaded", function () {
     window.showQuestion = showQuestion;
     window.finishTest = finishTest;
 
-    // ✅ INITIALIZE EVERYTHING
     console.log("Starting initialization...");
     startTimer();
     setupFinishButton();

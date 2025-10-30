@@ -17,7 +17,7 @@ class SequenceParser implements ParserInterface
         $answerVariantsStarted = $context['answer_variants_started'] ?? false;
         $sequenceItems = $context['sequence_items'] ?? [];
 
-        // Parse sequence answer: Ответ: [1, 2, 3] yoki Javob: [1, 2, 3]
+        // Parse sequence answer: Ответ: [1, 2, 3] yoki Javob: [1, 2, 3] yoki Answer: [1, 2, 3]
         if (!$answerVariantsStarted && preg_match('/(ответ|javob|answer)\s*:\s*\[([^\]]+)\]/ui', $line, $matches)) {
             $orderString = trim($matches[2]);
             $orderArray = array_map(function ($v) {
@@ -47,8 +47,8 @@ class SequenceParser implements ParserInterface
             $key = trim($matches[1]);
             $text = trim($matches[2]);
 
-            // Agar bu javob emas
-            if (!preg_match('/(ответ|javob|juwap):/ui', $text)) {
+            // Agar bu javob emas (Ответ/Javob so'zi yo'q)
+            if (!preg_match('/(ответ|javob|answer)\s*:/ui', $text)) {
                 $context['sequence_items'][] = [
                     'key' => $key,
                     'text' => $text,
@@ -61,7 +61,7 @@ class SequenceParser implements ParserInterface
 
         // Continue question text
         if (!$answerVariantsStarted && !empty($line)) {
-            if (!preg_match('/^\d+\)/', $line) && !preg_match('/(ответ|javob|juwap):/ui', $line)) {
+            if (!preg_match('/^\d+\)/', $line) && !preg_match('/(ответ|javob|answer)\s*:/ui', $line)) {
                 $currentQuestion['text'] .= ' ' . $line;
                 Log::info("Line $lineNum: Continuing sequence question text");
             }
@@ -75,7 +75,7 @@ class SequenceParser implements ParserInterface
 
     public function finalizeQuestion(array $question, array $context): array
     {
-        // Sequence items contextda saqlanadi, kerak emas
+        // Context dan ma'lumotlarni tozalash kerak emas
         return $question;
     }
 }

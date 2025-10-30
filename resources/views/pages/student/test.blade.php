@@ -157,17 +157,38 @@
                                                 @php
                                                 $studentAnswer = $studentAnswers->where('question_id', $question->id)->first();
                                                 $letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+                                                $isMultiple = $question->is_multiple ?? false;
                                                 @endphp
                                                 <input type="hidden"
                                                     id="studentAnswerId{{ $question->id }}"
                                                     value="{{ $studentAnswer?->id ?? '' }}">
+
+                                                <!-- Question Type Badge -->
+                                                <div class="mb-3">
+                                                    @if($isMultiple)
+                                                    <span class="badge bg-warning text-dark">
+                                                        <i class="icofont icofont-ui-check"></i> {{ __('Multiple Choice') }}
+                                                    </span>
+                                                    <small class="text-muted d-block mt-1">
+                                                        {{ __('Select all correct answers') }}
+                                                    </small>
+                                                    @else
+                                                    <span class="badge bg-info">
+                                                        <i class="icofont icofont-check-alt"></i> {{ __('Single Choice') }}
+                                                    </span>
+                                                    <small class="text-muted d-block mt-1">
+                                                        {{ __('Select one answer') }}
+                                                    </small>
+                                                    @endif
+                                                </div>
 
                                                 <!-- Answer Variants -->
                                                 <div class="answers-container">
                                                     @foreach($question->answers as $answerIndex => $answer)
                                                     <div class="variant-card mb-2"
                                                         data-answer-id="{{ $answer->id }}"
-                                                        data-question-id="{{ $question->id }}">
+                                                        data-question-id="{{ $question->id }}"
+                                                        data-is-multiple="{{ $isMultiple ? 'true' : 'false' }}">
                                                         <input class="form-check-input"
                                                             type="radio"
                                                             name="question_{{ $question->id }}"
@@ -203,26 +224,81 @@
                                                 @php
                                                 $studentAnswer = $studentAnswers->where('question_id', $question->id)->first();
                                                 $leftItems = $question->matchingPairs()->where('side', 'left')->orderBy('order')->get();
+                                                $rightItems = $question->matchingPairs()->where('side', 'right')->orderBy('order')->get();
                                                 @endphp
+
                                                 <input type="hidden"
                                                     id="studentAnswerId{{ $question->id }}"
                                                     value="{{ $studentAnswer?->id ?? '' }}">
 
-                                                <!-- Matching Answers -->
+                                                <!-- Matching Elements Display -->
+                                                <div class="matching-container mb-4">
+                                                    <h6 class="text-primary mb-3">
+                                                        <i class="icofont icofont-link me-2"></i>
+                                                        {{ __('Matching Elements') }}
+                                                    </h6>
+
+                                                    <div class="row">
+                                                        <!-- Left Side -->
+                                                        <div class="col-md-6 mb-3">
+                                                            <div class="card border-primary">
+                                                                <div class="card-header bg-primary text-white">
+                                                                    <strong>{{ $question->left_items_title ?? __('Left Side') }}</strong>
+                                                                </div>
+                                                                <div class="card-body">
+                                                                    @forelse($leftItems as $item)
+                                                                    <div class="mb-3 p-2 bg-light rounded border-start border-primary border-3">
+                                                                        <strong class="text-primary">{{ $item->key }}.</strong>
+                                                                        <span class="ms-2">{{ $item->text }}</span>
+                                                                    </div>
+                                                                    @empty
+                                                                    <p class="text-muted">{{ __('No items found') }}</p>
+                                                                    @endforelse
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- Right Side -->
+                                                        <div class="col-md-6 mb-3">
+                                                            <div class="card border-success">
+                                                                <div class="card-header bg-success text-white">
+                                                                    <strong>{{ $question->right_items_title ?? __('Right Side') }}</strong>
+                                                                </div>
+                                                                <div class="card-body">
+                                                                    @forelse($rightItems as $item)
+                                                                    <div class="mb-3 p-2 bg-light rounded border-start border-success border-3">
+                                                                        <strong class="text-success">{{ $item->key }})</strong>
+                                                                        <span class="ms-2">{{ $item->text }}</span>
+                                                                    </div>
+                                                                    @empty
+                                                                    <p class="text-muted">{{ __('No items found') }}</p>
+                                                                    @endforelse
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <!-- Matching Answer Selection -->
                                                 <div class="answers-container">
-                                                    <h6 class="mb-3">{{ __('Connect the pairs') }}</h6>
+                                                    <h6 class="mb-3 text-success">
+                                                        <i class="icofont icofont-ui-check me-2"></i>
+                                                        {{ __('Connect the pairs') }}
+                                                    </h6>
+
                                                     @foreach($leftItems as $leftItem)
                                                     <div class="mb-3">
                                                         <label class="form-label">
-                                                            <strong>{{ $leftItem->key }}</strong>
+                                                            <strong class="text-primary">{{ $leftItem->key }}.</strong>
+                                                            <span class="text-muted">{{ Str::limit($leftItem->text, 50) }}</span>
                                                         </label>
                                                         <select class="form-select matching-select"
                                                             data-left-key="{{ $leftItem->key }}"
                                                             data-question-id="{{ $question->id }}">
                                                             <option value="">{{ __('Select...') }}</option>
-                                                            @foreach($question->matchingPairs()->where('side', 'right')->orderBy('order')->get() as $rightItem)
+                                                            @foreach($rightItems as $rightItem)
                                                             <option value="{{ $rightItem->key }}">
-                                                                {{ $rightItem->key }}
+                                                                {{ $rightItem->key }}) {{ Str::limit($rightItem->text, 40) }}
                                                             </option>
                                                             @endforeach
                                                         </select>

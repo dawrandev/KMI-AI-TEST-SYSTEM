@@ -13,6 +13,8 @@ return new class extends Migration
     {
         Schema::table('questions', function (Blueprint $table) {
             $table->string('type', 50)->default('single_choice')->after('topic_id');
+            $table->string('left_items_title', 255)->nullable()->after('type');
+            $table->string('right_items_title', 255)->nullable()->after('left_items_title');
         });
 
         Schema::create('question_matching_pairs', function (Blueprint $table) {

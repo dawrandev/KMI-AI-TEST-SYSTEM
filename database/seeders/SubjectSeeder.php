@@ -13,22 +13,22 @@ class SubjectSeeder extends Seeder
         $subjects = [
             [
                 'translations' => [
-                    ['language_id' => 1, 'name' => 'Анатомия'],
-                    ['language_id' => 2, 'name' => 'Анатомия'],
+                    ['language_id' => 1, 'name' => 'Anatomiya'],
+                    ['language_id' => 2, 'name' => 'Anatomiya'],
                     ['language_id' => 3, 'name' => 'Анатомия'],
                 ],
             ],
             [
                 'translations' => [
-                    ['language_id' => 1, 'name' => 'Физиология'],
-                    ['language_id' => 2, 'name' => 'Физиология'],
+                    ['language_id' => 1, 'name' => 'Fiziologiya'],
+                    ['language_id' => 2, 'name' => 'Fiziologiya'],
                     ['language_id' => 3, 'name' => 'Физиология'],
                 ],
             ],
             [
                 'translations' => [
-                    ['language_id' => 1, 'name' => 'Биохимия'],
-                    ['language_id' => 2, 'name' => 'Биокимё'],
+                    ['language_id' => 1, 'name' => 'Bioximiya'],
+                    ['language_id' => 2, 'name' => 'Biokimyo'],
                     ['language_id' => 3, 'name' => 'Биохимия'],
                 ],
             ],

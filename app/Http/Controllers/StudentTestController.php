@@ -205,7 +205,7 @@ class StudentTestController extends Controller
                 return redirect()->route('student.home')->with('error', __('Student information not found'));
             }
 
-            // 🟢 Test tilini o‘rnatish
+            // 🟢 Test tilini o'rnatish
             if ($testAssignment->language && $testAssignment->language->code) {
                 App::setLocale($testAssignment->language->code);
                 session()->put('locale', $testAssignment->language->code);
@@ -245,6 +245,14 @@ class StudentTestController extends Controller
                         }
                         return $answer;
                     });
+
+                    // ✅ Determine if question is multiple choice based on correct answers count
+                    if ($question->type === 'single_choice') {
+                        $correctAnswersCount = $question->answers->where('is_correct', true)->count();
+                        $question->is_multiple = $correctAnswersCount > 1;
+                    } else {
+                        $question->is_multiple = false;
+                    }
                 }
 
                 if (method_exists($question, 'matchingPairs')) {
@@ -312,6 +320,7 @@ class StudentTestController extends Controller
         $validated = $request->validate([
             'student_answer_id' => 'required|exists:student_answers,id',
             'answer_id' => 'nullable|exists:answers,id',
+            'answer_ids' => 'nullable|string', // ✅ Multiple answers support
             'answer_text' => 'nullable|string',
             'question_type' => 'required|in:single_choice,matching,sequence'
         ]);
@@ -319,15 +328,51 @@ class StudentTestController extends Controller
         $studentAnswer = StudentAnswer::with('question.answers')->findOrFail($validated['student_answer_id']);
         $question = $studentAnswer->question;
         $isCorrect = false;
+        $partialScore = 0; // ✅ For multiple choice partial scoring
 
         if ($validated['question_type'] === 'single_choice') {
-            $answer = \App\Models\Answer::find($validated['answer_id']);
-            $isCorrect = $answer && $answer->is_correct;
-            $studentAnswer->update([
-                'answer_id' => $validated['answer_id'],
-                'answer_text' => null,
-                'is_correct' => $isCorrect
-            ]);
+            // ✅ Handle both single and multiple choice
+            if (!empty($validated['answer_ids'])) {
+                // Multiple choice - comma separated IDs with partial scoring
+                $selectedAnswerIds = array_map('intval', explode(',', $validated['answer_ids']));
+                $correctAnswerIds = $question->answers()->where('is_correct', true)->pluck('id')->toArray();
+                $totalCorrectAnswers = count($correctAnswerIds);
+
+                // Calculate how many selected answers are correct
+                $correctSelectedCount = count(array_intersect($selectedAnswerIds, $correctAnswerIds));
+                $incorrectSelectedCount = count(array_diff($selectedAnswerIds, $correctAnswerIds));
+
+                // Partial score calculation
+                if ($totalCorrectAnswers > 0) {
+                    // Give points for correct selections, deduct for incorrect selections
+                    $partialScore = max(0, ($correctSelectedCount - $incorrectSelectedCount) / $totalCorrectAnswers);
+                    $partialScore = round($partialScore * 100, 2); // Convert to percentage (0-100)
+                }
+
+                // Full credit only if all correct answers selected and no wrong answers
+                sort($selectedAnswerIds);
+                sort($correctAnswerIds);
+                $isCorrect = ($selectedAnswerIds === $correctAnswerIds);
+
+                $studentAnswer->update([
+                    'answer_id' => null,
+                    'answer_text' => $validated['answer_ids'], // Store as comma-separated
+                    'is_correct' => $isCorrect,
+                    'partial_score' => $partialScore // ✅ Store partial score
+                ]);
+            } else {
+                // Single choice - one answer ID (binary: correct or incorrect)
+                $answer = \App\Models\Answer::find($validated['answer_id']);
+                $isCorrect = $answer && $answer->is_correct;
+                $partialScore = $isCorrect ? 100 : 0;
+
+                $studentAnswer->update([
+                    'answer_id' => $validated['answer_id'],
+                    'answer_text' => null,
+                    'is_correct' => $isCorrect,
+                    'partial_score' => $partialScore
+                ]);
+            }
         } elseif ($validated['question_type'] === 'matching') {
             $userAnswer = $validated['answer_text'];
             $correctAnswer = $question->answers()->where('is_correct', true)->first();
@@ -338,10 +383,13 @@ class StudentTestController extends Controller
                 $isCorrect = ($normalizedUser === $normalizedCorrect);
             }
 
+            $partialScore = $isCorrect ? 100 : 0;
+
             $studentAnswer->update([
                 'answer_id' => null,
                 'answer_text' => $userAnswer,
-                'is_correct' => $isCorrect
+                'is_correct' => $isCorrect,
+                'partial_score' => $partialScore
             ]);
         } elseif ($validated['question_type'] === 'sequence') {
             $userSequence = $validated['answer_text'];
@@ -355,16 +403,20 @@ class StudentTestController extends Controller
             $isCorrect = (count($userAnswerIds) === count($correctSequence))
                 && ($userAnswerIds === $correctSequence);
 
+            $partialScore = $isCorrect ? 100 : 0;
+
             $studentAnswer->update([
                 'answer_id' => null,
                 'answer_text' => $userSequence,
-                'is_correct' => $isCorrect
+                'is_correct' => $isCorrect,
+                'partial_score' => $partialScore
             ]);
         }
 
         return response()->json([
             'success' => true,
-            'is_correct' => $isCorrect
+            'is_correct' => $isCorrect,
+            'partial_score' => $partialScore
         ]);
     }
 
@@ -379,18 +431,48 @@ class StudentTestController extends Controller
 
     public function finishTest($testResult)
     {
-        $correctAnswers = StudentAnswer::where('test_result_id', $testResult->id)
-            ->where('is_correct', true)
-            ->count();
+        // ✅ Calculate total score using partial scores
+        $studentAnswers = StudentAnswer::where('test_result_id', $testResult->id)->get();
 
-        $totalQuestions = StudentAnswer::where('test_result_id', $testResult->id)->count();
-        $score = $totalQuestions > 0 ? round(($correctAnswers / $totalQuestions) * 100, 2) : 0;
+        $totalQuestions = $studentAnswers->count();
+        $totalScore = 0;
+        $correctAnswers = 0;
+
+        if ($totalQuestions == 0) {
+            $testResult->update([
+                'status' => 'completed',
+                'completed_at' => now(),
+                'correct_answers' => 0,
+                'score' => 0
+            ]);
+            return $testResult;
+        }
+
+        foreach ($studentAnswers as $studentAnswer) {
+            // ✅ Handle null partial_score (for old data or if not set)
+            $partialScore = $studentAnswer->partial_score;
+
+            // If partial_score is null, calculate it based on is_correct
+            if ($partialScore === null) {
+                $partialScore = $studentAnswer->is_correct ? 100 : 0;
+            }
+
+            $totalScore += floatval($partialScore);
+
+            // Count as correct only if 100% correct
+            if ($studentAnswer->is_correct) {
+                $correctAnswers++;
+            }
+        }
+
+        // Calculate final score as percentage
+        $finalScore = round($totalScore / $totalQuestions, 2);
 
         $testResult->update([
             'status' => 'completed',
             'completed_at' => now(),
             'correct_answers' => $correctAnswers,
-            'score' => $score
+            'score' => $finalScore
         ]);
 
         return $testResult;

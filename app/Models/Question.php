@@ -12,6 +12,8 @@ class Question extends Model
         'topic_id',
         'type',
         'text',
+        'left_items_title',
+        'right_items_title',
         'image'
     ];
 

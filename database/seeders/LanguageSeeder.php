@@ -15,11 +15,11 @@ class LanguageSeeder extends Seeder
     {
         $languages = [
             [
-                'name' => 'Каракалпак',
+                'name' => 'Qaraqalpaq',
                 'code' => 'kk'
             ],
             [
-                'name' => 'Узбек',
+                'name' => 'Uzbek',
                 'code' => 'uz'
             ],
             [

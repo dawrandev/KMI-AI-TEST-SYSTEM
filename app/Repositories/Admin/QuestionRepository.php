@@ -54,9 +54,11 @@ class QuestionRepository
                 'type'        => Question::TYPE_MATCHING,
                 'text'        => $data['question_text'],
                 'image'       => $data['image'] ?? null,
+                'left_items_title'  => $data['left_items_title'] ?? null,   // ✅ Yangi
+                'right_items_title' => $data['right_items_title'] ?? null,  // ✅ Yangi
             ]);
 
-            // 2. Create left side pairs (А, Б, В, Г, Д)
+            // Left items
             if (!empty($data['left_items'])) {
                 foreach ($data['left_items'] as $order => $item) {
                     QuestionMatchingPair::create([
@@ -69,7 +71,7 @@ class QuestionRepository
                 }
             }
 
-            // 3. Create right side pairs (1, 2, 3, 4, 5)
+            // Right items
             if (!empty($data['right_items'])) {
                 foreach ($data['right_items'] as $order => $item) {
                     QuestionMatchingPair::create([
@@ -82,7 +84,7 @@ class QuestionRepository
                 }
             }
 
-            // 4. Create answer variants (matching combinations)
+            // Answer variants
             if (!empty($data['answers'])) {
                 foreach ($data['answers'] as $answerData) {
                     $question->answers()->create([
@@ -101,6 +103,7 @@ class QuestionRepository
             throw $e;
         }
     }
+
 
     /**
      * Get question by ID with all relations

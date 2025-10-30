@@ -146,6 +146,8 @@ class QuestionImportService
             'left_items' => [],
             'right_items' => [],
             'sequence_items' => [],
+            'left_items_title' => null,
+            'right_items_title' => null,
         ];
         Log::info('=== PARSING QUESTIONS ===');
         Log::info('Total lines: ' . count($lines));
@@ -189,7 +191,46 @@ class QuestionImportService
             }
 
             // Detect NEW QUESTION
+            // Format 1: "1. Question text" (with number)
+            // Format 2: "Question text? A. Answer..." (inline format - split it)
+
+            // First, check if this line contains inline answers (question + answers in one line)
+            if (preg_match('/^(.+\?)\s+(\*?[A-Z]\..+)$/u', $line, $inlineMatch)) {
+                $questionPart = trim($inlineMatch[1]);
+                $answersPart = trim($inlineMatch[2]);
+
+                // Split answers by letter pattern (A. B. C. D.)
+                $answersArray = preg_split('/(?=\*?[A-Z]\.)/u', $answersPart, -1, PREG_SPLIT_NO_EMPTY);
+
+                // Insert question and answers as separate lines
+                $line = $questionPart; // Keep only question for current processing
+
+                // Insert answers after current line
+                foreach (array_reverse($answersArray) as $ans) {
+                    $ans = trim($ans);
+                    if (!empty($ans)) {
+                        array_splice($lines, $lineNum + 1, 0, [$ans]);
+                    }
+                }
+
+                Log::info("Line $lineNum: Split inline question+answers");
+            }
+
+            // Now detect question start
             if (preg_match('/^(\d+)\.\s*(.+)$/u', $line, $matches)) {
+                // Numbered question: "1. Question text"
+                $questionNumber = $matches[1];
+                $questionText = trim($matches[2]);
+            } elseif (preg_match('/^([^*\dA-Z].+\?)$/u', $line, $matches) && !$currentQuestion) {
+                // Unnumbered question: "Question text?" (only if no current question)
+                $questionNumber = count($questions) + 1;
+                $questionText = trim($matches[1]);
+            } else {
+                // Not a question start, skip to parsing
+                $matches = null;
+            }
+
+            if (isset($matches) && $matches) {
                 // Save previous question
                 if ($currentQuestion) {
                     // Finalize based on type
@@ -207,23 +248,23 @@ class QuestionImportService
                     unset($context['next_question_type']);
                 }
 
-                $questionText = trim($matches[2]);
-
                 $currentQuestion = [
-                    'number' => $matches[1],
+                    'number' => $questionNumber,
                     'text' => $questionText,
                     'type' => $questionType,
                     'answers' => [],
                     'image' => $imageFile,
                 ];
                 $context['current_question_type'] = $questionType;
-                // Reset context for new question (lekin mode'larni emas!)
+                // Reset ALL context for new question (including titles!)
                 $context['left_items'] = [];
                 $context['right_items'] = [];
                 $context['sequence_items'] = [];
                 $context['answer_variants_started'] = false;
+                $context['left_items_title'] = null;
+                $context['right_items_title'] = null;
 
-                Log::info("Line $lineNum: New question #{$matches[1]} type: {$questionType}");
+                Log::info("Line $lineNum: New question #{$questionNumber} type: {$questionType}");
 
                 continue;
             }
@@ -360,6 +401,8 @@ class QuestionImportService
 
         $baseData['left_items'] = $question['left_items'] ?? [];
         $baseData['right_items'] = $question['right_items'] ?? [];
+        $baseData['left_items_title'] = $question['left_items_title'] ?? null;
+        $baseData['right_items_title'] = $question['right_items_title'] ?? null;
         $baseData['answers'] = $cleanedAnswers;
 
         $this->repository->createMatchingQuestion($baseData);

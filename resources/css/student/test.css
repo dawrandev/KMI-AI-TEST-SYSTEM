@@ -435,13 +435,16 @@ body {
 }
 
 .variant-card.selected {
-    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-    border-color: #1d4ed8;
-    color: white;
+    background: linear-gradient(
+        135deg,
+        var(--primary-color),
+        var(--secondary-color)
+    ) !important;
+    border-color: var(--primary-color) !important;
+    color: white !important;
     transform: scale(1.02);
-    box-shadow: 0 12px 30px rgba(59, 130, 246, 0.3);
+    box-shadow: 0 12px 30px rgba(99, 102, 241, 0.3);
 }
-
 .variant-card.disabled {
     opacity: 0.6;
     cursor: not-allowed;
