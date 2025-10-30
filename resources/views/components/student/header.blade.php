@@ -11,9 +11,6 @@
             </button>
             <div class="navbar-collapse justify-content-end collapse hidenav" id="navbarDefault">
                 <ul class="navbar-nav navbar_nav_modify" id="scroll-spy">
-                    <!-- <li class="nav-item">
-                            <a class="nav-link" href="{{ route('student.home') }}">{{ __('Home')}}</a>
-                        </li> -->
                     <li class="nav-item d-flex justify-content-center">
                         <form method="POST" action="{{ route('logout') }}" class="d-inline m-0 p-0">
                             @csrf
@@ -22,22 +19,6 @@
                                 <i class="icofont icofont-logout me-2"></i> {{ __('Logout') }}
                             </button>
                         </form>
-                    </li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" id="langDropdown" role="button"
-                            data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="flag-icon flag-icon-{{ app()->getLocale() }}"></i>
-                            {{ strtoupper(app()->getLocale()) }}
-                        </a>
-                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="langDropdown">
-                            <li>
-                                @foreach(config('app.locales') as $code => $name)
-                                <a class="dropdown-item" href="{{ route('set.locale', $code) }}">
-                                    {{ $name }}
-                                </a>
-                                @endforeach
-                            </li>
-                        </ul>
                     </li>
                 </ul>
             </div>

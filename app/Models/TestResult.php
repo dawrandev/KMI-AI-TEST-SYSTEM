@@ -10,6 +10,7 @@ class TestResult extends Model
         'test_assignment_id',
         'student_id',
         'score',
+        'grade',
         'total_questions',
         'correct_answers',
         'started_at',

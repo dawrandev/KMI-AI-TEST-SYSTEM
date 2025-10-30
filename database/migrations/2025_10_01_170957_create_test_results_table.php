@@ -16,6 +16,7 @@ return new class extends Migration
             $table->foreignId('test_assignment_id')->constrained('test_assignments')->onDelete('cascade');
             $table->foreignId('student_id')->constrained('students')->onDelete('cascade');
             $table->integer('score')->default(0);
+            $table->integer('grade')->nullable();
             $table->integer('total_questions')->default(0);
             $table->integer('correct_answers')->default(0);
             $table->timestamp('started_at')->useCurrent();

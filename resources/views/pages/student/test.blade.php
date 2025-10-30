@@ -102,17 +102,21 @@
                                                 @endif
 
 
-                                                <!-- MATCHING: Show left and right items -->
+                                                <!-- MATCHING: Show left and right items in Question Card -->
                                                 @if($question->type === 'matching')
-                                                <div class="matching-container">
+                                                @php
+                                                $leftItems = $question->matchingPairs()->where('side', 'left')->orderBy('order')->get();
+                                                $rightItems = $question->matchingPairs()->where('side', 'right')->orderBy('order')->get();
+                                                @endphp
+                                                <div class="matching-container mt-4">
                                                     <div class="row">
                                                         <div class="col-md-6 mb-3">
                                                             <div class="matching-column left">
-                                                                <h6 class="text-primary mb-3">{{ __('Left Side') }}</h6>
-                                                                @foreach($question->matchingPairs()->where('side', 'left')->orderBy('order')->get() as $item)
-                                                                <div class="matching-item">
-                                                                    <span class="matching-key">{{ $item->key }}.</span>
-                                                                    <span class="math-content">{!! $item->text !!}</span>
+                                                                <h6 class="text-primary mb-3">{{ $question->left_items_title ?? __('Left Side') }}</h6>
+                                                                @foreach($leftItems as $item)
+                                                                <div class="matching-item mb-2 p-2 bg-light rounded border-start border-primary border-3 text-dark">
+                                                                    <span class="matching-key fw-bold text-primary">{{ $item->key }}.</span>
+                                                                    <span class="math-content ms-2">{!! $item->text !!}</span>
                                                                 </div>
                                                                 @endforeach
                                                             </div>
@@ -120,17 +124,18 @@
 
                                                         <div class="col-md-6 mb-3">
                                                             <div class="matching-column right">
-                                                                <h6 class="text-success mb-3">{{ __('Right Side') }}</h6>
-                                                                @foreach($question->matchingPairs()->where('side', 'right')->orderBy('order')->get() as $item)
-                                                                <div class="matching-item">
-                                                                    <span class="matching-key text-success">{{ $item->key }})</span>
-                                                                    <span class="math-content">{!! $item->text !!}</span>
+                                                                <h6 class="text-success mb-3">{{ $question->right_items_title ?? __('Right Side') }}</h6>
+                                                                @foreach($rightItems as $item)
+                                                                <div class="matching-item mb-2 p-2 bg-light rounded border-start border-success border-3 text-dark">
+                                                                    <span class="matching-key fw-bold text-success">{{ $item->key }})</span>
+                                                                    <span class="math-content ms-2">{!! $item->text !!}</span>
                                                                 </div>
                                                                 @endforeach
                                                             </div>
                                                         </div>
                                                     </div>
                                                 </div>
+
                                                 @endif
 
 
@@ -230,54 +235,6 @@
                                                 <input type="hidden"
                                                     id="studentAnswerId{{ $question->id }}"
                                                     value="{{ $studentAnswer?->id ?? '' }}">
-
-                                                <!-- Matching Elements Display -->
-                                                <div class="matching-container mb-4">
-                                                    <h6 class="text-primary mb-3">
-                                                        <i class="icofont icofont-link me-2"></i>
-                                                        {{ __('Matching Elements') }}
-                                                    </h6>
-
-                                                    <div class="row">
-                                                        <!-- Left Side -->
-                                                        <div class="col-md-6 mb-3">
-                                                            <div class="card border-primary">
-                                                                <div class="card-header bg-primary text-white">
-                                                                    <strong>{{ $question->left_items_title ?? __('Left Side') }}</strong>
-                                                                </div>
-                                                                <div class="card-body">
-                                                                    @forelse($leftItems as $item)
-                                                                    <div class="mb-3 p-2 bg-light rounded border-start border-primary border-3">
-                                                                        <strong class="text-primary">{{ $item->key }}.</strong>
-                                                                        <span class="ms-2">{{ $item->text }}</span>
-                                                                    </div>
-                                                                    @empty
-                                                                    <p class="text-muted">{{ __('No items found') }}</p>
-                                                                    @endforelse
-                                                                </div>
-                                                            </div>
-                                                        </div>
-
-                                                        <!-- Right Side -->
-                                                        <div class="col-md-6 mb-3">
-                                                            <div class="card border-success">
-                                                                <div class="card-header bg-success text-white">
-                                                                    <strong>{{ $question->right_items_title ?? __('Right Side') }}</strong>
-                                                                </div>
-                                                                <div class="card-body">
-                                                                    @forelse($rightItems as $item)
-                                                                    <div class="mb-3 p-2 bg-light rounded border-start border-success border-3">
-                                                                        <strong class="text-success">{{ $item->key }})</strong>
-                                                                        <span class="ms-2">{{ $item->text }}</span>
-                                                                    </div>
-                                                                    @empty
-                                                                    <p class="text-muted">{{ __('No items found') }}</p>
-                                                                    @endforelse
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
 
                                                 <!-- Matching Answer Selection -->
                                                 <div class="answers-container">

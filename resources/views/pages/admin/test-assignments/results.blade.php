@@ -173,8 +173,8 @@
 
                             <!-- Started At -->
                             <td class="text-center">
-                                @if($result->start_time)
-                                <small>{{ $result->start_time->format('d.m.Y H:i') }}</small>
+                                @if($result->started_at)
+                                <small>{{ $result->started_at->format('d.m.Y H:i') }}</small>
                                 @else
                                 <span class="text-muted">-</span>
                                 @endif

@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Log;
 
 class StudentTestController extends Controller
 {
@@ -320,7 +321,7 @@ class StudentTestController extends Controller
         $validated = $request->validate([
             'student_answer_id' => 'required|exists:student_answers,id',
             'answer_id' => 'nullable|exists:answers,id',
-            'answer_ids' => 'nullable|string', // ✅ Multiple answers support
+            'answer_ids' => 'nullable|string',
             'answer_text' => 'nullable|string',
             'question_type' => 'required|in:single_choice,matching,sequence'
         ]);
@@ -328,43 +329,59 @@ class StudentTestController extends Controller
         $studentAnswer = StudentAnswer::with('question.answers')->findOrFail($validated['student_answer_id']);
         $question = $studentAnswer->question;
         $isCorrect = false;
-        $partialScore = 0; // ✅ For multiple choice partial scoring
+        $partialScore = 0;
+
+        Log::info('=== SUBMIT ANSWER DEBUG ===');
+        Log::info('Student Answer ID: ' . $validated['student_answer_id']);
+        Log::info('Question Type: ' . $validated['question_type']);
 
         if ($validated['question_type'] === 'single_choice') {
-            // ✅ Handle both single and multiple choice
             if (!empty($validated['answer_ids'])) {
-                // Multiple choice - comma separated IDs with partial scoring
+                // Multiple choice
                 $selectedAnswerIds = array_map('intval', explode(',', $validated['answer_ids']));
                 $correctAnswerIds = $question->answers()->where('is_correct', true)->pluck('id')->toArray();
                 $totalCorrectAnswers = count($correctAnswerIds);
 
-                // Calculate how many selected answers are correct
+                Log::info('Multiple Choice Question');
+                Log::info('Selected IDs: ' . json_encode($selectedAnswerIds));
+                Log::info('Correct IDs: ' . json_encode($correctAnswerIds));
+                Log::info('Total Correct Answers: ' . $totalCorrectAnswers);
+
                 $correctSelectedCount = count(array_intersect($selectedAnswerIds, $correctAnswerIds));
                 $incorrectSelectedCount = count(array_diff($selectedAnswerIds, $correctAnswerIds));
 
-                // Partial score calculation
+                Log::info('Correct Selected: ' . $correctSelectedCount);
+                Log::info('Incorrect Selected: ' . $incorrectSelectedCount);
+
                 if ($totalCorrectAnswers > 0) {
-                    // Give points for correct selections, deduct for incorrect selections
                     $partialScore = max(0, ($correctSelectedCount - $incorrectSelectedCount) / $totalCorrectAnswers);
-                    $partialScore = round($partialScore * 100, 2); // Convert to percentage (0-100)
+                    $partialScore = round($partialScore * 100, 2);
                 }
 
-                // Full credit only if all correct answers selected and no wrong answers
+                Log::info('Partial Score: ' . $partialScore);
+
                 sort($selectedAnswerIds);
                 sort($correctAnswerIds);
                 $isCorrect = ($selectedAnswerIds === $correctAnswerIds);
 
+                Log::info('Is Fully Correct: ' . ($isCorrect ? 'YES' : 'NO'));
+
                 $studentAnswer->update([
                     'answer_id' => null,
-                    'answer_text' => $validated['answer_ids'], // Store as comma-separated
+                    'answer_text' => $validated['answer_ids'],
                     'is_correct' => $isCorrect,
-                    'partial_score' => $partialScore // ✅ Store partial score
+                    'partial_score' => $partialScore
                 ]);
             } else {
-                // Single choice - one answer ID (binary: correct or incorrect)
+                // Single choice
                 $answer = \App\Models\Answer::find($validated['answer_id']);
                 $isCorrect = $answer && $answer->is_correct;
                 $partialScore = $isCorrect ? 100 : 0;
+
+                Log::info('Single Choice Question');
+                Log::info('Answer ID: ' . $validated['answer_id']);
+                Log::info('Is Correct: ' . ($isCorrect ? 'YES' : 'NO'));
+                Log::info('Partial Score: ' . $partialScore);
 
                 $studentAnswer->update([
                     'answer_id' => $validated['answer_id'],
@@ -413,6 +430,8 @@ class StudentTestController extends Controller
             ]);
         }
 
+        Log::info('=========================');
+
         return response()->json([
             'success' => true,
             'is_correct' => $isCorrect,
@@ -431,51 +450,127 @@ class StudentTestController extends Controller
 
     public function finishTest($testResult)
     {
-        // ✅ Calculate total score using partial scores
-        $studentAnswers = StudentAnswer::where('test_result_id', $testResult->id)->get();
+        // ✅ Force fresh query to get latest data from database
+        $studentAnswers = StudentAnswer::where('test_result_id', $testResult->id)
+            ->get()
+            ->fresh(); // Force reload from database
 
         $totalQuestions = $studentAnswers->count();
         $totalScore = 0;
         $correctAnswers = 0;
 
+        Log::info('=== FINISH TEST DEBUG ===');
+        Log::info('Test Result ID: ' . $testResult->id);
+        Log::info('Total Questions: ' . $totalQuestions);
+
         if ($totalQuestions == 0) {
+            Log::warning('No questions found!');
             $testResult->update([
                 'status' => 'completed',
                 'completed_at' => now(),
                 'correct_answers' => 0,
-                'score' => 0
+                'score' => 0,
+                'grade' => null
             ]);
             return $testResult;
         }
 
-        foreach ($studentAnswers as $studentAnswer) {
-            // ✅ Handle null partial_score (for old data or if not set)
+        foreach ($studentAnswers as $index => $studentAnswer) {
+            // ✅ Reload this specific record to ensure we have latest data
+            $studentAnswer->refresh();
+
             $partialScore = $studentAnswer->partial_score;
 
-            // If partial_score is null, calculate it based on is_correct
-            if ($partialScore === null) {
-                $partialScore = $studentAnswer->is_correct ? 100 : 0;
+            Log::info('Question #' . ($index + 1) . ': ID=' . $studentAnswer->question_id);
+
+            Log::info("  is_correct: " . ($studentAnswer->is_correct ? 'true' : 'false'));
+            Log::info("  partial_score (DB): " . ($partialScore === null ? 'NULL' : $partialScore));
+            Log::info("  answer_id: " . ($studentAnswer->answer_id ?? 'NULL'));
+            Log::info("  answer_text: " . ($studentAnswer->answer_text ?? 'NULL'));
+
+            if ($partialScore === null || $partialScore == 0) {
+                // Recalculate if needed
+                if ($studentAnswer->is_correct) {
+                    $partialScore = 100;
+                } else if ($studentAnswer->answer_text && strpos($studentAnswer->answer_text, ',') !== false) {
+                    // It's a multiple choice with comma-separated answers
+                    // Try to recalculate
+                    $question = $studentAnswer->question()->with('answers')->first();
+                    if ($question && $question->type === 'single_choice') {
+                        $selectedAnswerIds = array_map('intval', explode(',', $studentAnswer->answer_text));
+                        $correctAnswerIds = $question->answers()->where('is_correct', true)->pluck('id')->toArray();
+                        $totalCorrectAnswers = count($correctAnswerIds);
+
+                        if ($totalCorrectAnswers > 1) {
+                            $correctSelectedCount = count(array_intersect($selectedAnswerIds, $correctAnswerIds));
+                            $incorrectSelectedCount = count(array_diff($selectedAnswerIds, $correctAnswerIds));
+
+                            $partialScore = max(0, ($correctSelectedCount - $incorrectSelectedCount) / $totalCorrectAnswers);
+                            $partialScore = round($partialScore * 100, 2);
+
+                            // Update the database
+                            $studentAnswer->update(['partial_score' => $partialScore]);
+
+                            Log::info("  partial_score (RECALCULATED): {$partialScore}");
+                        }
+                    }
+                }
+
+                Log::info("  partial_score (final): {$partialScore}");
             }
 
-            $totalScore += floatval($partialScore);
+            $partialScoreFloat = floatval($partialScore);
+            $totalScore += $partialScoreFloat;
 
-            // Count as correct only if 100% correct
+            Log::info("  partial_score (float): {$partialScoreFloat}");
+            Log::info("  running total: {$totalScore}");
+
             if ($studentAnswer->is_correct) {
                 $correctAnswers++;
             }
         }
 
-        // Calculate final score as percentage
         $finalScore = round($totalScore / $totalQuestions, 2);
+
+        // ✅ Calculate grade based on score
+        $grade = $this->calculateGrade($finalScore);
+
+        Log::info('--- FINAL CALCULATION ---');
+        Log::info('Total Score Sum: ' . $totalScore);
+        Log::info('Total Questions: ' . $totalQuestions);
+        Log::info('Final Score: ' . $finalScore . '%');
+        Log::info('Grade: ' . ($grade ?? 'N/A'));
+        Log::info('Correct Answers: ' . $correctAnswers);
+        Log::info('=========================');
 
         $testResult->update([
             'status' => 'completed',
             'completed_at' => now(),
             'correct_answers' => $correctAnswers,
-            'score' => $finalScore
+            'score' => $finalScore,
+            'grade' => $grade
         ]);
 
         return $testResult;
+    }
+
+    /**
+     * Calculate grade based on score
+     * 
+     * @param float $score
+     * @return int|null
+     */
+    private function calculateGrade($score)
+    {
+        if ($score >= 90) {
+            return 5;
+        } elseif ($score >= 70) {
+            return 4;
+        } elseif ($score >= 60) {
+            return 3;
+        }
+
+        return null; // Failed - no grade
     }
 
     public function submitTest(Request $request, $id)

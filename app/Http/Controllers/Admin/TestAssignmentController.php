@@ -375,8 +375,12 @@ class TestAssignmentController extends Controller
     public function downloadPdf($testAssignmentId, $testResultId)
     {
         $testAssignment = TestAssignment::findOrFail($testAssignmentId);
-        $testResult = TestResult::findOrFail($testResultId);
+        $testResult = TestResult::where('id', $testResultId)
+            ->where('test_assignment_id', $testAssignmentId)
+            ->with('student.user')
+            ->firstOrFail();
 
+        // Set locale based on test language
         if ($testAssignment->language_id == 1) {
             app()->setLocale('kk');
         } elseif ($testAssignment->language_id == 2) {
@@ -385,20 +389,107 @@ class TestAssignmentController extends Controller
             app()->setLocale('ru');
         }
 
+        // Get student answers with all relationships
         $studentAnswers = StudentAnswer::where('test_result_id', $testResult->id)
-            ->with(['question.answers', 'answer'])
+            ->with([
+                'question' => function ($query) use ($testAssignment) {
+                    $query->where('language_id', $testAssignment->language_id);
+                },
+                'question.answers' => function ($query) use ($testAssignment) {
+                    $query->where('language_id', $testAssignment->language_id)
+                        ->orderBy('order', 'asc');
+                },
+                'question.matchingPairs' => function ($query) {
+                    $query->orderBy('order', 'asc');
+                },
+                'answer'
+            ])
             ->get();
 
+        // Process answers for different question types
+        $studentAnswers = $studentAnswers->map(function ($studentAnswer) use ($testAssignment) {
+            $question = $studentAnswer->question;
+
+            if (!$question) {
+                return $studentAnswer;
+            }
+
+            // Decode text preserving math formulas
+            if ($question->text) {
+                $question->text = $this->decodePreservingMath($question->text);
+            }
+
+            if ($question->answers) {
+                $question->answers = $question->answers->map(function ($answer) {
+                    if ($answer->text) {
+                        $answer->text = $this->decodePreservingMath($answer->text);
+                    }
+                    return $answer;
+                });
+            }
+
+            if ($question->matchingPairs) {
+                $question->matchingPairs = $question->matchingPairs->map(function ($pair) {
+                    if ($pair->text) {
+                        $pair->text = $this->decodePreservingMath($pair->text);
+                    }
+                    return $pair;
+                });
+            }
+
+            // Process matching type
+            if ($question->type === 'matching' && $studentAnswer->answer_text) {
+                $studentAnswer->parsed_matching = $this->parseMatchingAnswer($studentAnswer->answer_text);
+
+                $correctAnswer = $question->answers->where('is_correct', true)->first();
+                if ($correctAnswer) {
+                    $studentAnswer->correct_matching = $this->parseMatchingAnswer($correctAnswer->text);
+                }
+            }
+
+            // Process sequence type
+            if ($question->type === 'sequence' && $studentAnswer->answer_text) {
+                // Student's answer (sequence of IDs)
+                $studentAnswer->parsed_sequence = array_map('intval', explode(',', $studentAnswer->answer_text));
+
+                // Correct sequence: sort by ID, get orders
+                $studentAnswer->correct_sequence = $question->answers
+                    ->sortBy('id')
+                    ->pluck('order')
+                    ->values()
+                    ->toArray();
+
+                // Map IDs to orders for display
+                $answerIdToOrder = $question->answers->pluck('order', 'id')->toArray();
+                $studentAnswer->id_to_order_map = $answerIdToOrder;
+
+                // Convert student's answer to display numbers
+                $studentAnswer->parsed_sequence_orders = array_map(function ($id) use ($answerIdToOrder) {
+                    return $answerIdToOrder[$id] ?? '?';
+                }, $studentAnswer->parsed_sequence);
+            }
+
+            return $studentAnswer;
+        });
+
+        // Generate PDF
         $pdf = Pdf::loadView('pages.admin.test-assignments.student-pdf', [
             'testAssignment' => $testAssignment,
             'testResult' => $testResult,
             'studentAnswers' => $studentAnswers
         ]);
 
-        $filename = "test_result_{$testResult->student->full_name}_{$testAssignment->id}.pdf";
+        // Configure PDF options
+        $pdf->setPaper('a4', 'portrait');
+        $pdf->setOption('enable-local-file-access', true);
+
+        // Generate filename
+        $studentName = str_replace(' ', '_', $testResult->student->full_name);
+        $date = now()->format('Y-m-d');
+        $filename = "test_result_{$studentName}_{$date}.pdf";
+
         return $pdf->download($filename);
     }
-
     public function exportExcel($testAssignment)
     {
         $testAssignment = TestAssignment::findOrFail($testAssignment);

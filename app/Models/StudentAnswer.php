@@ -14,10 +14,12 @@ class StudentAnswer extends Model
         'answer_id',
         'answer_text',
         'is_correct',
+        'partial_score',
     ];
 
     protected $casts = [
         'is_correct' => 'boolean',
+        'partial_score' => 'decimal:2',
     ];
 
     public function testResult()

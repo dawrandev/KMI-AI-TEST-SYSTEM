@@ -175,7 +175,7 @@
                                 <div class="text-xs font-weight-bold text-primary text-uppercase mb-2">
                                     {{ __('Total Students') }}
                                 </div>
-                                <div class="display-6 font-weight-bold text-gray-800">
+                                <div class="fs-4 font-weight-bold text-gray-800">
                                     {{ $statistics['total_students'] }}
                                 </div>
                             </div>
@@ -196,7 +196,7 @@
                                 <div class="text-xs font-weight-bold text-success text-uppercase mb-2">
                                     {{ __('Completed') }}
                                 </div>
-                                <div class="display-6 font-weight-bold text-gray-800">
+                                <div class="fs-4 font-weight-bold text-gray-800">
                                     {{ $statistics['completed'] }}
                                 </div>
                                 <small class="text-muted">
@@ -220,7 +220,7 @@
                                 <div class="text-xs font-weight-bold text-warning text-uppercase mb-2">
                                     {{ __('In Progress') }}
                                 </div>
-                                <div class="display-6 font-weight-bold text-gray-800">
+                                <div class="fs-4 font-weight-bold text-gray-800">
                                     {{ $statistics['in_progress'] }}
                                 </div>
                                 <small class="text-muted">
@@ -244,7 +244,7 @@
                                 <div class="text-xs font-weight-bold text-info text-uppercase mb-2">
                                     {{ __('Not Started') }}
                                 </div>
-                                <div class="display-6 font-weight-bold text-gray-800">
+                                <div class="fs-4 font-weight-bold text-gray-800">
                                     {{ $statistics['not_started'] }}
                                 </div>
                                 <small class="text-muted">
@@ -270,8 +270,8 @@
                                 <i class="icofont icofont-users"></i>
                                 {{ __('Student Results') }}
                             </h5>
-                            <span class="badge bg-primary">
-                                {{ $testAssignment->testResults->count() }} {{ __('Students') }}
+                            <span class="primary">
+                                {{ __('Students Count') }}:{{ $testAssignment->testResults->count() }}
                             </span>
                         </div>
                     </div>
@@ -328,8 +328,8 @@
                                         </td>
 
                                         <td class="text-center">
-                                            @if($result->start_time)
-                                            <small>{{ $result->start_time->format('d.m.Y H:i') }}</small>
+                                            @if($result->started_at)
+                                            <small>{{ $result->started_at->format('d.m.Y H:i') }}</small>
                                             @else
                                             <span class="text-muted">-</span>
                                             @endif
@@ -345,7 +345,7 @@
 
                                         <td class="text-center">
                                             @if($result->status == 'completed')
-                                            <span class="badge bg-{{ $result->score >= 60 ? 'success' : 'danger' }} fs-6">
+                                            <span class="badge bg-{{ $result->score >= 60 ? 'success' : 'danger' }} fs-10">
                                                 {{ $result->score }}%
                                             </span>
                                             @else
