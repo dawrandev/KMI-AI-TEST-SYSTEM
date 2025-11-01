@@ -1,769 +1,256 @@
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}">
+<html>
 
 <head>
     <meta charset="utf-8">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <title>{{ __('Test Result') }} - {{ $testResult->student->full_name }}</title>
+    <title>{{ __('Test Result') }}</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
         body {
             font-family: DejaVu Sans, sans-serif;
-            font-size: 11px;
-            line-height: 1.4;
-            color: #374151;
+            font-size: 12px;
         }
 
-        .container {
-            width: 100%;
-            max-width: 100%;
-        }
-
-        /* Header */
         .header {
             text-align: center;
-            margin-bottom: 20px;
-            padding: 15px;
-            background: #f3f4f6;
-            border-bottom: 2px solid #3b82f6;
+            margin-bottom: 30px;
         }
 
-        .header h1 {
-            font-size: 18px;
-            color: #1f2937;
-            margin-bottom: 5px;
-        }
-
-        .header p {
-            font-size: 11px;
-            color: #6b7280;
-        }
-
-        /* Student Info */
-        .student-info {
-            margin-bottom: 20px;
-            padding: 15px;
-            background: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 4px;
-        }
-
-        .info-row {
-            display: table;
+        .info-table {
             width: 100%;
-            margin-bottom: 8px;
+            margin-bottom: 20px;
         }
 
-        .info-label {
-            display: table-cell;
-            width: 35%;
-            font-weight: 600;
-            color: #6b7280;
-            font-size: 10px;
+        .info-table td {
+            padding: 5px;
         }
 
-        .info-value {
-            display: table-cell;
-            width: 65%;
-            color: #1f2937;
-            font-size: 10px;
-        }
-
-        /* Test Results Summary */
         .summary {
-            margin-bottom: 20px;
+            background: #f5f5f5;
             padding: 15px;
-            background: #f9fafb;
-            border: 1px solid #e5e7eb;
-            border-radius: 4px;
+            margin-bottom: 20px;
         }
 
-        .summary-grid {
-            display: table;
-            width: 100%;
-        }
-
-        .summary-item {
-            display: table-cell;
-            width: 25%;
-            text-align: center;
-            padding: 8px;
-        }
-
-        .summary-label {
-            font-size: 9px;
-            color: #6b7280;
-            margin-bottom: 4px;
-        }
-
-        .summary-value {
-            font-size: 14px;
-            font-weight: 700;
-            color: #1f2937;
-        }
-
-        .summary-value.success {
-            color: #10b981;
-        }
-
-        .summary-value.danger {
-            color: #ef4444;
-        }
-
-        /* Questions */
-        .question-card {
+        .question {
+            margin-bottom: 25px;
             page-break-inside: avoid;
-            margin-bottom: 15px;
-            border: 1px solid #e5e7eb;
-            border-radius: 4px;
-            background: #ffffff;
         }
 
         .question-header {
-            padding: 8px 12px;
-            background: #f9fafb;
-            border-bottom: 1px solid #e5e7eb;
-        }
-
-        .question-number {
-            font-size: 10px;
-            font-weight: 600;
-            color: #6b7280;
-        }
-
-        .question-type {
-            font-size: 9px;
-            color: #9ca3af;
-            margin-left: 8px;
-        }
-
-        .question-status {
-            float: right;
-            font-size: 9px;
-            font-weight: 600;
-        }
-
-        .question-status.correct {
-            color: #10b981;
-        }
-
-        .question-status.incorrect {
-            color: #ef4444;
-        }
-
-        .question-body {
-            padding: 12px;
+            background: #e3f2fd;
+            padding: 10px;
+            margin-bottom: 10px;
+            font-weight: bold;
         }
 
         .question-text {
-            font-size: 11px;
-            line-height: 1.5;
-            color: #1f2937;
             margin-bottom: 10px;
-            font-weight: 600;
+            font-weight: bold;
         }
 
-        .question-image {
-            text-align: center;
-            margin: 10px 0;
+        .answer {
+            padding: 8px;
+            margin-bottom: 5px;
+            border: 1px solid #ddd;
         }
 
-        .question-image img {
-            max-width: 100%;
-            max-height: 200px;
-            border: 1px solid #e5e7eb;
-            border-radius: 4px;
+        .correct {
+            background: #c8e6c9;
+            border-color: #4caf50;
         }
 
-        /* Answer Options (Single/Multiple Choice) */
-        .answer-option {
-            display: table;
-            width: 100%;
-            padding: 6px 8px;
-            margin-bottom: 4px;
-            border: 1px solid #e5e7eb;
-            border-radius: 3px;
-            font-size: 10px;
+        .wrong {
+            background: #ffcdd2;
+            border-color: #f44336;
         }
 
-        .answer-option.correct {
-            background: #f0fdf4;
-            border-color: #d1fae5;
-            border-left: 3px solid #10b981;
+        .selected {
+            font-weight: bold;
         }
 
-        .answer-option.selected {
-            background: #fff7ed;
-            border-color: #fed7aa;
-        }
-
-        .answer-option.selected.correct {
-            background: #f0fdf4;
-            border-color: #d1fae5;
-            border-left: 3px solid #10b981;
-        }
-
-        .answer-option.selected.incorrect {
-            background: #fef2f2;
-            border-color: #fecaca;
-            border-left: 3px solid #ef4444;
-        }
-
-        .answer-marker {
-            display: table-cell;
-            width: 12px;
-            color: #10b981;
-            font-weight: 700;
-            font-size: 11px;
-        }
-
-        .answer-letter {
-            display: table-cell;
-            width: 25px;
-            color: #9ca3af;
-            font-weight: 600;
-        }
-
-        .answer-text {
-            display: table-cell;
-            color: #374151;
-        }
-
-        .answer-icons {
-            display: table-cell;
-            width: 40px;
-            text-align: right;
-            font-size: 10px;
-        }
-
-        /* Matching */
-        .matching-container {
-            margin-top: 10px;
-        }
-
-        .matching-grid {
-            display: table;
-            width: 100%;
-            margin-bottom: 10px;
-        }
-
-        .matching-column {
-            display: table-cell;
-            width: 50%;
-            vertical-align: top;
-            padding: 0 5px;
+        /* Matching styles */
+        .matching-section {
+            margin: 15px 0;
         }
 
         .matching-title {
-            font-size: 10px;
-            font-weight: 600;
-            margin-bottom: 6px;
-            padding-bottom: 4px;
-            border-bottom: 1px solid #e5e7eb;
+            font-weight: bold;
+            margin: 10px 0 5px 0;
+            color: #1976d2;
         }
 
-        .matching-title.left {
-            color: #3b82f6;
-        }
-
-        .matching-title.right {
-            color: #10b981;
+        .matching-items {
+            margin-bottom: 15px;
         }
 
         .matching-item {
-            padding: 5px 8px;
-            margin-bottom: 4px;
-            background: #f9fafb;
-            border: 1px solid #e5e7eb;
-            border-radius: 3px;
-            font-size: 9px;
-        }
-
-        .matching-item.left {
-            border-left: 3px solid #3b82f6;
-        }
-
-        .matching-item.right {
-            border-left: 3px solid #10b981;
-        }
-
-        .matching-key {
-            font-weight: 700;
-        }
-
-        .matching-key.left {
-            color: #3b82f6;
-        }
-
-        .matching-key.right {
-            color: #10b981;
-        }
-
-        .matching-answers {
-            margin-top: 10px;
-        }
-
-        .matching-answer-title {
-            font-size: 9px;
-            color: #6b7280;
-            margin-bottom: 5px;
+            padding: 6px;
+            margin: 3px 0;
+            background: #f5f5f5;
+            border-left: 3px solid #1976d2;
         }
 
         .matching-pair {
-            display: table;
-            width: 100%;
-            padding: 5px 8px;
-            margin-bottom: 3px;
-            border: 1px solid #e5e7eb;
-            border-radius: 3px;
-            font-size: 9px;
+            padding: 6px;
+            margin: 3px 0;
+            border: 1px solid #ddd;
         }
 
         .matching-pair.correct {
-            background: #f0fdf4;
-            border-color: #d1fae5;
+            background: #c8e6c9;
         }
 
         .matching-pair.incorrect {
-            background: #fef2f2;
-            border-color: #fecaca;
+            background: #ffcdd2;
         }
 
-        .matching-pair-content {
-            display: table-cell;
-            color: #374151;
+        /* Sequence styles */
+        .sequence-section {
+            margin: 15px 0;
         }
 
-        .matching-pair-icon {
-            display: table-cell;
-            width: 20px;
-            text-align: right;
-            font-size: 10px;
-        }
-
-        .correct-answer-box {
-            padding: 8px;
-            background: #f0fdf4;
-            border: 1px solid #d1fae5;
-            border-radius: 3px;
-            margin-top: 8px;
-        }
-
-        .correct-answer-title {
-            font-size: 9px;
-            color: #10b981;
-            font-weight: 600;
-            margin-bottom: 4px;
-        }
-
-        .correct-answer-content {
-            font-size: 9px;
-            color: #374151;
-        }
-
-        /* Sequence */
-        .sequence-items-grid {
-            display: table;
-            width: 100%;
-            margin-bottom: 10px;
-        }
-
-        .sequence-item-wrapper {
-            display: table-cell;
-            width: 50%;
-            padding: 2px;
+        .sequence-items {
+            margin-bottom: 15px;
         }
 
         .sequence-item {
-            padding: 5px 8px;
-            background: #f9fafb;
-            border: 1px solid #e5e7eb;
-            border-left: 2px solid #3b82f6;
-            border-radius: 3px;
-            font-size: 9px;
+            padding: 6px;
+            margin: 3px 0;
+            background: #f5f5f5;
+            border-left: 2px solid #1976d2;
         }
 
-        .sequence-number {
-            color: #9ca3af;
-            font-weight: 600;
+        .sequence-answer {
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
         }
 
-        .sequence-answers {
-            margin-top: 10px;
+        .sequence-answer.correct {
+            background: #c8e6c9;
         }
 
-        .sequence-answer-row {
-            margin-bottom: 8px;
+        .sequence-answer.incorrect {
+            background: #ffcdd2;
         }
 
-        .sequence-answer-title {
-            font-size: 9px;
-            color: #6b7280;
-            margin-bottom: 5px;
-        }
-
-        .sequence-badges {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-
-        .sequence-badge {
-            display: inline-block;
-            padding: 3px 8px;
-            margin: 2px;
-            border-radius: 3px;
-            font-size: 9px;
-            font-weight: 600;
-            color: white;
-        }
-
-        .sequence-badge.correct {
-            background: #10b981;
-        }
-
-        .sequence-badge.incorrect {
-            background: #ef4444;
-        }
-
-        .sequence-arrow {
-            display: inline-block;
-            margin: 0 4px;
-            font-size: 9px;
-        }
-
-        /* Footer */
-        .footer {
-            margin-top: 30px;
-            padding-top: 15px;
-            border-top: 1px solid #e5e7eb;
-            text-align: center;
-            font-size: 9px;
-            color: #9ca3af;
-        }
-
-        /* Page break */
-        @page {
-            margin: 15mm;
-        }
-
-        .page-break {
-            page-break-after: always;
-        }
-
-        /* Retake badge */
         .retake-badge {
-            display: inline-block;
+            background: #fff3cd;
             padding: 3px 8px;
-            background: #fef3c7;
-            color: #92400e;
             border-radius: 3px;
-            font-size: 9px;
-            font-weight: 600;
-            margin-left: 8px;
+            font-size: 10px;
+            color: #856404;
         }
     </style>
 </head>
 
 <body>
-    <div class="container">
-        <!-- Header -->
-        <div class="header">
-            <h1>{{ __('Test Result') }}</h1>
-            <p>{{ $testAssignment->subject->translations->firstWhere('language_id', $testAssignment->language_id)?->name ?? __('No subject') }}</p>
+    <div class="header">
+        <h2>{{ __('Test Result') }}</h2>
+    </div>
+
+    <table class="info-table">
+        <tr>
+            <td width="50%">
+                <strong>{{ __('Student') }}:</strong> {{ $testResult->student->full_name }}
+                @if($testAssignment->is_retake)
+                <span class="retake-badge">{{ __('RETAKE') }}</span>
+                @endif
+            </td>
+            <td>
+                <strong>{{ __('Login') }}:</strong> {{ $testResult->student->user->login }}
+            </td>
+        </tr>
+        <tr>
+            <td><strong>{{ __('Group') }}:</strong> {{ $testAssignment->group?->name ?? __('No group') }}</td>
+            <td><strong>{{ __('Subject') }}:</strong> {{ $testAssignment->subject?->translations?->firstWhere('language_id', $testAssignment->language_id)?->name ?? __('No subject') }}</td>
+        </tr>
+        <tr>
+            <td colspan="2"><strong>{{ __('Test Date') }}:</strong> {{ $testAssignment->start_time->format('d.m.Y H:i') }}</td>
+        </tr>
+    </table>
+
+    <div class="summary">
+        <strong>{{ __('Score') }}:</strong> {{ $testResult->score }}%
+        ({{ $testResult->correct_answers }}/{{ $testResult->total_questions }}) |
+        <strong>{{ __('Grade') }}:</strong> {{ $testResult->grade ?? __('N/A') }} |
+        <strong>{{ __('Status') }}:</strong> {{ $testResult->score >= 60 ? __('Passed') : __('Failed') }}
+    </div>
+
+    @foreach($studentAnswers as $index => $sa)
+    @php
+    $question = $sa->question;
+    $isCorrect = $sa->is_correct;
+    $partialScore = $sa->partial_score ?? 0;
+    @endphp
+
+    <div class="question">
+        <div class="question-header">
+            <strong>{{ $index + 1 }}.</strong>
+            @if($question->type === 'single_choice')
+            {{ $isMultiple ? __('Multiple Choice') : __('Single Choice') }}
+            @elseif($question->type === 'matching')
+            {{ __('Matching') }}
+            @elseif($question->type === 'sequence')
+            {{ __('Sequence') }}
+            @endif
+            -
+            @if($isCorrect)
+            ✓ {{ __('Correct') }}
+            @if($partialScore > 0 && $partialScore < 100)
+                ({{ $partialScore }}%)
+                @endif
+                @else
+                ✗ {{ __('Incorrect') }}
+                @if($partialScore> 0)
+                ({{ $partialScore }}%)
+                @endif
+                @endif
         </div>
 
-        <!-- Student Information -->
-        <div class="student-info">
-            <div class="info-row">
-                <div class="info-label">{{ __('Student') }}:</div>
-                <div class="info-value">
-                    <strong>{{ $testResult->student->full_name }}</strong>
-                    @if($testAssignment->is_retake)
-                    <span class="retake-badge">{{ __('RETAKE') }}</span>
-                    @endif
-                </div>
-            </div>
-            <div class="info-row">
-                <div class="info-label">{{ __('Login') }}:</div>
-                <div class="info-value">{{ $testResult->student->user->login }}</div>
-            </div>
-            <div class="info-row">
-                <div class="info-label">{{ __('Group') }}:</div>
-                <div class="info-value">{{ $testAssignment->group->name }}</div>
-            </div>
-            <div class="info-row">
-                <div class="info-label">{{ __('Test Date') }}:</div>
-                <div class="info-value">{{ $testAssignment->start_time->format('d.m.Y H:i') }}</div>
-            </div>
+        <div class="question-text">{!! $question->text !!}</div>
+
+        @if($question->image)
+        <div style="text-align: center; margin: 10px 0;">
+            <img src="{{ public_path('storage/questions/' . $question->image) }}"
+                style="max-width: 100%; max-height: 200px; border: 1px solid #ddd;"
+                alt="{{ __('Question image') }}">
         </div>
+        @endif
 
-        <!-- Test Results Summary -->
-        <div class="summary">
-            <div class="summary-grid">
-                <div class="summary-item">
-                    <div class="summary-label">{{ __('Score') }}</div>
-                    <div class="summary-value {{ $testResult->score >= 60 ? 'success' : 'danger' }}">
-                        {{ $testResult->score }}%
-                    </div>
-                </div>
-                <div class="summary-item">
-                    <div class="summary-label">{{ __('Grade') }}</div>
-                    <div class="summary-value">
-                        @if($testResult->grade)
-                        {{ $testResult->grade }}
-                        @else
-                        {{ __('N/A') }}
-                        @endif
-                    </div>
-                </div>
-                <div class="summary-item">
-                    <div class="summary-label">{{ __('Correct Answers') }}</div>
-                    <div class="summary-value">
-                        {{ $testResult->correct_answers }}/{{ $testResult->total_questions }}
-                    </div>
-                </div>
-                <div class="summary-item">
-                    <div class="summary-label">{{ __('Status') }}</div>
-                    <div class="summary-value {{ $testResult->score >= 60 ? 'success' : 'danger' }}">
-                        {{ $testResult->score >= 60 ? __('Passed') : __('Failed') }}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Questions and Answers -->
-        @foreach($studentAnswers as $index => $studentAnswer)
-        @php
-        $question = $studentAnswer->question;
-        $isCorrect = $studentAnswer->is_correct;
-        $partialScore = $studentAnswer->partial_score ?? 0;
-
-        // Determine if multiple choice
-        $isMultiple = false;
-        if ($question->type === 'single_choice') {
-        $correctCount = $question->answers->where('is_correct', true)->count();
-        $isMultiple = $correctCount > 1;
-        }
-        @endphp
-
-        <div class="question-card">
-            <!-- Question Header -->
-            <div class="question-header">
-                <span class="question-number">№{{ $index + 1 }}</span>
-                <span class="question-type">
-                    @if($question->type === 'single_choice')
-                    @if($isMultiple)
-                    | {{ __('Multiple Choice') }}
-                    @else
-                    | {{ __('Single Choice') }}
-                    @endif
-                    @elseif($question->type === 'matching')
-                    | {{ __('Matching') }}
-                    @elseif($question->type === 'sequence')
-                    | {{ __('Sequence') }}
-                    @endif
-                </span>
-                <span class="question-status {{ $isCorrect ? 'correct' : 'incorrect' }}">
-                    {{ $isCorrect ? '✓ ' . __('Correct') : '✗ ' . __('Incorrect') }}
-                    @if($partialScore > 0 && $partialScore < 100)
-                        ({{ $partialScore }}%)
-                        @endif
-                        </span>
-            </div>
-
-            <div class="question-body">
-                <!-- Question Text -->
-                <div class="question-text">
-                    {!! $question->text !!}
-                </div>
-
-                <!-- Question Image -->
-                @if($question->image)
-                <div class="question-image">
-                    <img src="{{ public_path('storage/questions/' . $question->image) }}" alt="Question image">
-                </div>
-                @endif
-
-                <!-- SINGLE CHOICE OR MULTIPLE CHOICE -->
-                @if($question->type === 'single_choice')
-                @php
-                $letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
-                $selectedIds = [];
-                if ($isMultiple && $studentAnswer->answer_text) {
-                $selectedIds = array_map('intval', explode(',', $studentAnswer->answer_text));
-                }
-                @endphp
-
-                @foreach($question->answers as $answerIndex => $answer)
-                @php
-                $isSelected = $isMultiple
-                ? in_array($answer->id, $selectedIds)
-                : ($studentAnswer->answer_id == $answer->id);
-                $isAnswerCorrect = $answer->is_correct;
-
-                $class = '';
-                if ($isSelected && $isAnswerCorrect) {
-                $class = 'selected correct';
-                } elseif ($isSelected && !$isAnswerCorrect) {
-                $class = 'selected incorrect';
-                } elseif (!$isSelected && $isAnswerCorrect) {
-                $class = 'correct';
-                }
-                @endphp
-
-                <div class="answer-option {{ $class }}">
-                    @if($isAnswerCorrect)
-                    <div class="answer-marker">*</div>
-                    @endif
-                    <div class="answer-letter">{{ $letters[$answerIndex] }}.</div>
-                    <div class="answer-text">{!! $answer->text !!}</div>
-                    <div class="answer-icons">
-                        @if($isSelected)
-                        <span style="color: #9ca3af;">→</span>
-                        @endif
-                        @if($isAnswerCorrect)
-                        <span style="color: #10b981;">✓</span>
-                        @endif
-                        @if($isSelected && !$isAnswerCorrect)
-                        <span style="color: #ef4444;">✗</span>
-                        @endif
-                    </div>
-                </div>
-                @endforeach
-                @endif
-
-                <!-- MATCHING TYPE -->
-                @if($question->type === 'matching')
-                @php
-                $leftItems = $question->matchingPairs->where('side', 'left')->sortBy('order');
-                $rightItems = $question->matchingPairs->where('side', 'right')->sortBy('order');
-                @endphp
-
-                <div class="matching-container">
-                    <!-- Show left and right items -->
-                    <div class="matching-grid">
-                        <div class="matching-column">
-                            <div class="matching-title left">{{ $question->left_items_title ?? __('Left Side') }}</div>
-                            @foreach($leftItems as $item)
-                            <div class="matching-item left">
-                                <span class="matching-key left">{{ $item->key }}.</span>
-                                {!! $item->text !!}
-                            </div>
-                            @endforeach
-                        </div>
-                        <div class="matching-column">
-                            <div class="matching-title right">{{ $question->right_items_title ?? __('Right Side') }}</div>
-                            @foreach($rightItems as $item)
-                            <div class="matching-item right">
-                                <span class="matching-key right">{{ $item->key }})</span>
-                                {!! $item->text !!}
-                            </div>
-                            @endforeach
-                        </div>
-                    </div>
-
-                    <div class="matching-answers">
-                        <!-- Student Answer -->
-                        @if(isset($studentAnswer->parsed_matching) && count($studentAnswer->parsed_matching) > 0)
-                        <div class="matching-answer-title">{{ __('Student Answer') }}:</div>
-                        @foreach($studentAnswer->parsed_matching as $left => $right)
-                        @php
-                        $isMatchCorrect = isset($studentAnswer->correct_matching[$left]) && $studentAnswer->correct_matching[$left] == $right;
-                        @endphp
-                        <div class="matching-pair {{ $isMatchCorrect ? 'correct' : 'incorrect' }}">
-                            <div class="matching-pair-content">
-                                {{ $left }} → {{ $right }}
-                            </div>
-                            <div class="matching-pair-icon">
-                                {{ $isMatchCorrect ? '✓' : '✗' }}
-                            </div>
-                        </div>
-                        @endforeach
-                        @endif
-
-                        <!-- Correct Answer -->
-                        @if(isset($studentAnswer->correct_matching))
-                        <div class="correct-answer-box">
-                            <div class="correct-answer-title">{{ __('Correct Answer') }}:</div>
-                            <div class="correct-answer-content">
-                                @foreach($studentAnswer->correct_matching as $left => $right)
-                                {{ $left }}-{{ $right }}{{ !$loop->last ? ', ' : '' }}
-                                @endforeach
-                            </div>
-                        </div>
-                        @endif
-                    </div>
-                </div>
-                @endif
-
-                <!-- SEQUENCE TYPE -->
-                @if($question->type === 'sequence')
-                <div class="matching-container">
-                    <!-- Show items to order -->
-                    <div class="matching-answer-title">{{ __('Items to Order') }}:</div>
-                    <div class="sequence-items-grid">
-                        @foreach($question->answers as $seqItem)
-                        <div class="sequence-item-wrapper">
-                            <div class="sequence-item">
-                                <span class="sequence-number">{{ $loop->iteration }}.</span>
-                                {!! $seqItem->text !!}
-                            </div>
-                        </div>
-                        @endforeach
-                    </div>
-
-                    <div class="sequence-answers">
-                        <!-- Student Sequence -->
-                        @if(isset($studentAnswer->parsed_sequence_orders))
-                        <div class="sequence-answer-row">
-                            <div class="sequence-answer-title">{{ __('Student Sequence') }}:</div>
-                            <div class="sequence-badges">
-                                @foreach($studentAnswer->parsed_sequence_orders as $displayNumber)
-                                <span class="sequence-badge {{ $isCorrect ? 'correct' : 'incorrect' }}">
-                                    {{ $displayNumber }}
-                                </span>
-                                @if(!$loop->last)
-                                <span class="sequence-arrow" style="color: {{ $isCorrect ? '#10b981' : '#ef4444' }};">→</span>
-                                @endif
-                                @endforeach
-                            </div>
-                        </div>
-                        @endif
-
-                        <!-- Correct Sequence -->
-                        @if(isset($studentAnswer->correct_sequence))
-                        <div class="sequence-answer-row">
-                            <div class="correct-answer-box">
-                                <div class="correct-answer-title">{{ __('Correct Sequence') }}:</div>
-                                <div class="sequence-badges">
-                                    @foreach($studentAnswer->correct_sequence as $order)
-                                    <span class="sequence-badge correct">{{ $order }}</span>
-                                    @if(!$loop->last)
-                                    <span class="sequence-arrow" style="color: #10b981;">→</span>
-                                    @endif
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
-                        @endif
-                    </div>
-                </div>
-                @endif
-            </div>
+        @if($question->type === 'single_choice')
+        @foreach($question->answers as $answerIndex => $answer)
+        <div class="answer {{ $class }}">
+            {{ $letters[$answerIndex] }}. {!! $answer->text !!}
+            @if($isSelected) ← {{ __('Student answer') }} @endif
+            @if($isAnswerCorrect) ✓ {{ __('Correct answer') }} @endif
         </div>
         @endforeach
+        @endif
 
-        <!-- Footer -->
-        <div class="footer">
-            <p>{{ __('Generated on') }}: {{ now()->format('d.m.Y H:i') }}</p>
-            <p>{{ config('app.name') }}</p>
+        @if($question->type === 'matching')
+        <div class="matching-section">
+            <div class="matching-items">
+                <div class="matching-title">{{ $question->left_items_title ?? __('Left Side') }}:</div>
+                <div class="matching-title" style="margin-top: 10px;">{{ $question->right_items_title ?? __('Right Side') }}:</div>
+            </div>
+
+            <strong>{{ __('Student Answer') }}:</strong>
+            <strong>{{ __('Correct Answer') }}:</strong>
         </div>
+        @endif
+
+        @if($question->type === 'sequence')
+        <div class="sequence-section">
+            <strong>{{ __('Items to Order') }}:</strong>
+            <strong>{{ __('Student Sequence') }}:</strong>
+            <strong>{{ __('Correct Sequence') }}:</strong>
+        </div>
+        @endif
+    </div>
+    @endforeach
+
+    <div style="margin-top: 30px; text-align: center; font-size: 10px; color: #666;">
+        {{ __('Generated on') }}: {{ now()->format('d.m.Y H:i') }} | {{ config('app.name') }}
     </div>
 </body>
 

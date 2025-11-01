@@ -364,7 +364,7 @@
                                         <td class="text-center">
                                             @if($result->status == 'completed')
                                             <a href="{{ route('admin.test-assignments.student-detail', ['testAssignment' => $testAssignment, 'testResult' => $result]) }}"
-                                                class="btn btn-sm btn-info"
+                                                class="btn btn-sm btn-outline-info"
                                                 title="{{ __('View Details') }}">
                                                 <i class="icofont icofont-eye"></i>
                                             </a>

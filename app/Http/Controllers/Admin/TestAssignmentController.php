@@ -414,15 +414,17 @@ class TestAssignmentController extends Controller
                 return $studentAnswer;
             }
 
-            // Decode text preserving math formulas
+            // Decode text and convert LaTeX to readable format
             if ($question->text) {
                 $question->text = $this->decodePreservingMath($question->text);
+                $question->text = $this->convertLatexToText($question->text);
             }
 
             if ($question->answers) {
                 $question->answers = $question->answers->map(function ($answer) {
                     if ($answer->text) {
                         $answer->text = $this->decodePreservingMath($answer->text);
+                        $answer->text = $this->convertLatexToText($answer->text);
                     }
                     return $answer;
                 });
@@ -432,6 +434,7 @@ class TestAssignmentController extends Controller
                 $question->matchingPairs = $question->matchingPairs->map(function ($pair) {
                     if ($pair->text) {
                         $pair->text = $this->decodePreservingMath($pair->text);
+                        $pair->text = $this->convertLatexToText($pair->text);
                     }
                     return $pair;
                 });
@@ -490,6 +493,71 @@ class TestAssignmentController extends Controller
 
         return $pdf->download($filename);
     }
+
+    private function convertLatexToText($text)
+    {
+        // Save original text for debugging
+        $original = $text;
+
+        // \lim_{x \rightarrow a} ni lim(x→a) ga
+        $text = preg_replace('/\\\\lim_\{([^}]+)\s+\\\\rightarrow\s+([^}]+)\}/', 'lim($1→$2)', $text);
+
+        // x^{2} ni x² ga (superscript)
+        $text = preg_replace('/([a-zA-Z0-9]+)\\^\{2\}/', '$1²', $text);
+        $text = preg_replace('/([a-zA-Z0-9]+)\\^\{3\}/', '$1³', $text);
+        $text = preg_replace('/([a-zA-Z0-9]+)\\^\{([0-9])\}/', '$1^$2', $text);
+
+        // x_{2} ni x₂ ga (subscript)
+        $text = preg_replace('/([a-zA-Z0-9]+)_\{([0-9])\}/', '$1₂', $text);
+
+        // \left( \right) ni oddiy qavslarga
+        $text = str_replace(
+            ['\left(', '\right)', '\left[', '\right]', '\left\{', '\right\}'],
+            ['(', ')', '[', ']', '{', '}'],
+            $text
+        );
+
+        // \frac{a}{b} ni (a)/(b) ga
+        $text = preg_replace('/\\\\frac\{([^}]+)\}\{([^}]+)\}/', '($1)/($2)', $text);
+
+        // \sqrt{x} ni √(x) ga
+        $text = preg_replace('/\\\\sqrt\{([^}]+)\}/', '√($1)', $text);
+
+        // Integral
+        $text = preg_replace('/\\\\int_\{([^}]+)\}\\^\{([^}]+)\}/', '∫($1→$2)', $text);
+        $text = str_replace('\\int', '∫', $text);
+
+        // Sum
+        $text = preg_replace('/\\\\sum_\{([^}]+)\}\\^\{([^}]+)\}/', 'Σ($1→$2)', $text);
+        $text = str_replace('\\sum', 'Σ', $text);
+
+        // Matematik operatorlar
+        $text = str_replace(['\cdot', '\times', '\div'], ['·', '×', '÷'], $text);
+        $text = str_replace(['\leq', '\geq', '\neq'], ['≤', '≥', '≠'], $text);
+        $text = str_replace(['\approx', '\equiv', '\sim'], ['≈', '≡', '∼'], $text);
+
+        // Yunon harflari
+        $text = str_replace(
+            ['\alpha', '\beta', '\gamma', '\delta', '\pi', '\theta'],
+            ['α', 'β', 'γ', 'δ', 'π', 'θ'],
+            $text
+        );
+
+        // \( \) va \[ \] ni olib tashlash
+        $text = preg_replace('/\\\\\[|\\\\\]|\\\\\(|\\\\\)/', '', $text);
+
+        // $ belgisini olib tashlash
+        $text = str_replace('$', '', $text);
+
+        // Qolgan \ belgisini probel bilan almashtirish
+        $text = str_replace('\\', ' ', $text);
+
+        // Ko'p probellarni bitta probelga
+        $text = preg_replace('/\s+/', ' ', $text);
+
+        return trim($text);
+    }
+
     public function exportExcel($testAssignment)
     {
         $testAssignment = TestAssignment::findOrFail($testAssignment);
@@ -501,60 +569,61 @@ class TestAssignmentController extends Controller
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
 
-        // Excel fayl nomi
         $date = $testAssignment->start_time->format('d.m.Y');
         $groupName = $testAssignment->group->name;
         $subjectName = optional($testAssignment->subject->translations->firstWhere('language_id', currentLanguageId()))->name;
+        $retakeStatus = $testAssignment->is_retake ? __('Retake') : __('Regular');
 
-        // Title
-        $sheet->mergeCells('A1:J1');
-        $sheet->setCellValue('A1', "{$groupName} - {$subjectName} ({$date})");
+        $sheet->mergeCells('A1:F1');
+        $sheet->setCellValue('A1', __("Group: :group - Subject: :subject (:status) - :date", [
+            'group' => $groupName,
+            'subject' => $subjectName,
+            'status' => $retakeStatus,
+            'date' => $date,
+        ]));
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(16);
         $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-        // Headers
-        $headers = ['#', 'Student Name', 'Login', 'Status', 'Score (%)', 'Correct Answers', 'Started At', 'Completed At', 'Duration (min)', 'Grade'];
+        $headers = [
+            '#',
+            __('Student Name'),
+            __('Status'),
+            __('Correct Answers'),
+            __('Score (%)'),
+            __('Grade'),
+        ];
         $sheet->fromArray($headers, null, 'A3');
 
-        // Header styling
         $headerStyle = [
             'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '4472C4']],
-            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER]
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
         ];
-        $sheet->getStyle('A3:J3')->applyFromArray($headerStyle);
+        $sheet->getStyle('A3:F3')->applyFromArray($headerStyle);
 
-        // Data
         $row = 4;
         foreach ($results as $index => $result) {
-            $duration = $result->start_time && $result->completed_at
-                ? $result->start_time->diffInMinutes($result->completed_at)
-                : '-';
-
-            $grade = $result->status == 'completed'
-                ? ($result->score >= 90 ? 'A' : ($result->score >= 80 ? 'B' : ($result->score >= 70 ? 'C' : ($result->score >= 60 ? 'D' : 'F'))))
-                : '-';
-
             $sheet->setCellValue('A' . $row, $index + 1);
             $sheet->setCellValue('B' . $row, $result->student->full_name);
-            $sheet->setCellValue('C' . $row, $result->student->login);
-            $sheet->setCellValue('D' . $row, __(ucfirst($result->status)));
-            $sheet->setCellValue('E' . $row, $result->status == 'completed' ? $result->score : '-');
-            $sheet->setCellValue('F' . $row, $result->status == 'completed' ? "{$result->correct_answers}/{$result->total_questions}" : '-');
-            $sheet->setCellValue('G' . $row, $result->start_time ? $result->start_time->format('d.m.Y H:i') : '-');
-            $sheet->setCellValue('H' . $row, $result->completed_at ? $result->completed_at->format('d.m.Y H:i') : '-');
-            $sheet->setCellValue('I' . $row, $duration);
-            $sheet->setCellValue('J' . $row, $grade);
+            $sheet->setCellValue('C' . $row, __(ucfirst($result->status)));
+
+            $correctAnswers = $result->status == 'completed'
+                ? "{$result->correct_answers}/{$result->total_questions}"
+                : __('-');
+            $score = $result->status == 'completed' ? $result->score : __('-');
+            $grade = $result->grade ?? __('-');
+
+            $sheet->setCellValue('D' . $row, $correctAnswers);
+            $sheet->setCellValue('E' . $row, $score);
+            $sheet->setCellValue('F' . $row, $grade);
 
             $row++;
         }
 
-        // Auto size columns
-        foreach (range('A', 'J') as $col) {
+        foreach (range('A', 'F') as $col) {
             $sheet->getColumnDimension($col)->setAutoSize(true);
         }
 
-        // Borders
         $styleArray = [
             'borders' => [
                 'allBorders' => [
@@ -562,16 +631,18 @@ class TestAssignmentController extends Controller
                 ],
             ],
         ];
-        $sheet->getStyle('A3:J' . ($row - 1))->applyFromArray($styleArray);
+        $sheet->getStyle('A3:F' . ($row - 1))->applyFromArray($styleArray);
 
-        $writer = new Xlsx($spreadsheet);
-        $filename = "{$groupName}_{$date}_test_results.xlsx";
+        $retakePrefix = $testAssignment->is_retake ? __('Retake_') : '';
+        $filename = "{$retakePrefix}{$groupName}_{$date}_" . __('test_results') . ".xlsx";
 
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         header("Content-Disposition: attachment; filename=\"{$filename}\"");
+        $writer = new Xlsx($spreadsheet);
         $writer->save('php://output');
         exit;
     }
+
 
 
     public function retakeCreate($id)

@@ -17,7 +17,6 @@ class AuthController extends Controller
     public function login(LoginRequest $request)
     {
         $credentials = $request->only('login', 'password');
-
         $remember = $request->has('remember');
 
         if (Auth::attempt($credentials, $remember)) {
@@ -33,7 +32,14 @@ class AuthController extends Controller
 
             return redirect()->route('loginForm');
         }
+
+        return back()
+            ->withErrors([
+                'login' => 'Login yoki parol noto‘g‘ri!',
+            ])
+            ->onlyInput('login');
     }
+
 
     public function logout(Request $request)
     {

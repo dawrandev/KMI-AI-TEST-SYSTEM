@@ -12,7 +12,6 @@
     </a>
 </x-admin.breadcrumb>
 
-
 <div class="container-fluid">
     <!-- Test Info Card -->
     <div class="row mb-4">
@@ -47,7 +46,6 @@
             </div>
         </div>
     </div>
-
 
     <!-- Filter & Search -->
     <div class="row mb-3">
@@ -92,7 +90,6 @@
                             <th width="50">#</th>
                             <th>{{ __('Student Name') }}</th>
                             <th class="text-center">{{ __('Status') }}</th>
-                            <th class="text-center">{{ __('Score') }}</th>
                             <th class="text-center">{{ __('Correct Answers') }}</th>
                             <th class="text-center">{{ __('Started At') }}</th>
                             <th class="text-center">{{ __('Completed At') }}</th>
@@ -105,64 +102,29 @@
                         @forelse($results as $index => $result)
                         <tr data-status="{{ $result->status }}" data-score="{{ $result->score ?? 0 }}">
                             <td>{{ $index + 1 }}</td>
-
-                            <!-- Student Name -->
                             <td>
                                 <div class="d-flex align-items-center">
-
                                     <div>
-                                        <strong>{{ $result->student->full_name }}</strong>
-                                        <br>
+                                        <strong>{{ $result->student->full_name }}</strong><br>
                                         <small class="text-muted">{{ $result->student->login }}</small>
                                     </div>
                                 </div>
                             </td>
-
-                            <!-- Status -->
                             <td class="text-center">
                                 @if($result->status == 'completed')
                                 <span class="badge bg-success">
-                                    <i class="icofont icofont-check"></i>
-                                    {{ __('Completed') }}
+                                    <i class="icofont icofont-check"></i> {{ __('Completed') }}
                                 </span>
                                 @elseif($result->status == 'in_progress')
                                 <span class="badge bg-warning">
-                                    <i class="icofont icofont-spinner"></i>
-                                    {{ __('In Progress') }}
+                                    <i class="icofont icofont-spinner"></i> {{ __('In Progress') }}
                                 </span>
                                 @else
                                 <span class="badge bg-secondary">
-                                    <i class="icofont icofont-minus"></i>
-                                    {{ __('Not Started') }}
+                                    <i class="icofont icofont-minus"></i> {{ __('Not Started') }}
                                 </span>
                                 @endif
                             </td>
-
-                            <!-- Score -->
-                            <td class="text-center">
-                                @if($result->status == 'completed')
-                                <div class="progress" style="height: 25px;">
-                                    <div class="progress-bar 
-                                            @if($result->score >= 90) bg-success
-                                            @elseif($result->score >= 80) bg-info
-                                            @elseif($result->score >= 70) bg-primary
-                                            @elseif($result->score >= 60) bg-warning
-                                            @else bg-danger
-                                            @endif"
-                                        role="progressbar"
-                                        style="width: {{ $result->score }}%;"
-                                        aria-valuenow="{{ $result->score }}"
-                                        aria-valuemin="0"
-                                        aria-valuemax="100">
-                                        <strong>{{ $result->score }}%</strong>
-                                    </div>
-                                </div>
-                                @else
-                                <span class="text-muted">-</span>
-                                @endif
-                            </td>
-
-                            <!-- Correct Answers -->
                             <td class="text-center">
                                 @if($result->status == 'completed')
                                 <strong>{{ $result->correct_answers }}</strong> / {{ $result->total_questions }}
@@ -170,8 +132,6 @@
                                 <span class="text-muted">-</span>
                                 @endif
                             </td>
-
-                            <!-- Started At -->
                             <td class="text-center">
                                 @if($result->started_at)
                                 <small>{{ $result->started_at->format('d.m.Y H:i') }}</small>
@@ -179,8 +139,6 @@
                                 <span class="text-muted">-</span>
                                 @endif
                             </td>
-
-                            <!-- Completed At -->
                             <td class="text-center">
                                 @if($result->completed_at)
                                 <small>{{ $result->completed_at->format('d.m.Y H:i') }}</small>
@@ -188,12 +146,10 @@
                                 <span class="text-muted">-</span>
                                 @endif
                             </td>
-
-                            <!-- Duration -->
                             <td class="text-center">
-                                @if($result->start_time && $result->completed_at)
+                                @if($result->started_at && $result->completed_at)
                                 @php
-                                $duration = $result->start_time->diffInMinutes($result->completed_at);
+                                $duration = ceil($result->started_at->diffInSeconds($result->completed_at) / 60);
                                 @endphp
                                 <span class="badge bg-light text-dark">
                                     {{ $duration }} {{ __('min') }}
@@ -202,7 +158,6 @@
                                 <span class="text-muted">-</span>
                                 @endif
                             </td>
-
                             <td class="text-center">
                                 @if($result->status == 'completed')
                                 <strong class="fs-5">{{ $result->score }}%</strong>
@@ -210,12 +165,10 @@
                                 <span class="text-muted">-</span>
                                 @endif
                             </td>
-
-                            <!-- Actions -->
                             <td class="text-center">
                                 @if($result->status == 'completed')
                                 <a href="{{ route('admin.test-assignments.student-detail', ['testAssignment' => $testAssignment, 'testResult' => $result]) }}"
-                                    class="btn btn-sm btn-info"
+                                    class="btn btn-sm btn-outline-info"
                                     title="{{ __('View Detailed Answers') }}">
                                     <i class="icofont icofont-eye"></i>
                                 </a>
@@ -234,30 +187,6 @@
                         @endforelse
                     </tbody>
                 </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- Score Distribution Chart -->
-    <div class="row mt-4">
-        <div class="col-md-6">
-            <div class="card shadow-sm">
-                <div class="card-header bg-light">
-                    <h5 class="mb-0 text-dark">{{ __('Score Distribution') }}</h5>
-                </div>
-                <div class="card-body">
-                    <canvas id="scoreChart" height="200"></canvas>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6">
-            <div class="card shadow-sm">
-                <div class="card-header bg-light">
-                    <h5 class="mb-0 text-dark">{{ __('Status Distribution') }}</h5>
-                </div>
-                <div class="card-body">
-                    <canvas id="statusChart" height="200"></canvas>
-                </div>
             </div>
         </div>
     </div>
@@ -304,19 +233,10 @@
     }
 </style>
 @endpush
-@php
-$statusCounts = [
-'Completed' => $results->where('status', 'completed')->count(),
-'In Progress' => $results->where('status', 'in_progress')->count(),
-'Not Started' => $results->where('status', 'not_started')->count(),
-];
-$completedResults = $results->where('status', 'completed')->values();
-@endphp
+
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        // Search functionality
         const searchInput = document.getElementById('searchInput');
         const statusFilter = document.getElementById('statusFilter');
         const scoreFilter = document.getElementById('scoreFilter');
@@ -331,27 +251,14 @@ $completedResults = $results->where('status', 'completed')->values();
                 const studentName = row.querySelector('td:nth-child(2)').textContent.toLowerCase();
                 const status = row.getAttribute('data-status');
                 const score = parseFloat(row.getAttribute('data-score'));
-
                 let showRow = true;
 
-                // Search filter
-                if (searchTerm && !studentName.includes(searchTerm)) {
-                    showRow = false;
-                }
-
-                // Status filter
-                if (statusValue && status !== statusValue) {
-                    showRow = false;
-                }
-
-                // Score filter
+                if (searchTerm && !studentName.includes(searchTerm)) showRow = false;
+                if (statusValue && status !== statusValue) showRow = false;
                 if (scoreValue) {
                     const [min, max] = scoreValue.split('-').map(Number);
-                    if (score < min || score > max) {
-                        showRow = false;
-                    }
+                    if (score < min || score > max) showRow = false;
                 }
-
                 row.style.display = showRow ? '' : 'none';
             });
         }
@@ -359,72 +266,7 @@ $completedResults = $results->where('status', 'completed')->values();
         searchInput.addEventListener('input', filterTable);
         statusFilter.addEventListener('change', filterTable);
         scoreFilter.addEventListener('change', filterTable);
-
-        // Score Distribution Chart
-        const completedResults = @json($completedResults);
-        const scores = completedResults.map(r => r.score);
-
-        const scoreRanges = {
-            'A (90-100)': scores.filter(s => s >= 90).length,
-            'B (80-89)': scores.filter(s => s >= 80 && s < 90).length,
-            'C (70-79)': scores.filter(s => s >= 70 && s < 80).length,
-            'D (60-69)': scores.filter(s => s >= 60 && s < 70).length,
-            'F (0-59)': scores.filter(s => s < 60).length
-        };
-
-        new Chart(document.getElementById('scoreChart'), {
-            type: 'bar',
-            data: {
-                labels: Object.keys(scoreRanges),
-                datasets: [{
-                    label: '{{ __("Number of Students") }}',
-                    data: Object.values(scoreRanges),
-                    backgroundColor: [
-                        'rgba(28, 200, 138, 0.8)',
-                        'rgba(54, 185, 204, 0.8)',
-                        'rgba(78, 115, 223, 0.8)',
-                        'rgba(246, 194, 62, 0.8)',
-                        'rgba(231, 74, 59, 0.8)'
-                    ]
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        display: false
-                    }
-                }
-            }
-        });
-
-        // Status Distribution Chart
-        const statusCounts = @json($statusCounts);
-
-        new Chart(document.getElementById('statusChart'), {
-            type: 'doughnut',
-            data: {
-                labels: Object.keys(statusCounts),
-                datasets: [{
-                    data: Object.values(statusCounts),
-                    backgroundColor: [
-                        'rgba(28, 200, 138, 0.8)',
-                        'rgba(246, 194, 62, 0.8)',
-                        'rgba(133, 135, 150, 0.8)'
-                    ]
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false
-            }
-        });
     });
-
-    // Export to Excel
-    function exportToExcel() {}
 </script>
 @endpush
-
 @endsection
