@@ -1020,7 +1020,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     window.showQuestion = showQuestion;
     window.finishTest = finishTest;
-
+    ``;
     console.log("Starting initialization...");
     startTimer();
     setupFinishButton();
