@@ -49,22 +49,172 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let currentQuestionId = questions.length > 0 ? questions[0].id : 0;
     let currentQuestionIndex = 0;
-    let selectedAnswers = {}; // ✅ Now stores array of selected answer IDs
+    let selectedAnswers = {};
     let matchingAnswers = {};
     let sequenceAnswers = {};
     let completedQuestions = 0;
     let answeredQuestions = new Set();
 
+    // ✅ Vaqtni to'g'ri olish - serverdan kelgan vaqt
     let totalTimeInSeconds = Math.floor(testData.timeLimit || 600);
     if (!totalTimeInSeconds || totalTimeInSeconds <= 0) {
         totalTimeInSeconds = 600;
     }
-    let remainingTime = totalTimeInSeconds;
+    let remainingTime = totalTimeInSeconds; // ✅ Bu serverdan kelgan qolgan vaqt
     let timerInterval;
     let isTimerActive = true;
     let testFinished = false;
 
-    console.log("Total time in seconds:", totalTimeInSeconds);
+    console.log("Total time from server (remaining):", remainingTime);
+
+    // ✅ Javob berilgan savollarni DB dan yuklash
+    function loadAnsweredQuestions() {
+        console.log("Loading answered questions from server...");
+
+        questions.forEach((question) => {
+            // ✅ Agar savol javob berilgan bo'lsa (serverdan kelgan ma'lumot)
+            if (question.is_answered) {
+                const questionId = question.id;
+                const navBtn = document.getElementById(`navBtn${questionId}`);
+                const submitBtn = document.getElementById(
+                    `submitBtn${questionId}`
+                );
+                const questionContainer = document.getElementById(
+                    `question-${questionId}`
+                );
+
+                // ✅ Navigation button ni "answered" qilish
+                if (navBtn) {
+                    navBtn.classList.add("answered");
+                    if (!navBtn.dataset.completed) {
+                        completedQuestions++;
+                        navBtn.dataset.completed = "true";
+                    }
+                }
+
+                // ✅ Submit button ni disable qilish
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = `<i class="icofont icofont-check me-1"></i><small>Javob berildi</small>`;
+                }
+
+                // ✅ Variantlarni/inputlarni disable qilish
+                if (questionContainer) {
+                    questionContainer
+                        .querySelectorAll(".variant-card")
+                        .forEach((variant) => {
+                            variant.style.pointerEvents = "none";
+                            variant.classList.add("disabled");
+                        });
+
+                    questionContainer
+                        .querySelectorAll(".matching-select")
+                        .forEach((select) => {
+                            select.disabled = true;
+                        });
+
+                    questionContainer
+                        .querySelectorAll(".sequence-input")
+                        .forEach((input) => {
+                            input.disabled = true;
+                        });
+                }
+
+                answeredQuestions.add(questionId);
+
+                // ✅ Single/Multiple choice - tanlangan javoblarni ko'rsatish
+                if (question.type === "single_choice") {
+                    if (
+                        question.selected_answer_text &&
+                        question.selected_answer_text.includes(",")
+                    ) {
+                        // Multiple choice
+                        const answerIds = question.selected_answer_text
+                            .split(",")
+                            .map((id) => parseInt(id.trim()));
+                        selectedAnswers[questionId] = answerIds;
+
+                        answerIds.forEach((answerId) => {
+                            const card = questionContainer.querySelector(
+                                `[data-answer-id="${answerId}"]`
+                            );
+                            if (card) {
+                                card.classList.add("selected");
+                            }
+                        });
+                    } else if (question.selected_answer_id) {
+                        // Single choice
+                        selectedAnswers[questionId] =
+                            question.selected_answer_id;
+
+                        const card = questionContainer.querySelector(
+                            `[data-answer-id="${question.selected_answer_id}"]`
+                        );
+                        if (card) {
+                            card.classList.add("selected");
+                        }
+
+                        const radioInput = questionContainer.querySelector(
+                            `input[value="${question.selected_answer_id}"]`
+                        );
+                        if (radioInput) {
+                            radioInput.checked = true;
+                        }
+                    }
+                }
+
+                // ✅ Matching - tanlangan juftliklarni ko'rsatish
+                if (
+                    question.type === "matching" &&
+                    question.selected_answer_text
+                ) {
+                    const pairs = question.selected_answer_text.split(",");
+                    matchingAnswers[questionId] = {};
+
+                    pairs.forEach((pair) => {
+                        const [left, right] = pair.split("-");
+                        if (left && right) {
+                            matchingAnswers[questionId][left.trim()] =
+                                right.trim();
+
+                            const select = questionContainer.querySelector(
+                                `[data-left-key="${left.trim()}"][data-question-id="${questionId}"]`
+                            );
+                            if (select) {
+                                select.value = right.trim();
+                            }
+                        }
+                    });
+                }
+
+                // ✅ Sequence - tanlangan tartibni ko'rsatish
+                if (
+                    question.type === "sequence" &&
+                    question.selected_answer_text
+                ) {
+                    const answerIds = question.selected_answer_text
+                        .split(",")
+                        .map((id) => id.trim());
+                    sequenceAnswers[questionId] = {};
+
+                    answerIds.forEach((answerId, index) => {
+                        sequenceAnswers[questionId][index] = answerId;
+
+                        const input = questionContainer.querySelector(
+                            `[data-position="${index}"][data-question-id="${questionId}"]`
+                        );
+                        if (input) {
+                            input.value = answerId;
+                        }
+                    });
+                }
+            }
+        });
+
+        updateProgress();
+        console.log("Answered questions loaded:", answeredQuestions.size);
+        console.log("Completed questions:", completedQuestions);
+    }
 
     function startTimer() {
         const timerDisplay = document.getElementById("timerDisplay");
@@ -96,8 +246,11 @@ document.addEventListener("DOMContentLoaded", function () {
             timerDisplay.textContent = formatTime(remainingTime);
 
             if (progressCircle && circumference > 0) {
-                const progress =
-                    (totalTimeInSeconds - remainingTime) / totalTimeInSeconds;
+                // ✅ Progress doirasini to'g'ri hisoblash
+                const totalDuration =
+                    testData.totalDuration || totalTimeInSeconds;
+                const elapsed = totalDuration - remainingTime;
+                const progress = elapsed / totalDuration;
                 const offset = circumference * progress;
                 progressCircle.style.strokeDashoffset = offset;
 
@@ -168,20 +321,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 e.preventDefault();
                 e.stopPropagation();
 
-                console.log("Nav button clicked:", this.dataset.questionId);
-
                 if (testFinished) return;
 
                 const questionId = parseInt(this.dataset.questionId, 10);
                 const questionIndex = questions.findIndex(
                     (q) => q.id === questionId
-                );
-
-                console.log(
-                    "Question ID:",
-                    questionId,
-                    "Index:",
-                    questionIndex
                 );
 
                 if (questionIndex !== -1) {
@@ -192,7 +336,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // ✅ UPDATED: Support both single and multiple choice based on question data
     function setupVariantCards() {
         console.log("Setting up variant cards...");
 
@@ -202,33 +345,34 @@ document.addEventListener("DOMContentLoaded", function () {
         variantCards.forEach((card) => {
             card.addEventListener("click", function (e) {
                 if (!isTimerActive || testFinished) return;
+
+                // ✅ Agar savol javob berilgan bo'lsa, click ishlamasin
+                if (
+                    this.classList.contains("disabled") ||
+                    this.style.pointerEvents === "none"
+                ) {
+                    return;
+                }
+
                 e.preventDefault();
                 e.stopPropagation();
 
-                console.log("Variant card clicked");
-
                 const answerId = parseInt(this.dataset.answerId, 10);
                 const questionId = parseInt(this.dataset.questionId, 10);
-
-                console.log("Answer ID:", answerId, "Question ID:", questionId);
 
                 const questionContainer = document.getElementById(
                     `question-${questionId}`
                 );
                 if (!questionContainer) return;
 
-                // ✅ Check if this question is multiple choice
                 const question = questions.find((q) => q.id === questionId);
                 const isMultiple = question?.is_multiple || false;
-
-                console.log("Question is multiple:", isMultiple);
 
                 const allVariants =
                     questionContainer.querySelectorAll(".variant-card");
                 const totalVariants = allVariants.length;
 
                 if (isMultiple) {
-                    // MULTIPLE CHOICE LOGIC
                     if (!selectedAnswers[questionId]) {
                         selectedAnswers[questionId] = [];
                     }
@@ -237,15 +381,12 @@ document.addEventListener("DOMContentLoaded", function () {
                     const isCurrentlySelected =
                         currentSelected.includes(answerId);
 
-                    // Toggle selection
                     if (isCurrentlySelected) {
-                        // Deselect
                         selectedAnswers[questionId] = currentSelected.filter(
                             (id) => id !== answerId
                         );
                         this.classList.remove("selected");
                     } else {
-                        // Check if trying to select all variants
                         if (currentSelected.length >= totalVariants - 1) {
                             Swal.fire({
                                 title: t("warningTitle"),
@@ -257,19 +398,10 @@ document.addEventListener("DOMContentLoaded", function () {
                             return;
                         }
 
-                        // Add to selection
                         selectedAnswers[questionId].push(answerId);
                         this.classList.add("selected");
                     }
-
-                    console.log(
-                        "Selected answers for Q",
-                        questionId,
-                        ":",
-                        selectedAnswers[questionId]
-                    );
                 } else {
-                    // SINGLE CHOICE LOGIC (original behavior)
                     allVariants.forEach((variant) =>
                         variant.classList.remove("selected")
                     );
@@ -286,10 +418,9 @@ document.addEventListener("DOMContentLoaded", function () {
                         radioInput.checked = true;
                     }
 
-                    selectedAnswers[questionId] = answerId; // Store as single value
+                    selectedAnswers[questionId] = answerId;
                 }
 
-                // Enable/disable submit button
                 const submitBtn = document.getElementById(
                     `submitBtn${questionId}`
                 );
@@ -302,7 +433,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                 }
 
-                // Animation
                 this.style.animation = "pulse 0.6s ease-in-out";
                 setTimeout(() => {
                     this.style.animation = "";
@@ -311,7 +441,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // ✅ MATCHING select changes
     function setupMatchingSelects() {
         console.log("Setting up matching selects...");
 
@@ -325,15 +454,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 const questionId = parseInt(this.dataset.questionId, 10);
                 const leftKey = this.dataset.leftKey;
                 const rightKey = this.value;
-
-                console.log(
-                    "Matching changed - Q:",
-                    questionId,
-                    "L:",
-                    leftKey,
-                    "R:",
-                    rightKey
-                );
 
                 if (!matchingAnswers[questionId]) {
                     matchingAnswers[questionId] = {};
@@ -364,7 +484,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // ✅ SEQUENCE input changes
     function setupSequenceInputs() {
         console.log("Setting up sequence inputs...");
 
@@ -377,15 +496,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 const questionId = parseInt(this.dataset.questionId, 10);
                 const position = parseInt(this.dataset.position, 10);
-
-                console.log(
-                    "Sequence changed - Q:",
-                    questionId,
-                    "Pos:",
-                    position,
-                    "Val:",
-                    this.value
-                );
 
                 if (!sequenceAnswers[questionId]) {
                     sequenceAnswers[questionId] = {};
@@ -411,7 +521,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // ✅ SUBMIT buttons
     function setupSubmitButtons() {
         console.log("Setting up submit buttons...");
 
@@ -428,19 +537,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 const questionId = parseInt(this.dataset.questionId, 10);
                 const question = questions.find((q) => q.id === questionId);
 
-                console.log(
-                    "Submit clicked - Q:",
-                    questionId,
-                    "Type:",
-                    question?.type
-                );
-
                 if (!question) {
                     console.error("Question not found:", questionId);
                     return;
                 }
 
-                // Single choice (now supports multiple selections)
                 if (question.type === "single_choice") {
                     const selectedAnswerIds = selectedAnswers[questionId];
                     if (!selectedAnswerIds || selectedAnswerIds.length === 0) {
@@ -453,9 +554,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         return;
                     }
                     submitSingleChoice(questionId, selectedAnswerIds, this);
-                }
-                // Matching
-                else if (question.type === "matching") {
+                } else if (question.type === "matching") {
                     const pairs = matchingAnswers[questionId] || {};
                     if (Object.keys(pairs).length === 0) {
                         Swal.fire({
@@ -467,9 +566,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         return;
                     }
                     submitMatching(questionId, pairs, this);
-                }
-                // Sequence
-                else if (question.type === "sequence") {
+                } else if (question.type === "sequence") {
                     const sequence = sequenceAnswers[questionId] || {};
                     if (Object.keys(sequence).length === 0) {
                         Swal.fire({
@@ -489,11 +586,9 @@ document.addEventListener("DOMContentLoaded", function () {
     function getStudentAnswerId(questionId) {
         const input = document.getElementById(`studentAnswerId${questionId}`);
         const val = input ? input.value : "";
-        console.log("Student Answer ID for Q", questionId, ":", val);
         return val;
     }
 
-    // ✅ UPDATED: Submit single or multiple answer IDs based on question type
     function submitSingleChoice(questionId, answerData, submitBtn) {
         const studentAnswerId = getStudentAnswerId(questionId);
 
@@ -520,13 +615,11 @@ document.addEventListener("DOMContentLoaded", function () {
         };
 
         if (isMultiple) {
-            // Multiple choice - send comma-separated IDs
             const answerIdsString = Array.isArray(answerData)
                 ? answerData.join(",")
                 : String(answerData);
             requestBody.answer_ids = answerIdsString;
         } else {
-            // Single choice - send single answer_id
             requestBody.answer_id = answerData;
         }
 
@@ -540,7 +633,6 @@ document.addEventListener("DOMContentLoaded", function () {
         })
             .then((response) => response.json())
             .then((data) => {
-                console.log("Server response:", data);
                 if (data.success) {
                     handleAnswerResult(questionId, submitBtn);
                 } else {
@@ -575,8 +667,6 @@ document.addEventListener("DOMContentLoaded", function () {
             .map(([left, right]) => `${left}-${right}`)
             .sort()
             .join(",");
-
-        console.log("Submitting matching answer:", answerText);
 
         fetch(testData.routes.submitAnswer, {
             method: "POST",
@@ -626,8 +716,6 @@ document.addEventListener("DOMContentLoaded", function () {
             .sort((a, b) => parseInt(a) - parseInt(b))
             .map((key) => sequence[key])
             .join(",");
-
-        console.log("Submitting sequence answer:", answerText);
 
         fetch(testData.routes.submitAnswer, {
             method: "POST",
@@ -773,8 +861,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function showQuestion(questionId, questionNumber) {
-        console.log("Showing question:", questionId, "Number:", questionNumber);
-
         if (testFinished) return;
 
         document
@@ -786,7 +872,6 @@ document.addEventListener("DOMContentLoaded", function () {
         );
         if (targetQuestion) {
             targetQuestion.classList.add("active");
-            console.log("Question container shown");
         }
 
         document
@@ -808,71 +893,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         updateNavigationButtons();
 
-        // Restore selected answers (single or multiple selections)
-        if (selectedAnswers[questionId]) {
-            const questionContainer = document.getElementById(
-                `question-${questionId}`
-            );
-            if (questionContainer) {
-                const question = questions.find((q) => q.id === questionId);
-                const isMultiple = question?.is_multiple || false;
-
-                if (isMultiple && Array.isArray(selectedAnswers[questionId])) {
-                    // Multiple choice - restore all selected
-                    selectedAnswers[questionId].forEach((answerId) => {
-                        const selectedCard = questionContainer.querySelector(
-                            `[data-answer-id="${answerId}"]`
-                        );
-                        if (selectedCard) {
-                            selectedCard.classList.add("selected");
-                        }
-                    });
-                } else {
-                    // Single choice - restore one selected
-                    const answerId = selectedAnswers[questionId];
-                    const selectedCard = questionContainer.querySelector(
-                        `[data-answer-id="${answerId}"]`
-                    );
-                    if (selectedCard) {
-                        selectedCard.classList.add("selected");
-                        const radioInput = questionContainer.querySelector(
-                            `input[value="${answerId}"]`
-                        );
-                        if (radioInput) radioInput.checked = true;
-                    }
-                }
-            }
-        }
-
-        // Restore matching answers
-        if (matchingAnswers[questionId]) {
-            Object.keys(matchingAnswers[questionId]).forEach((leftKey) => {
-                const rightKey = matchingAnswers[questionId][leftKey];
-                const select = document.querySelector(
-                    `[data-left-key="${leftKey}"][data-question-id="${questionId}"]`
-                );
-                if (select) {
-                    select.value = rightKey;
-                }
-            });
-        }
-
-        // Restore sequence answers
-        if (sequenceAnswers[questionId]) {
-            Object.keys(sequenceAnswers[questionId]).forEach((position) => {
-                const value = sequenceAnswers[questionId][position];
-                const input = document.querySelector(
-                    `[data-position="${position}"][data-question-id="${questionId}"]`
-                );
-                if (input) {
-                    input.value = value;
-                }
-            });
-        }
-
         setTimeout(() => {
             if (typeof window.renderMathContent === "function") {
-                console.log("Calling renderMathContent from showQuestion");
                 window.renderMathContent();
             }
         }, 200);
@@ -971,10 +993,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function showResultsModal(data) {
         const totalAnswered = completedQuestions;
-        const usedMinutes = Math.floor(
-            (totalTimeInSeconds - remainingTime) / 60
-        );
-        const usedSeconds = (totalTimeInSeconds - remainingTime) % 60;
+        const totalDuration = testData.totalDuration || totalTimeInSeconds;
+        const usedTime = totalDuration - remainingTime;
+        const usedMinutes = Math.floor(usedTime / 60);
+        const usedSeconds = usedTime % 60;
 
         Swal.fire({
             title: t("testFinished"),
@@ -1020,7 +1042,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     window.showQuestion = showQuestion;
     window.finishTest = finishTest;
-    ``;
+
     console.log("Starting initialization...");
     startTimer();
     setupFinishButton();
@@ -1030,6 +1052,9 @@ document.addEventListener("DOMContentLoaded", function () {
     setupSequenceInputs();
     setupSubmitButtons();
     updateNavigationButtons();
+
+    // ✅ Javob berilgan savollarni yuklash
+    loadAnsweredQuestions();
 
     if (questions.length > 0) {
         showQuestion(questions[0].id, 1);

@@ -3,6 +3,7 @@
 
 <head>
     @include('partials.student.head')
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
 
@@ -10,14 +11,12 @@
     <!-- tap on top starts-->
     <div class="tap-top"><i data-feather="chevrons-up"></i></div>
     <!-- tap on tap ends-->
-    <!-- page-wrapper Start-->
+
     <div class="page-wrapper landing-page">
         @include('components.student.header')
-
         @yield('content')
     </div>
 
-    {{-- SweetAlert messages --}}
     @if (session('success'))
     <script>
         Swal.fire({
@@ -42,7 +41,6 @@
     </script>
     @endif
 
-    </div>
     @include('partials.student.script')
     @stack('scripts')
 </body>

@@ -1,4 +1,8 @@
 {
+  "_sweetalert2.esm.all-5zhdP7Ax.js": {
+    "file": "assets/sweetalert2.esm.all-5zhdP7Ax.js",
+    "name": "sweetalert2.esm.all"
+  },
   "resources/css/admin/dashboard.css": {
     "file": "assets/dashboard-bwHy24Tt.css",
     "src": "resources/css/admin/dashboard.css",
@@ -15,7 +19,7 @@
     "isEntry": true
   },
   "resources/css/admin/test-assignments/student-detail.css": {
-    "file": "assets/student-detail-S4WLKecU.css",
+    "file": "assets/student-detail-K1QH26f4.css",
     "src": "resources/css/admin/test-assignments/student-detail.css",
     "isEntry": true
   },
@@ -36,7 +40,7 @@
     "isEntry": true
   },
   "resources/css/student/test.css": {
-    "file": "assets/test-Bs6-oFmG.css",
+    "file": "assets/test-CBuyMik1.css",
     "src": "resources/css/student/test.css",
     "isEntry": true
   },
@@ -83,21 +87,39 @@
     "isEntry": true
   },
   "resources/js/alert.js": {
-    "file": "assets/alert-Bdx8dHZu.js",
+    "file": "assets/alert-9QvaIHKN.js",
     "name": "alert",
     "src": "resources/js/alert.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_sweetalert2.esm.all-5zhdP7Ax.js"
+    ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-C0G0cght.js",
+    "file": "assets/app-DdQ25i2H.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_sweetalert2.esm.all-5zhdP7Ax.js"
+    ]
   },
   "resources/js/student/test.js": {
-    "file": "assets/test-BVvApl4t.js",
+    "file": "assets/test-C8gs-flO.js",
     "name": "test",
     "src": "resources/js/student/test.js",
+    "isEntry": true
+  },
+  "resources/js/sweetalert2@11.js": {
+    "file": "assets/sweetalert2@11-syilg941.js",
+    "name": "sweetalert2@11",
+    "src": "resources/js/sweetalert2@11.js",
+    "isEntry": true
+  },
+  "resources/js/tex-mml-chtml.js": {
+    "file": "assets/tex-mml-chtml-CBtq5OtD.js",
+    "name": "tex-mml-chtml",
+    "src": "resources/js/tex-mml-chtml.js",
     "isEntry": true
   }
 }

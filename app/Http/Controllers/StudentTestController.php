@@ -90,6 +90,7 @@ class StudentTestController extends Controller
             ], 403);
         }
 
+        // ✅ Hozirgi test uchun TestResult ni topish
         $testResult = TestResult::where('test_assignment_id', $testAssignment->id)
             ->where('student_id', $student->id)
             ->first();
@@ -101,6 +102,7 @@ class StudentTestController extends Controller
             ], 403);
         }
 
+        // ✅ ASOSIY LOGIKA: completed bo'lsa - har qanday testni qayta boshlashga ruxsat yo'q
         if ($testResult->status == 'completed') {
             return response()->json([
                 'success' => false,
@@ -108,6 +110,7 @@ class StudentTestController extends Controller
             ], 403);
         }
 
+        // ✅ Agar test "in_progress" bo'lsa, davom ettirish
         if ($testResult->status == 'in_progress') {
             return response()->json([
                 'success' => true,
@@ -115,6 +118,8 @@ class StudentTestController extends Controller
             ]);
         }
 
+        // ✅ Testni boshlash - status "not_started" bo'lsa
+        // Retake bo'lsin, asl test bo'lsin - status 'not_started' bo'lsa boshlaydi
         DB::beginTransaction();
         try {
             $topics = Topic::where('subject_id', $testAssignment->subject_id)
@@ -170,12 +175,13 @@ class StudentTestController extends Controller
                 'started_at' => now()
             ]);
 
-            foreach ($selectedQuestions->shuffle() as $question) {
+            foreach ($selectedQuestions->shuffle() as $order => $question) {
                 StudentAnswer::create([
                     'test_result_id' => $testResult->id,
                     'question_id' => $question->id,
                     'answer_id' => null,
-                    'is_correct' => false
+                    'is_correct' => false,
+                    'order' => $order + 1
                 ]);
             }
 
@@ -206,7 +212,6 @@ class StudentTestController extends Controller
                 return redirect()->route('student.home')->with('error', __('Student information not found'));
             }
 
-            // 🟢 Test tilini o'rnatish
             if ($testAssignment->language && $testAssignment->language->code) {
                 App::setLocale($testAssignment->language->code);
                 session()->put('locale', $testAssignment->language->code);
@@ -217,6 +222,7 @@ class StudentTestController extends Controller
                 ->where('status', 'in_progress')
                 ->firstOrFail();
 
+            // ✅ Savollarni order bo'yicha olish
             $studentAnswers = StudentAnswer::where('test_result_id', $testResult->id)
                 ->with([
                     'question' => function ($query) use ($testAssignment) {
@@ -230,24 +236,53 @@ class StudentTestController extends Controller
                         $query->orderBy('order', 'asc');
                     }
                 ])
+                ->orderBy('order', 'asc')
                 ->get();
 
-            $questions = $studentAnswers->pluck('question')->unique('id')->values();
+            // ✅ Variantlarni random qilish (har bir student uchun alohida)
+            $questions = $studentAnswers->map(function ($studentAnswer) use ($testAssignment, $student) {
+                $question = $studentAnswer->question;
 
-            $questions = $questions->map(function ($question) {
+                if (!$question) {
+                    return null;
+                }
+
+                // HTML decode
                 if ($question->text) {
                     $question->text = html_entity_decode($question->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
                 }
 
-                if ($question->answers) {
-                    $question->answers = $question->answers->map(function ($answer) {
-                        if ($answer->text) {
-                            $answer->text = html_entity_decode($answer->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
+                if ($question->answers && $question->answers->isNotEmpty()) {
+                    // ✅ Seed yaratish - har bir student va savol uchun unique
+                    $seed = crc32($testAssignment->id . '-' . $question->id . '-' . $student->id);
+
+                    // Answers ni array ga o'tkazish
+                    $answersArray = $question->answers->toArray();
+
+                    // ✅ Seedga asosan shuffle qilish
+                    mt_srand($seed);
+                    shuffle($answersArray);
+                    mt_srand(); // Reset seed
+
+                    // Collection ga qaytarish
+                    $shuffledAnswers = collect($answersArray)->map(function ($answer) {
+                        // Array yoki object bo'lishi mumkin
+                        if (is_array($answer)) {
+                            if (isset($answer['text'])) {
+                                $answer['text'] = html_entity_decode($answer['text'], ENT_QUOTES | ENT_XML1, 'UTF-8');
+                            }
+                            return (object) $answer; // Object ga o'tkazish
+                        } else {
+                            if (isset($answer->text)) {
+                                $answer->text = html_entity_decode($answer->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
+                            }
+                            return $answer;
                         }
-                        return $answer;
                     });
 
-                    // ✅ Determine if question is multiple choice based on correct answers count
+                    $question->answers = $shuffledAnswers;
+
+                    // Multiple choice detection
                     if ($question->type === 'single_choice') {
                         $correctAnswersCount = $question->answers->where('is_correct', true)->count();
                         $question->is_multiple = $correctAnswersCount > 1;
@@ -256,6 +291,7 @@ class StudentTestController extends Controller
                     }
                 }
 
+                // Matching pairs
                 if (method_exists($question, 'matchingPairs')) {
                     $pairs = $question->matchingPairs()->get();
                     $pairs->each(function ($pair) {
@@ -265,16 +301,27 @@ class StudentTestController extends Controller
                     });
                 }
 
-                return $question;
-            });
+                // ✅ Javob berilgan savollarni belgilash
+                $question->is_answered = !is_null($studentAnswer->answer_id) || !is_null($studentAnswer->answer_text);
+                $question->student_answer_id = $studentAnswer->id;
 
+                if ($studentAnswer->answer_id) {
+                    $question->selected_answer_id = $studentAnswer->answer_id;
+                } elseif ($studentAnswer->answer_text) {
+                    $question->selected_answer_text = $studentAnswer->answer_text;
+                }
+
+                return $question;
+            })->filter()->values();
+
+            // ✅ Vaqtni hisoblash
             $elapsedSeconds = now()->diffInSeconds($testResult->started_at);
             $totalSeconds = $testAssignment->duration * 60;
             $remainingSeconds = max(0, $totalSeconds - $elapsedSeconds);
 
             if ($remainingSeconds == 0) {
                 $this->finishTest($testResult);
-                return redirect()->route('student.test.result', $testAssignment)
+                return redirect()->route('student.home')
                     ->with('warning', __('Time is over'));
             }
 
@@ -311,6 +358,7 @@ class StudentTestController extends Controller
                 'translations' => $translations
             ]);
         } catch (\Exception $e) {
+            Log::error('Take test error: ' . $e->getMessage());
             return redirect()->route('student.home')
                 ->with('error', 'Test could not be opened.');
         }
@@ -331,40 +379,23 @@ class StudentTestController extends Controller
         $isCorrect = false;
         $partialScore = 0;
 
-        Log::info('=== SUBMIT ANSWER DEBUG ===');
-        Log::info('Student Answer ID: ' . $validated['student_answer_id']);
-        Log::info('Question Type: ' . $validated['question_type']);
-
         if ($validated['question_type'] === 'single_choice') {
             if (!empty($validated['answer_ids'])) {
-                // Multiple choice
                 $selectedAnswerIds = array_map('intval', explode(',', $validated['answer_ids']));
                 $correctAnswerIds = $question->answers()->where('is_correct', true)->pluck('id')->toArray();
                 $totalCorrectAnswers = count($correctAnswerIds);
 
-                Log::info('Multiple Choice Question');
-                Log::info('Selected IDs: ' . json_encode($selectedAnswerIds));
-                Log::info('Correct IDs: ' . json_encode($correctAnswerIds));
-                Log::info('Total Correct Answers: ' . $totalCorrectAnswers);
-
                 $correctSelectedCount = count(array_intersect($selectedAnswerIds, $correctAnswerIds));
                 $incorrectSelectedCount = count(array_diff($selectedAnswerIds, $correctAnswerIds));
-
-                Log::info('Correct Selected: ' . $correctSelectedCount);
-                Log::info('Incorrect Selected: ' . $incorrectSelectedCount);
 
                 if ($totalCorrectAnswers > 0) {
                     $partialScore = max(0, ($correctSelectedCount - $incorrectSelectedCount) / $totalCorrectAnswers);
                     $partialScore = round($partialScore * 100, 2);
                 }
 
-                Log::info('Partial Score: ' . $partialScore);
-
                 sort($selectedAnswerIds);
                 sort($correctAnswerIds);
                 $isCorrect = ($selectedAnswerIds === $correctAnswerIds);
-
-                Log::info('Is Fully Correct: ' . ($isCorrect ? 'YES' : 'NO'));
 
                 $studentAnswer->update([
                     'answer_id' => null,
@@ -373,15 +404,9 @@ class StudentTestController extends Controller
                     'partial_score' => $partialScore
                 ]);
             } else {
-                // Single choice
                 $answer = \App\Models\Answer::find($validated['answer_id']);
                 $isCorrect = $answer && $answer->is_correct;
                 $partialScore = $isCorrect ? 100 : 0;
-
-                Log::info('Single Choice Question');
-                Log::info('Answer ID: ' . $validated['answer_id']);
-                Log::info('Is Correct: ' . ($isCorrect ? 'YES' : 'NO'));
-                Log::info('Partial Score: ' . $partialScore);
 
                 $studentAnswer->update([
                     'answer_id' => $validated['answer_id'],
@@ -430,8 +455,6 @@ class StudentTestController extends Controller
             ]);
         }
 
-        Log::info('=========================');
-
         return response()->json([
             'success' => true,
             'is_correct' => $isCorrect,
@@ -450,21 +473,15 @@ class StudentTestController extends Controller
 
     public function finishTest($testResult)
     {
-        // ✅ Force fresh query to get latest data from database
         $studentAnswers = StudentAnswer::where('test_result_id', $testResult->id)
             ->get()
-            ->fresh(); // Force reload from database
+            ->fresh();
 
         $totalQuestions = $studentAnswers->count();
         $totalScore = 0;
         $correctAnswers = 0;
 
-        Log::info('=== FINISH TEST DEBUG ===');
-        Log::info('Test Result ID: ' . $testResult->id);
-        Log::info('Total Questions: ' . $totalQuestions);
-
         if ($totalQuestions == 0) {
-            Log::warning('No questions found!');
             $testResult->update([
                 'status' => 'completed',
                 'completed_at' => now(),
@@ -475,26 +492,15 @@ class StudentTestController extends Controller
             return $testResult;
         }
 
-        foreach ($studentAnswers as $index => $studentAnswer) {
-            // ✅ Reload this specific record to ensure we have latest data
+        foreach ($studentAnswers as $studentAnswer) {
             $studentAnswer->refresh();
 
             $partialScore = $studentAnswer->partial_score;
 
-            Log::info('Question #' . ($index + 1) . ': ID=' . $studentAnswer->question_id);
-
-            Log::info("  is_correct: " . ($studentAnswer->is_correct ? 'true' : 'false'));
-            Log::info("  partial_score (DB): " . ($partialScore === null ? 'NULL' : $partialScore));
-            Log::info("  answer_id: " . ($studentAnswer->answer_id ?? 'NULL'));
-            Log::info("  answer_text: " . ($studentAnswer->answer_text ?? 'NULL'));
-
             if ($partialScore === null || $partialScore == 0) {
-                // Recalculate if needed
                 if ($studentAnswer->is_correct) {
                     $partialScore = 100;
                 } else if ($studentAnswer->answer_text && strpos($studentAnswer->answer_text, ',') !== false) {
-                    // It's a multiple choice with comma-separated answers
-                    // Try to recalculate
                     $question = $studentAnswer->question()->with('answers')->first();
                     if ($question && $question->type === 'single_choice') {
                         $selectedAnswerIds = array_map('intval', explode(',', $studentAnswer->answer_text));
@@ -508,22 +514,14 @@ class StudentTestController extends Controller
                             $partialScore = max(0, ($correctSelectedCount - $incorrectSelectedCount) / $totalCorrectAnswers);
                             $partialScore = round($partialScore * 100, 2);
 
-                            // Update the database
                             $studentAnswer->update(['partial_score' => $partialScore]);
-
-                            Log::info("  partial_score (RECALCULATED): {$partialScore}");
                         }
                     }
                 }
-
-                Log::info("  partial_score (final): {$partialScore}");
             }
 
             $partialScoreFloat = floatval($partialScore);
             $totalScore += $partialScoreFloat;
-
-            Log::info("  partial_score (float): {$partialScoreFloat}");
-            Log::info("  running total: {$totalScore}");
 
             if ($studentAnswer->is_correct) {
                 $correctAnswers++;
@@ -531,17 +529,7 @@ class StudentTestController extends Controller
         }
 
         $finalScore = round($totalScore / $totalQuestions, 2);
-
-        // ✅ Calculate grade based on score
         $grade = $this->calculateGrade($finalScore);
-
-        Log::info('--- FINAL CALCULATION ---');
-        Log::info('Total Score Sum: ' . $totalScore);
-        Log::info('Total Questions: ' . $totalQuestions);
-        Log::info('Final Score: ' . $finalScore . '%');
-        Log::info('Grade: ' . ($grade ?? 'N/A'));
-        Log::info('Correct Answers: ' . $correctAnswers);
-        Log::info('=========================');
 
         $testResult->update([
             'status' => 'completed',
@@ -554,12 +542,6 @@ class StudentTestController extends Controller
         return $testResult;
     }
 
-    /**
-     * Calculate grade based on score
-     * 
-     * @param float $score
-     * @return int|null
-     */
     private function calculateGrade($score)
     {
         if ($score >= 90) {
@@ -570,7 +552,7 @@ class StudentTestController extends Controller
             return 3;
         }
 
-        return null; // Failed - no grade
+        return null;
     }
 
     public function submitTest(Request $request, $id)

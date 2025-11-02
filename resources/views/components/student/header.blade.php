@@ -2,7 +2,7 @@
     <header>
         <nav class="navbar navbar-b navbar-trans navbar-expand-xl fixed-top nav-padding" id="sidebar-menu">
             <a class="navbar-brand p-0" href="#">
-                <img class="img-fluid w-75" src="{{ asset('assets/images/landing/landing_logo.png') }}" alt="">
+                <img class="img-fluid w-75" src="{{ asset('assets/images/logo/kmilogo.png') }}" alt="">
             </a>
             <button class="navbar-toggler navabr_btn-set custom_nav" type="button" data-bs-toggle="collapse"
                 data-bs-target="#navbarDefault" aria-controls="navbarDefault" aria-expanded="false"

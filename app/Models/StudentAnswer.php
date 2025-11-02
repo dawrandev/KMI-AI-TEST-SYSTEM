@@ -14,6 +14,7 @@ class StudentAnswer extends Model
         'answer_id',
         'answer_text',
         'is_correct',
+        'order',
         'partial_score',
     ];
 

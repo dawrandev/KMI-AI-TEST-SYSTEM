@@ -7,6 +7,8 @@ export default defineConfig({
             input: [
                 "resources/css/app.css",
                 "resources/js/app.js",
+                "resources/js/tex-mml-chtml.js",
+                "resources/js/sweetalert2@11.js",
                 "resources/js/alert.js",
                 "resources/css/admin/dashboard.css",
                 "resources/js/admin/dashboard.js",

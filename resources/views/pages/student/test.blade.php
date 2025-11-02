@@ -364,8 +364,7 @@
                                                 class="btn btn-sm nav-btn {{ $progIndex == 0 ? 'current' : '' }}"
                                                 data-question-id="{{ $progQuestion->id }}"
                                                 data-question-number="{{ $progIndex + 1 }}"
-                                                id="navBtn{{ $progQuestion->id }}"
-                                                title="{{ __('Question') }} {{ $progIndex + 1 }}">
+                                                id="navBtn{{ $progQuestion->id }}">
                                                 {{ $progIndex + 1 }}
                                             </button>
                                             @endforeach
@@ -381,13 +380,6 @@
     </div>
 </section>
 
-@endsection
-
-
-@section('scripts')
-<!-- MATHJAX LIBRARY -->
-<script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
-<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 @endsection
 
 @push('scripts')
@@ -451,9 +443,6 @@ $translations = [
     window.translations = @json($translations);
     window.questions = @json($questions);
 </script>
-
-<!-- SweetAlert2 -->
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <!-- Main JS -->
 @vite('resources/js/student/test.js')

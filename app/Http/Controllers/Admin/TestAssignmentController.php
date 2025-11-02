@@ -142,8 +142,10 @@ class TestAssignmentController extends Controller
         return view('pages.admin.test-assignments.edit', compact('testAssignment'));
     }
 
-    public function update(Request $request, TestAssignment $testAssignment)
+    public function update(Request $request, $testAssignment)
     {
+        $testAssignment = TestAssignment::findOrFail($testAssignment);
+
         if ($testAssignment->testResults()->where('status', '!=', 'not_started')->exists()) {
             return back()->with('error', __('Cannot edit a started test.'));
         }
@@ -157,31 +159,24 @@ class TestAssignmentController extends Controller
             'start_time' => 'required|date',
             'end_time' => 'required|date|after:start_time',
             'description' => 'nullable|string|max:1000',
-            'is_active' => 'boolean'
+            'is_active' => 'nullable|boolean'
         ]);
 
-        $availableQuestions = Question::where('subject_id', $validated['subject_id'])
-            ->where('language_id', $validated['language_id'])
-            ->count();
-
-        if ($availableQuestions < $validated['question_count']) {
-            return back()->withErrors([
-                'question_count' => __('Only :count questions available for this subject and language.', ['count' => $availableQuestions])
-            ])->withInput();
-        }
-
-        $validated['is_active'] = $request->has('is_active') ? true : false;
+        $validated['is_active'] = $request->has('is_active') ? 1 : 0;
 
         $testAssignment->update($validated);
 
-        $testAssignment->testResults()->update([
-            'total_questions' => $validated['question_count']
-        ]);
+        if ($testAssignment->question_count != $validated['question_count']) {
+            $testAssignment->testResults()
+                ->where('status', 'not_started')
+                ->update([
+                    'total_questions' => $validated['question_count']
+                ]);
+        }
 
         return redirect()->route('admin.test-assignments.index')
             ->with('success', __('Test assignment updated successfully!'));
     }
-
     public function destroy($id)
     {
         try {
@@ -442,7 +437,7 @@ class TestAssignmentController extends Controller
 
             // Process matching type
             if ($question->type === 'matching' && $studentAnswer->answer_text) {
-                $studentAnswer->parsed_matching = $this->parseMatchingAnswer($studentAnswer->answer_text);
+                $studentAnswer->student_matching = $this->parseMatchingAnswer($studentAnswer->answer_text);
 
                 $correctAnswer = $question->answers->where('is_correct', true)->first();
                 if ($correctAnswer) {
@@ -493,7 +488,6 @@ class TestAssignmentController extends Controller
 
         return $pdf->download($filename);
     }
-
     private function convertLatexToText($text)
     {
         // Save original text for debugging

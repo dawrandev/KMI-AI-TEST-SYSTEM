@@ -10,7 +10,7 @@
                     <div class="couting">
                         <div class="container-fluid">
                             @if($tests->isEmpty())
-                            <div class="row justify-content-center">
+                            <div class="d-flex justify-content-center align-items-start" style="min-height: 100vh; padding-top: 120px;">
                                 <div class="col-lg-6 col-md-8">
                                     <div class="card shadow-sm border-0 text-center p-5">
                                         <i data-feather="inbox" style="width: 64px; height: 64px;" class="text-muted mx-auto mb-3"></i>
@@ -208,59 +208,58 @@
         console.log('Test ID:', testId);
 
         Swal.fire({
-            title: '{{ __("Are you sure?") }}',
-            text: '{{ __("Once started, the test cannot be paused or restarted") }}',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#d33',
-            confirmButtonText: '{{ __("Yes, start test") }}',
-            cancelButtonText: '{{ __("Cancel") }}'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                button.disabled = true;
-                button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>{{ __("Starting...") }}';
+                title: '{{ __("Are you sure?") }}',
+                text: '{{ __("Once started, the test cannot be paused or restarted") }}',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: '{{ __("Yes, start test") }}',
+                cancelButtonText: '{{ __("Cancel") }}'
+            })
+            .then((result) => {
+                if (result.isConfirmed) {
+                    button.disabled = true;
+                    button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>{{ __("Starting...") }}';
 
-                fetch(url, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-                            'Accept': 'application/json',
-                        },
-                        credentials: 'same-origin'
-                    })
-                    .then(response => {
-                        console.log('Response status:', response.status);
-                        console.log('Response headers:', response.headers);
-                        return response.json();
-                    })
-                    .then(data => {
-                        console.log('Response data:', data);
-                        if (data.success) {
-                            window.location.href = data.redirect_url;
-                        } else {
+                    fetch(url, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                                'Accept': 'application/json',
+                            },
+                            credentials: 'same-origin'
+                        })
+                        .then(response => {
+                            console.log('Response status:', response.status);
+                            console.log('Response headers:', response.headers);
+                            return response.json();
+                        })
+                        .then(data => {
+                            console.log('Response data:', data);
+                            if (data.success) {
+                                window.location.href = data.redirect_url;
+                            } else {
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: '{{ __("Error") }}',
+                                    text: data.message || '{{ __("An error occurred") }}'
+                                });
+                                button.disabled = false;
+                                button.innerHTML = '{{ __("Start Test") }}';
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Fetch Error:', error);
                             Swal.fire({
                                 icon: 'error',
                                 title: '{{ __("Error") }}',
-                                text: data.message || '{{ __("An error occurred") }}'
+                                text: '{{ __("An error occurred") }}'
                             });
                             button.disabled = false;
                             button.innerHTML = '{{ __("Start Test") }}';
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Fetch Error:', error);
-                        Swal.fire({
-                            icon: 'error',
-                            title: '{{ __("Error") }}',
-                            text: '{{ __("An error occurred") }}'
                         });
-                        button.disabled = false;
-                        button.innerHTML = '{{ __("Start Test") }}';
-                    });
-            }
-        });
+                }
+            });
     }
 
     document.addEventListener('DOMContentLoaded', function() {

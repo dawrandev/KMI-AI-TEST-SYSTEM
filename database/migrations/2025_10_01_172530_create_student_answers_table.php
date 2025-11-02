@@ -18,6 +18,7 @@ return new class extends Migration
             $table->foreignId('answer_id')->nullable()->constrained('answers')->onDelete('cascade');
             $table->text('answer_text')->nullable();
             $table->boolean('is_correct')->default(false);
+            $table->integer('order')->default(0);
             $table->decimal('partial_score', 5, 2)->default(0);
             $table->index(['test_result_id', 'question_id'], 'test_question_idx');
             $table->index('is_correct', 'correct_idx');
