@@ -12,9 +12,9 @@ return [
     | these language lines according to your application's requirements.
     |
     */
+    'failed' => 'Kiritilgan maʼlumotlar bizning yozuvlarga mos kelmaydi.',
+    'password' => 'Kiritilgan parol noto‘g‘ri.',
+    'throttle' => 'Kirish urinishlari juda ko‘p. Iltimos, :seconds soniyadan keyin qayta urinib ko‘ring.',
 
-    'failed' => 'These credentials do not match our records.',
-    'password' => 'The provided password is incorrect.',
-    'throttle' => 'Too many login attempts. Please try again in :seconds seconds.',
 
 ];

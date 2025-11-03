@@ -616,4 +616,19 @@ class StudentTestController extends Controller
             'testResult' => $testResult
         ]);
     }
+
+    public function updateScore(Request $request, TestResult $testResult)
+    {
+        $request->validate([
+            'score' => 'required|integer|min:0|max:100',
+            'grade' => 'nullable|integer|min:2|max:5'
+        ]);
+
+        $testResult->update([
+            'score' => $request->score,
+            'grade' => $request->grade
+        ]);
+
+        return redirect()->back()->with('success', 'Score updated successfully');
+    }
 }

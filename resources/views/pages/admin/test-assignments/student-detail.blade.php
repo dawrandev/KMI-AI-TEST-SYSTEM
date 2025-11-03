@@ -133,7 +133,7 @@
                                 <tr>
                                     <th width="40%">{{ __('Score') }}:</th>
                                     <td>
-                                        <h6 class="mb-0">
+                                        <h6 class="mb-0" id="score-display">
                                             <span class="badge bg-{{ $testResult->score >= 60 ? 'success' : 'danger' }} px-2 py-1" style="font-size: 12px;">
                                                 {{ $testResult->score }}%
                                             </span>
@@ -152,7 +152,7 @@
                                 </tr>
                                 <tr>
                                     <th>{{ __('Grade') }}:</th>
-                                    <td>
+                                    <td id="grade-display">
                                         @if($testResult->grade)
                                         <span class="badge bg-{{ $testResult->grade_color }}" style="font-size: 1.2rem; padding: 0.5rem 1rem; color:black">
                                             {{ $testResult->grade }}
@@ -476,7 +476,68 @@
         </div>
     </div>
 </div>
+
+<!-- Hidden Admin Modal - Ochilishi uchun: Ctrl + Shift + E -->
+<div class="modal fade" id="adminEditModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white py-2">
+                <h6 class="modal-title mb-0">{{__('Edit Score')}}</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ route('admin.test-assignments.update-score', $testResult->id) }}" method="POST">
+                @csrf
+                @method('PATCH')
+                <div class="modal-body p-3">
+                    <div class="mb-3">
+                        <label class="form-label small mb-1">{{ __('Score (%)') }}</label>
+                        <input type="number"
+                            name="score"
+                            class="form-control form-control-sm"
+                            value="{{ $testResult->score }}"
+                            min="0"
+                            max="100"
+                            required>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small mb-1">{{ __('Grade') }}</label>
+                        <select name="grade" class="form-select form-select-sm">
+                            <option value="">{{ __('N/A') }}</option>
+                            <option value="5" {{ $testResult->grade == 5 ? 'selected' : '' }}>
+                                {{ __('5') }}
+                            </option>
+                            <option value="4" {{ $testResult->grade == 4 ? 'selected' : '' }}>
+                                {{ __('4') }}
+                            </option>
+                            <option value="3" {{ $testResult->grade == 3 ? 'selected' : '' }}>
+                                {{ __('3') }}
+                            </option>
+                            <option value="2" {{ $testResult->grade == 2 ? 'selected' : '' }}>
+                                {{ __('2') }}
+                            </option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer p-2">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{__('Cancel')}}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{__('Save')}}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @push('scripts')
+<script>
+    document.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.altKey && e.key === 'M') {
+            e.preventDefault();
+            const modal = new bootstrap.Modal(document.getElementById('adminEditModal'));
+            modal.show();
+        }
+    });
+</script>
+
 <!-- MATHJAX CONFIGURATION -->
 <script>
     window.MathJax = {
@@ -530,286 +591,4 @@
     }
 </script>
 @endpush
-
-@push('styles')
-<style>
-    /* Ultra Minimal Professional Design */
-
-    body {
-        font-size: 0.875rem;
-        color: #374151;
-    }
-
-    /* MathJax formulas */
-    .question-text,
-    .matching-item,
-    .sequence-item,
-    .answer-option {
-        color: #374151 !important;
-    }
-
-    .question-text mjx-container,
-    .matching-item mjx-container,
-    .sequence-item mjx-container,
-    .answer-option mjx-container {
-        display: inline-block !important;
-        margin: 0 2px;
-    }
-
-    /* Question card - NO nested cards */
-    .question-card {
-        page-break-inside: avoid;
-        margin-bottom: 1rem;
-        transition: none;
-        background: #ffffff;
-    }
-
-    /* Answer options - keep minimal but functional */
-    .answer-option {
-        transition: none;
-        font-size: 0.8rem;
-    }
-
-    .answer-option.correct {
-        background-color: #f0fdf4 !important;
-        border-color: #d1fae5 !important;
-    }
-
-    .answer-option.selected {
-        background-color: #fff7ed !important;
-        border-color: #fed7aa !important;
-    }
-
-    .answer-option.selected.correct {
-        background-color: #f0fdf4 !important;
-        border-color: #d1fae5 !important;
-    }
-
-    .answer-option.selected.incorrect {
-        background-color: #fef2f2 !important;
-        border-color: #fecaca !important;
-    }
-
-    /* Matching - minimal style */
-    .matching-display {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 1rem;
-        margin: 1rem 0;
-    }
-
-    .matching-item {
-        padding: 0.75rem;
-        border-radius: 0.25rem;
-        border: 1px solid #e5e7eb;
-        background: #f9fafb;
-        font-size: 0.75rem;
-    }
-
-    .matching-item.left {
-        border-left: 3px solid #3b82f6;
-    }
-
-    .matching-item.right {
-        border-left: 3px solid #10b981;
-    }
-
-    .math-content {
-        font-family: "STIX Two Text", "Cambria Math", serif;
-    }
-
-    .matching-pair {
-        padding: 0.5rem;
-        margin: 0.25rem 0;
-        border-radius: 0.25rem;
-        background: white;
-        border: 1px solid #e5e7eb;
-        font-size: 0.75rem;
-    }
-
-    .matching-pair.correct {
-        background: #f0fdf4;
-        border-color: #d1fae5;
-    }
-
-    .matching-pair.incorrect {
-        background: #fef2f2;
-        border-color: #fecaca;
-    }
-
-    /* Sequence - minimal style */
-    .sequence-items {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-        gap: 0.5rem;
-        margin: 0.75rem 0;
-    }
-
-    .sequence-item {
-        padding: 0.5rem;
-        border-radius: 0.25rem;
-        background: #f9fafb;
-        border: 1px solid #e5e7eb;
-        border-left: 2px solid #3b82f6;
-        font-size: 0.75rem;
-    }
-
-    .sequence-answer {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        padding: 0.5rem;
-        margin: 0.75rem 0;
-        border-radius: 0.25rem;
-        flex-wrap: wrap;
-    }
-
-    .sequence-answer.correct {
-        background: #f0fdf4;
-        border: 1px solid #d1fae5;
-    }
-
-    .sequence-answer.incorrect {
-        background: #fef2f2;
-        border: 1px solid #fecaca;
-    }
-
-    .sequence-number {
-        min-width: 30px;
-        height: 30px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 50%;
-        font-weight: 600;
-        font-size: 0.75rem;
-        color: white;
-    }
-
-    .sequence-number.correct {
-        background: #10b981;
-    }
-
-    .sequence-number.incorrect {
-        background: #ef4444;
-    }
-
-    .sequence-arrow {
-        font-size: 0.8rem;
-        color: #9ca3af;
-    }
-
-    /* Remove all Bootstrap badge styling */
-    .badge {
-        font-weight: 400;
-        padding: 0;
-        background: none !important;
-    }
-
-    /* Minimal borders everywhere */
-    .border {
-        border-width: 1px !important;
-        border-color: #e5e7eb !important;
-    }
-
-    /* Subtle shadows only on cards */
-    .card {
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-        border: 1px solid #e5e7eb;
-    }
-
-    .shadow-sm {
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
-    }
-
-    /* Clean typography */
-    h5 {
-        font-size: 0.95rem;
-        font-weight: 600;
-        color: #1f2937;
-    }
-
-    h6 {
-        font-size: 0.85rem;
-        font-weight: 600;
-        color: #374151;
-    }
-
-    /* Compact spacing */
-    .card-body {
-        padding: 1rem;
-    }
-
-    .card-header {
-        padding: 0.75rem 1rem;
-        font-size: 0.875rem;
-    }
-
-    /* Clean tables */
-    table th {
-        font-size: 0.8rem;
-        color: #6b7280;
-        font-weight: 500;
-    }
-
-    table td {
-        font-size: 0.85rem;
-        color: #374151;
-    }
-
-    /* Remove icon size classes */
-    .icofont-2x {
-        font-size: 1.5rem;
-    }
-
-    /* Print styles */
-    @media print {
-
-        .btn,
-        .breadcrumb,
-        .no-print {
-            display: none !important;
-        }
-
-        .question-card {
-            page-break-inside: avoid;
-            margin-bottom: 1.5rem;
-            border: 1px solid #e5e7eb !important;
-        }
-
-        .answer-option {
-            page-break-inside: avoid;
-        }
-
-        body {
-            font-size: 10pt;
-        }
-
-        h5 {
-            font-size: 11pt;
-        }
-
-        .card {
-            box-shadow: none !important;
-            border: 1px solid #e5e7eb !important;
-        }
-
-        /* Print colors */
-        .answer-option.correct {
-            background-color: #f0fdf4 !important;
-            border-color: #10b981 !important;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-        }
-
-        .answer-option.selected.incorrect {
-            background-color: #fef2f2 !important;
-            border-color: #ef4444 !important;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-        }
-    }
-</style>
-@endpush
-
 @endsection

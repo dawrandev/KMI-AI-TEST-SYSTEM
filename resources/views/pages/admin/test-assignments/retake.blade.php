@@ -286,10 +286,17 @@
                                 <i class="icofont icofont-close"></i>
                                 {{ __('Cancel') }}
                             </a>
-                            <button type="submit" class="btn btn-warning" id="submitBtn" @if($failedStudents->isEmpty()) disabled @endif>
+                            <button type="button"
+                                class="btn btn-warning confirm-action"
+                                data-action="update"
+                                data-title="{{ __('Are you sure you want to create a retake test?') }}"
+                                data-text="{{ __('You are about to create a retake test for selected students.') }}"
+                                title="{{ __('Create Retake Test') }}"
+                                @if($failedStudents->isEmpty()) disabled @endif>
                                 <i class="icofont icofont-refresh"></i>
                                 {{ __('Create Retake Test') }}
                             </button>
+
                         </div>
                     </form>
                 </div>

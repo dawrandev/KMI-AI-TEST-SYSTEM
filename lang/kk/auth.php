@@ -13,8 +13,9 @@ return [
     |
     */
 
-    'failed' => 'These credentials do not match our records.',
-    'password' => 'The provided password is incorrect.',
-    'throttle' => 'Too many login attempts. Please try again in :seconds seconds.',
+    'failed' => 'Kirgizilgen maǵlıwmatlar biziń jazıwlarımızǵa sáykes kelmeydi',
+    'password' => 'Kirgizilgen parol naduris',
+    'throttle' => 'Kirisiwge urınıwlar júdá kóp. Iltimas,:seconds sekundtan keyin qayta urınıń',
+
 
 ];

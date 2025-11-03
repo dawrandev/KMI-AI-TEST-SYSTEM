@@ -13,10 +13,10 @@ return [
     |
     */
 
-    'reset' => 'Your password has been reset.',
-    'sent' => 'We have emailed your password reset link.',
-    'throttled' => 'Please wait before retrying.',
-    'token' => 'This password reset token is invalid.',
-    'user' => "We can't find a user with that email address.",
+    'reset' => 'Ваш пароль был успешно сброшен.',
+    'sent' => 'Ссылка для сброса пароля отправлена на вашу почту.',
+    'throttled' => 'Пожалуйста, подождите перед повторной попыткой.',
+    'token' => 'Недействительный токен для сброса пароля.',
+    'user' => 'Пользователь с таким адресом электронной почты не найден.',
 
 ];

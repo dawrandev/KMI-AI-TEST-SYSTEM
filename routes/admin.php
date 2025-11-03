@@ -103,6 +103,7 @@ Route::middleware('auth', 'admin')->group(function () {
             Route::get('test-assignments/{testAssignment}/export-excel', 'exportExcel')->name('export-excel');
             Route::get('test-assignments/{id}/retake/create', 'retakeCreate')->name('retake.create');
             Route::post('test-assignments/{id}/retake', 'retakeStore')->name('retake.store');
+            Route::patch('{testResult}/update-score', 'updateScore')->name('update-score');
         });
 
         Route::controller(DashboardController::class)->prefix('dashboard')->as('dashboard.')->group(function () {
