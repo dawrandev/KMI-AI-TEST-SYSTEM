@@ -36,15 +36,25 @@ class StudentUpdateRequest extends FormRequest
                 },
             ],
             'full_name'  => ['required', 'string', 'max:255'],
-            'login'      => [
+            'login' => [
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('users', 'login')->ignore($this->student->user_id ?? null),
+                Rule::unique('users', 'login')->ignore($this->getStudentUserId()),
             ],
             'password'   => ['nullable', 'string', 'min:6', 'confirmed'],
         ];
     }
+
+    protected function getStudentUserId(): ?int
+    {
+        $studentId = $this->route('id') ?? $this->route('student');
+        if ($studentId) {
+            return \App\Models\Student::find($studentId)?->user_id;
+        }
+        return null;
+    }
+
 
     public function messages(): array
     {

@@ -57,6 +57,7 @@
                         <ul class="sidebar-submenu">
                             <li><a href="{{ route('admin.questions.index') }}">{{__('All Questions')}}</a></li>
                             <li><a href="{{ route('admin.questions.create') }}">{{__('Upload Questions')}}</a></li>
+                            <li><a href="{{ route('admin.questions.delete') }}">{{__('Delete Questions')}}</a></li>
                         </ul>
                     </li>
                     <li class="sidebar-list">

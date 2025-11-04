@@ -583,5 +583,15 @@
     "View Detailed Answers": "Просмотреть подробные ответы",
     "min": "мин",
     "Students Count": "Количество студентов",
-    "Edit Score": "Редактировать оценку"
+    "Edit Score": "Редактировать оценку",
+    "Group is required": "Группа обязательна для заполнения",
+    "Duration is required": "Продолжительность обязательна для заполнения",
+    "Duration must be at least :min minutes": "Продолжительность должна быть не менее :min минут",
+    "Duration must not exceed :max minutes": "Продолжительность не должна превышать :max минут",
+    "Question count is required": "Количество вопросов обязательно для заполнения",
+    "Question count must be at least :min": "Количество вопросов должно быть не менее :min",
+    "Question count must not exceed :max": "Количество вопросов не должно превышать :max",
+    "Start time is required": "Время начала обязательно для заполнения",
+    "End time is required": "Время окончания обязательно для заполнения",
+    "End time must be after start time": "Время окончания должно быть позже времени начала"
 }

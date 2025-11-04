@@ -28,6 +28,43 @@
     @include('partials.admin.script')
     @vite(['resources/js/alert.js'])
     @stack('scripts')
+
+    @if(session('success') || session('error') || session('warning') || session('info'))
+    <script>
+        @if(session('success'))
+        window.laravelFlash = {
+            type: 'success',
+            message: "{{ session('success') }}"
+        };
+        @elseif(session('error'))
+        window.laravelFlash = {
+            type: 'error',
+            message: "{{ session('error') }}"
+        };
+        @elseif(session('warning'))
+        window.laravelFlash = {
+            type: 'warning',
+            message: "{{ session('warning') }}"
+        };
+        @elseif(session('info'))
+        window.laravelFlash = {
+            type: 'info',
+            message: "{{ session('info') }}"
+        };
+        @endif
+    </script>
+    @endif
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.laravelFlash) {
+                Swal.fire({
+                    icon: window.laravelFlash.type,
+                    title: window.laravelFlash.message,
+                });
+            }
+        });
+    </script>
 </body>
 
 </html>

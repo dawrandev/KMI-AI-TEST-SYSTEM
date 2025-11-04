@@ -70,7 +70,7 @@
                             <!-- Login -->
                             <div class="col-md-6 mb-3">
                                 <label for="login" class="form-label fw-bold">{{ __('Login') }} <span class="text-danger">*</span></label>
-                                <input type="text" name="login" id="login" class="form-control" value="{{ old('login', $student->login) }}" placeholder="{{ __('Enter login') }}">
+                                <input type="text" name="login" id="login" class="form-control" value="{{ old('login', $student->user->login) }}" placeholder="{{ __('Enter login') }}">
                                 @error('login')
                                 <div class="text-danger small mt-1">{{ $message }}</div>
                                 @enderror

@@ -6,6 +6,7 @@ use Exception;
 use App\Http\Controllers\Controller;
 use App\Models\Answer;
 use App\Models\Question;
+use App\Models\QuestionMatchingPair;
 use App\Models\Subject;
 use App\Repositories\Admin\QuestionRepository;
 use App\Services\Admin\QuestionImportService;
@@ -296,69 +297,119 @@ class QuestionController extends Controller
         }
     }
 
+
+    // QuestionController.php dagi update va helper metodlar
+
     public function update(Request $request, string $id)
     {
         try {
-            $validated = $request->validate([
-                'text' => 'required|string|max:1000',
+            // Base validation
+            $baseRules = [
+                'text' => 'required|string|max:2000',
                 'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
                 'remove_current_image' => 'nullable|in:0,1',
-                'answers' => 'required|array|min:2',
-                'answers.*.text' => 'required|string|max:500',
-                'answers.*.id' => 'nullable|exists:answers,id',
-                'correct_answer' => 'required|integer|min:0',
-            ]);
+                'type' => 'required|in:single_choice,multiple_choice,matching,sequence',
+            ];
+
+            // Type-specific validation
+            $typeSpecificRules = [];
+
+            switch ($request->input('type')) {
+                case 'single_choice':
+                    $typeSpecificRules = [
+                        'answers' => 'required|array|min:2',
+                        'answers.*.text' => 'required|string|max:1000',
+                        'answers.*.id' => 'nullable|exists:answers,id',
+                        'correct_answer' => 'required|integer|min:0',
+                    ];
+                    break;
+
+                case 'multiple_choice':
+                    $typeSpecificRules = [
+                        'answers' => 'required|array|min:2',
+                        'answers.*.text' => 'required|string|max:1000',
+                        'answers.*.id' => 'nullable|exists:answers,id',
+                        'correct_answers' => 'required|array|min:1',
+                        'correct_answers.*' => 'integer|min:0',
+                    ];
+                    break;
+
+
+                case 'matching':
+                    $typeSpecificRules = [
+                        'left_items_title' => 'required|string|max:200',
+                        'right_items_title' => 'required|string|max:200',
+                        'left_items' => 'required|array|min:1',
+                        'left_items.*.text' => 'required|string|max:1000',
+                        'left_items.*.key' => 'required|string|max:10',
+                        'left_items.*.id' => 'nullable|integer',
+                        'right_items' => 'required|array|min:1',
+                        'right_items.*.text' => 'required|string|max:1000',
+                        'right_items.*.key' => 'required|string|max:10',
+                        'right_items.*.id' => 'nullable|integer',
+                        'answer_variants' => 'required|array|min:1',
+                        'answer_variants.*.text' => 'required|string|max:200',
+                        'answer_variants.*.id' => 'nullable|exists:answers,id',
+                        // FIXED: Bu endi string (radio button value), array emas
+                        'correct_variants' => 'required|integer|min:0',
+                    ];
+                    break;
+
+                case 'sequence':
+                    $typeSpecificRules = [
+                        'sequence_items' => 'required|array|min:2',
+                        'sequence_items.*.text' => 'required|string|max:1000',
+                        'sequence_items.*.order' => 'required|integer|min:1',
+                        'sequence_items.*.id' => 'nullable|exists:answers,id',
+                    ];
+                    break;
+            }
+
+            $validated = $request->validate(array_merge($baseRules, $typeSpecificRules));
 
             DB::beginTransaction();
 
             $question = Question::findOrFail($id);
             $question->text = $validated['text'];
 
+            // Handle image upload/removal
             if ($request->hasFile('image')) {
-                if ($question->image) {
+                // Delete old image
+                if ($question->image && $question->image !== 'medicaltest.png') {
                     Storage::disk('public')->delete('questions/' . $question->image);
                 }
 
+                // Upload new image
                 $imageName = time() . '_' . uniqid() . '.' . $request->file('image')->extension();
                 $request->file('image')->storeAs('questions', $imageName, 'public');
                 $question->image = $imageName;
             } elseif ($request->input('remove_current_image') == '1') {
-                if ($question->image) {
+                // Remove current image and set default
+                if ($question->image && $question->image !== 'medicaltest.png') {
                     Storage::disk('public')->delete('questions/' . $question->image);
-                    $question->image = null;
                 }
+                $question->image = 'medicaltest.png';
             }
 
             $question->save();
 
-            $incomingAnswerIds = collect($validated['answers'])
-                ->pluck('id')
-                ->filter()
-                ->toArray();
+            // Type-specific updates
+            switch ($question->type) {
+                case 'single_choice':
+                    $this->updateSingleChoice($question, $validated);
+                    break;
 
-            Answer::where('question_id', $question->id)
-                ->whereNotIn('id', $incomingAnswerIds)
-                ->delete();
+                case 'multiple_choice':
+                    $this->updateMultipleChoice($question, $validated);
+                    break;
 
-            $correctAnswerIndex = (int) $validated['correct_answer'];
+                case 'matching':
+                    $this->updateMatching($question, $validated);
+                    break;
 
-            foreach ($validated['answers'] as $index => $answerData) {
-                $isCorrect = ($index == $correctAnswerIndex);
-
-                if (!empty($answerData['id'])) {
-                    $answer = Answer::find($answerData['id']);
-                    if ($answer && $answer->question_id == $question->id) {
-                        $answer->text = $answerData['text'];
-                        $answer->is_correct = $isCorrect;
-                        $answer->save();
-                    }
-                } else {
-                    Answer::create([
-                        'question_id' => $question->id,
-                        'text' => $answerData['text'],
-                        'is_correct' => $isCorrect,
-                    ]);
-                }
+                case 'sequence':
+                    $this->updateSequence($question, $validated);
+                    break;
             }
 
             DB::commit();
@@ -383,6 +434,228 @@ class QuestionController extends Controller
         }
     }
 
+    private function updateSingleChoice($question, $validated)
+    {
+        $incomingAnswerIds = collect($validated['answers'])
+            ->pluck('id')
+            ->filter()
+            ->toArray();
+
+        // Delete answers not in the incoming list
+        Answer::where('question_id', $question->id)
+            ->whereNotIn('id', $incomingAnswerIds)
+            ->delete();
+
+        $correctAnswerIndex = (int) $validated['correct_answer'];
+
+        foreach ($validated['answers'] as $index => $answerData) {
+            $isCorrect = ($index == $correctAnswerIndex);
+
+            if (!empty($answerData['id'])) {
+                // Update existing answer
+                $answer = Answer::find($answerData['id']);
+                if ($answer && $answer->question_id == $question->id) {
+                    $answer->text = $answerData['text'];
+                    $answer->is_correct = $isCorrect;
+                    $answer->save();
+                }
+            } else {
+                // Create new answer WITH language_id
+                Answer::create([
+                    'question_id' => $question->id,
+                    'language_id' => $question->language_id, // MUHIM!
+                    'text' => $answerData['text'],
+                    'is_correct' => $isCorrect,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Update Multiple Choice Question - WITH LANGUAGE_ID
+     */
+    private function updateMultipleChoice($question, $validated)
+    {
+        $incomingAnswerIds = collect($validated['answers'])
+            ->pluck('id')
+            ->filter()
+            ->toArray();
+
+        // Delete answers not in the incoming list
+        Answer::where('question_id', $question->id)
+            ->whereNotIn('id', $incomingAnswerIds)
+            ->delete();
+
+        $correctAnswers = $validated['correct_answers'] ?? [];
+
+        foreach ($validated['answers'] as $index => $answerData) {
+            $isCorrect = in_array($index, $correctAnswers);
+
+            if (!empty($answerData['id'])) {
+                // Update existing answer
+                $answer = Answer::find($answerData['id']);
+                if ($answer && $answer->question_id == $question->id) {
+                    $answer->text = $answerData['text'];
+                    $answer->is_correct = $isCorrect;
+                    $answer->save();
+                }
+            } else {
+                // Create new answer WITH language_id
+                Answer::create([
+                    'question_id' => $question->id,
+                    'language_id' => $question->language_id, // MUHIM!
+                    'text' => $answerData['text'],
+                    'is_correct' => $isCorrect,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Update Matching Question - WITH LANGUAGE_ID
+     */
+    private function updateMatching($question, $validated)
+    {
+        // Update titles
+        $question->left_items_title = $validated['left_items_title'];
+        $question->right_items_title = $validated['right_items_title'];
+        $question->save();
+
+        // Update left items
+        $incomingLeftIds = collect($validated['left_items'])
+            ->pluck('id')
+            ->filter()
+            ->toArray();
+
+        QuestionMatchingPair::where('question_id', $question->id)
+            ->where('side', 'left')
+            ->whereNotIn('id', $incomingLeftIds)
+            ->delete();
+
+        foreach ($validated['left_items'] as $index => $itemData) {
+            if (!empty($itemData['id'])) {
+                $item = QuestionMatchingPair::find($itemData['id']);
+                if ($item && $item->question_id == $question->id) {
+                    $item->update([
+                        'text' => $itemData['text'],
+                        'key' => $itemData['key'],
+                        'order' => $itemData['order'] ?? $index,
+                    ]);
+                }
+            } else {
+                QuestionMatchingPair::create([
+                    'question_id' => $question->id,
+                    'side' => 'left',
+                    'text' => $itemData['text'],
+                    'key' => $itemData['key'],
+                    'order' => $itemData['order'] ?? $index,
+                ]);
+            }
+        }
+
+        // Update right items
+        $incomingRightIds = collect($validated['right_items'])
+            ->pluck('id')
+            ->filter()
+            ->toArray();
+
+        QuestionMatchingPair::where('question_id', $question->id)
+            ->where('side', 'right')
+            ->whereNotIn('id', $incomingRightIds)
+            ->delete();
+
+        foreach ($validated['right_items'] as $index => $itemData) {
+            if (!empty($itemData['id'])) {
+                $item = QuestionMatchingPair::find($itemData['id']);
+                if ($item && $item->question_id == $question->id) {
+                    $item->update([
+                        'text' => $itemData['text'],
+                        'key' => $itemData['key'],
+                        'order' => $itemData['order'] ?? $index,
+                    ]);
+                }
+            } else {
+                QuestionMatchingPair::create([
+                    'question_id' => $question->id,
+                    'side' => 'right',
+                    'text' => $itemData['text'],
+                    'key' => $itemData['key'],
+                    'order' => $itemData['order'] ?? $index,
+                ]);
+            }
+        }
+
+        // Update answer variants WITH language_id
+        $incomingVariantIds = collect($validated['answer_variants'])
+            ->pluck('id')
+            ->filter()
+            ->toArray();
+
+        Answer::where('question_id', $question->id)
+            ->whereNotIn('id', $incomingVariantIds)
+            ->delete();
+
+        $correctVariantIndex = $validated['correct_variants'] ?? null;
+
+        foreach ($validated['answer_variants'] as $index => $variantData) {
+            $isCorrect = ($index == $correctVariantIndex);
+
+            if (!empty($variantData['id'])) {
+                $answer = Answer::find($variantData['id']);
+                if ($answer && $answer->question_id == $question->id) {
+                    $answer->text = $variantData['text'];
+                    $answer->is_correct = $isCorrect;
+                    $answer->save();
+                }
+            } else {
+                // Create new variant WITH language_id
+                Answer::create([
+                    'question_id' => $question->id,
+                    'language_id' => $question->language_id, // MUHIM!
+                    'text' => $variantData['text'],
+                    'is_correct' => $isCorrect,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Update Sequence Question - WITH LANGUAGE_ID
+     */
+    private function updateSequence($question, $validated)
+    {
+        $incomingItemIds = collect($validated['sequence_items'])
+            ->pluck('id')
+            ->filter()
+            ->toArray();
+
+        Answer::where('question_id', $question->id)
+            ->whereNotIn('id', $incomingItemIds)
+            ->delete();
+
+        foreach ($validated['sequence_items'] as $index => $itemData) {
+            if (!empty($itemData['id'])) {
+                $answer = Answer::find($itemData['id']);
+                if ($answer && $answer->question_id == $question->id) {
+                    $answer->text = $itemData['text'];
+                    $answer->order = $itemData['order'];
+                    $answer->is_correct = true;
+                    $answer->save();
+                }
+            } else {
+                // Create new item WITH language_id
+                Answer::create([
+                    'question_id' => $question->id,
+                    'language_id' => $question->language_id, // MUHIM!
+                    'text' => $itemData['text'],
+                    'order' => $itemData['order'],
+                    'is_correct' => true,
+                ]);
+            }
+        }
+    }
+
+
     public function destroy($id)
     {
         $deleted = $this->repository->delete($id);
@@ -398,5 +671,94 @@ class QuestionController extends Controller
             'success' => false,
             'message' => __('Question not found')
         ], 404);
+    }
+
+
+    public function deleteForm()
+    {
+        return view('pages.admin.questions.delete');
+    }
+
+    public function getQuestionsCount(Request $request)
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'delete_type' => 'required|in:subject,topic',
+                'language_id' => 'required|exists:languages,id',
+                'subject_id' => 'required|exists:subjects,id',
+                'topic_id' => 'required_if:delete_type,topic|nullable|exists:topics,id',
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => __('Validation error'),
+                    'errors' => $validator->errors()
+                ], 422);
+            }
+
+            $query = Question::where('language_id', $request->language_id)
+                ->where('subject_id', $request->subject_id);
+
+            if ($request->delete_type === 'topic' && $request->topic_id) {
+                $query->where('topic_id', $request->topic_id);
+            }
+
+            $count = $query->count();
+
+            return response()->json([
+                'success' => true,
+                'count' => $count
+            ]);
+        } catch (Exception $e) {
+            Log::error('Get questions count error: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => __('Error') . ': ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function massDelete(Request $request)
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'delete_type' => 'required|in:subject,topic',
+                'language_id' => 'required|exists:languages,id',
+                'subject_id' => 'required|exists:subjects,id',
+                'topic_id' => 'required_if:delete_type,topic|nullable|exists:topics,id',
+            ]);
+
+            if ($validator->fails()) {
+                return back()->with('error', __('Validation error: ') . $validator->errors()->first());
+            }
+
+            DB::beginTransaction();
+
+            $query = Question::where('language_id', $request->language_id)
+                ->where('subject_id', $request->subject_id);
+
+            if ($request->delete_type === 'topic' && $request->topic_id) {
+                $query->where('topic_id', $request->topic_id);
+            }
+
+            $deletedCount = $query->delete();
+
+            DB::commit();
+
+            if ($deletedCount > 0) {
+                $message = $request->delete_type === 'subject'
+                    ? __(':count questions deleted from subject successfully', ['count' => $deletedCount])
+                    : __(':count questions deleted from topic successfully', ['count' => $deletedCount]);
+
+                return back()->with('success', $message);
+            } else {
+                return back()->with('warning', __('No questions found to delete'));
+            }
+        } catch (Exception $e) {
+            DB::rollBack();
+            Log::error('Mass delete questions error: ' . $e->getMessage());
+            return back()->with('error', __('Error deleting questions') . ': ' . $e->getMessage());
+        }
     }
 }

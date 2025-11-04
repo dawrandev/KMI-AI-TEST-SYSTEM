@@ -49,7 +49,7 @@ class StudentController extends Controller
             ->with(['testAssignment.subject.translations', 'testAssignment.language'])
             ->orderBy('completed_at', 'desc')
             ->get();
-        // return $student;
+
         return view('pages.admin.students.show', compact('student', 'testResults'));
     }
 

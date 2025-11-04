@@ -587,5 +587,15 @@
     "View Detailed Answers": "Javoblarni batafsil ko‘rish",
     "min": "daq",
     "Students Count": "Talabalar soni",
-    "Edit Score": "Ballni tahrirlash"
+    "Edit Score": "Ballni tahrirlash",
+    "Group is required": "Guruh kiritilishi shart",
+    "Duration is required": "Davomiylik kiritilishi shart",
+    "Duration must be at least :min minutes": "Davomiylik kamida :min daqiqa bo'lishi kerak",
+    "Duration must not exceed :max minutes": "Davomiylik :max daqiqadan oshmasligi kerak",
+    "Question count is required": "Savollar soni kiritilishi shart",
+    "Question count must be at least :min": "Savollar soni kamida :min ta bo'lishi kerak",
+    "Question count must not exceed :max": "Savollar soni :max tadan oshmasligi kerak",
+    "Start time is required": "Boshlanish vaqti kiritilishi shart",
+    "End time is required": "Tugash vaqti kiritilishi shart",
+    "End time must be after start time": "Tugash vaqti boshlanish vaqtidan keyin bo'lishi kerak"
 }

@@ -51,4 +51,18 @@ class Answer extends Model
             ->pluck('id')
             ->toArray();
     }
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($answer) {
+            if (empty($answer->language_id) && !empty($answer->question_id)) {
+                $question = \App\Models\Question::find($answer->question_id);
+                if ($question) {
+                    $answer->language_id = $question->language_id;
+                }
+            }
+        });
+    }
 }

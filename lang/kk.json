@@ -563,5 +563,15 @@
     "View Detailed Answers": "Javoblarni batafsil ko‘rish",
     "min": "daq",
     "Students Count": "Studentler sanı",
-    "Edit Score": "Bahanı ózgertiw"
+    "Edit Score": "Bahanı ózgertiw",
+    "Group is required": "Topar kiritiliwi shart",
+    "Duration is required": "Dawamlılıq kirgiziliwi shárt",
+    "Duration must be at least :min minutes": "Dawamlılıǵı keminde:min minut bolıwı kerek",
+    "Duration must not exceed :max minutes": "Dawamlılıǵı:max minuttan aspawı kerek",
+    "Question count is required": "Sorawlar sanı kirgiziliwi shárt",
+    "Question count must be at least :min": "Sorawlar sanı keminde:min bolıwı kerek",
+    "Question count must not exceed :max": "Sorawlar sanı:max dan aspawı kerek",
+    "Start time is required": "Baslanıw waqtı kirgiziliwi shárt",
+    "End time is required": "Tamamlanıw waqtı kirgiziliwi shárt",
+    "End time must be after start time": "Tamamlanıw waqtı baslanıw waqtınan keyin bolıwı kerek"
 }

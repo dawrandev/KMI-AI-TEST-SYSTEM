@@ -59,7 +59,7 @@
                         </div>
 
                         <div class="col-md-1">
-                            <button type="submit" class="btn btn-secondary w-100">
+                            <button type="submit" class="btn btn-primary w-100">
                                 <i class="icofont icofont-filter"></i>
                             </button>
                         </div>
@@ -86,12 +86,12 @@
                                         <span class="f-w-500">{{ $student->full_name }}</span>
                                     </td>
                                     <td>
-                                        <span class="badge bg-info">
+                                        <span class="info">
                                             {{ $student->group->name ?? __('Not specified') }}
                                         </span>
                                     </td>
                                     <td>
-                                        <span class="badge bg-success">
+                                        <span class="success">
                                             {{ optional($student->group->faculty->translations->firstWhere('language_id', currentLanguageId()))->name ?? __('Not specified') }}
                                         </span>
                                     </td>

@@ -158,9 +158,6 @@
                                 <a href="{{ route('admin.students.edit', $student) }}" class="btn btn-outline-warning btn-sm py-1 px-2 flex-fill" style="min-width: 120px;">
                                     <i class="icofont icofont-edit"></i> {{ __('Edit') }}
                                 </a>
-                                <button type="button" class="btn btn-outline-info btn-sm py-1 px-2 flex-fill" data-bs-toggle="modal" data-bs-target="#resetPasswordModal" style="min-width: 120px;">
-                                    <i class="icofont icofont-key"></i> {{ __('Reset Password') }}
-                                </button>
                                 <button type="button" class="btn btn-outline-danger btn-sm py-1 px-2 flex-fill" data-bs-toggle="modal" data-bs-target="#deleteModal" style="min-width: 120px;">
                                     <i class="icofont icofont-delete"></i> {{ __('Delete') }}
                                 </button>
@@ -316,44 +313,6 @@
                         </div>
                         @endif
                     </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Reset Password Modal -->
-    <div class="modal fade" id="resetPasswordModal" tabindex="-1" aria-labelledby="resetPasswordModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header bg-info text-white">
-                    <h5 class="modal-title" id="resetPasswordModalLabel">
-                        <i class="icofont icofont-key"></i>
-                        {{ __('Reset Password') }}
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="alert alert-warning border-warning">
-                        <i class="icofont icofont-warning me-2"></i>
-                        {{ __('Are you sure you want to reset the password for') }} <strong>{{ $student->full_name }}</strong>?
-                    </div>
-                    <p class="text-muted mb-0">
-                        <i class="icofont icofont-info-circle me-1"></i>
-                        {{ __('A new temporary password will be generated and the student will need to change it on first login.') }}
-                    </p>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                        <i class="icofont icofont-close"></i>
-                        {{ __('Cancel') }}
-                    </button>
-                    <form action="#" method="POST" class="d-inline">
-                        @csrf
-                        <button type="submit" class="btn btn-info">
-                            <i class="icofont icofont-key"></i>
-                            {{ __('Reset Password') }}
-                        </button>
-                    </form>
                 </div>
             </div>
         </div>

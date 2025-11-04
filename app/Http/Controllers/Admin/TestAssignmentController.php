@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreRetakeAssignmentRequest;
 use App\Http\Requests\Admin\StoreTestAssignmentRequest;
 use App\Http\Requests\Admin\UpdateTestAssignmentRequest;
-use App\Http\Requests\Admin\StoreRetakeAssignmentRequest;
 use App\Http\Requests\Admin\UpdateScoreRequest;
 use App\Models\TestAssignment;
 use App\Models\Group;
@@ -89,8 +89,10 @@ class TestAssignmentController extends Controller
     public function show($id)
     {
         $data = $this->testAssignmentService->getAssignmentWithStatistics($id);
+        $testAssignment = $data['assignment'];
+        $statistics = $data['statistics'];
 
-        return view('pages.admin.test-assignments.show', $data);
+        return view('pages.admin.test-assignments.show', compact('testAssignment', 'statistics'));
     }
 
     public function edit($testAssignment)
@@ -263,6 +265,13 @@ class TestAssignmentController extends Controller
             $row++;
         }
 
+        $row += 2;
+
+        $sheet->mergeCells("A{$row}:C{$row}");
+        $sheet->setCellValue("A{$row}", 'Saodat ___________________');
+        $sheet->getStyle("A{$row}")->getFont()->setBold(true)->setSize(12);
+        $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+
         foreach (range('A', 'F') as $col) {
             $sheet->getColumnDimension($col)->setAutoSize(true);
         }
@@ -274,7 +283,7 @@ class TestAssignmentController extends Controller
                 ],
             ],
         ];
-        $sheet->getStyle('A3:F' . ($row - 1))->applyFromArray($styleArray);
+        $sheet->getStyle('A3:F' . ($row - 3))->applyFromArray($styleArray);
 
         $retakePrefix = $testAssignment->is_retake ? __('Retake_') : '';
         $filename = "{$retakePrefix}{$groupName}_{$date}_" . __('test_results') . ".xlsx";

@@ -39,6 +39,9 @@ Route::middleware('auth', 'admin')->group(function () {
             Route::get('/{question}/show', 'show')->name('show');
             Route::post('/import', 'import')->name('import');
             Route::get('/questions/subjects-by-language',  'getSubjectsByLanguage')->name('subjects-by-language');
+            Route::get('/questions/delete', 'deleteForm')->name('delete');
+            Route::get('/questions/count', 'getQuestionsCount')->name('count');
+            Route::post('/questions/mass-delete', 'massDelete')->name('mass-delete');
         });
 
         Route::controller(FacultyController::class)->prefix('faculties')->as('faculties.')->group(function () {
