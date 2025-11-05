@@ -42,6 +42,7 @@ Route::middleware('auth', 'admin')->group(function () {
             Route::get('/questions/delete', 'deleteForm')->name('delete');
             Route::get('/questions/count', 'getQuestionsCount')->name('count');
             Route::post('/questions/mass-delete', 'massDelete')->name('mass-delete');
+            Route::post('questions/update-via-file', 'updateViaFile')->name('updateViaFile');
         });
 
         Route::controller(FacultyController::class)->prefix('faculties')->as('faculties.')->group(function () {

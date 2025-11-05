@@ -11,10 +11,17 @@ class DocumentProcessor
 
     public function extractContentAsHtml(string $docxPath, string $tempDir): string
     {
+        Log::info('========================================');
+        Log::info('DOCUMENT PROCESSOR: EXTRACT CONTENT');
+        Log::info('========================================');
+        Log::info('DOCX path: ' . $docxPath);
+
         $pandocCheck = shell_exec('pandoc --version 2>&1');
         if (empty($pandocCheck) || stripos($pandocCheck, 'pandoc') === false) {
             throw new \Exception('Pandoc o\'rnatilmagan.');
         }
+
+        Log::info('Pandoc version: ' . trim(explode("\n", $pandocCheck)[0]));
 
         if (!file_exists($tempDir)) {
             mkdir($tempDir, 0755, true);
@@ -30,8 +37,12 @@ class DocumentProcessor
         $htmlPathEscaped = '"' . str_replace('"', '""', $tempHtml) . '"';
         $pandoc = $this->getPandocPath();
 
-        $command = "{$pandoc} {$docxPathEscaped} -t html --mathml --wrap=none --extract-media=\"{$mediaDir}\" -o {$htmlPathEscaped} 2>&1";
+        // Pandoc command
+        $command = "{$pandoc} {$docxPathEscaped} -f docx -t html --mathml --wrap=none --extract-media=\"{$mediaDir}\" -o {$htmlPathEscaped} 2>&1";
+
+        Log::info('Pandoc command: ' . $command);
         $output = shell_exec($command);
+        Log::info('Pandoc output: ' . ($output ?: 'No output'));
 
         if (!file_exists($tempHtml)) {
             throw new \Exception('Pandoc HTML yaratishda xatolik: ' . $output);
@@ -43,14 +54,58 @@ class DocumentProcessor
             throw new \Exception('HTML fayl bo\'sh.');
         }
 
+        Log::info('========================================');
+        Log::info('RAW HTML FROM PANDOC');
+        Log::info('========================================');
+        Log::info('HTML length: ' . strlen($this->documentText));
+        Log::info('Math tags: ' . substr_count($this->documentText, '<math'));
+        Log::info('LaTeX inline \\(: ' . substr_count($this->documentText, '\\('));
+        Log::info('LaTeX display \\[: ' . substr_count($this->documentText, '\\['));
+
+        // Log first 3000 characters
+        Log::info('HTML Preview (first 3000 chars):');
+        Log::info(substr($this->documentText, 0, 3000));
+
+        // Process images
         $this->processExtractedMedia($mediaDir);
 
+        // Clean temp files
         @unlink($tempHtml);
         $this->deleteDirectory($mediaDir);
+
+        Log::info('========================================');
+        Log::info('FINAL HTML (after image processing)');
+        Log::info('========================================');
+        Log::info('HTML length: ' . strlen($this->documentText));
+        Log::info('Math tags: ' . substr_count($this->documentText, '<math'));
+        Log::info('LaTeX inline \\(: ' . substr_count($this->documentText, '\\('));
+
+        Log::info('Final HTML Preview (first 3000 chars):');
+        Log::info(substr($this->documentText, 0, 3000));
 
         return $this->documentText;
     }
 
+    /**
+     * YANGI METOD: LaTeX formatni tozalash
+     * Ba'zan Pandoc LaTeX va MathML ikkalasini ham qo'yadi
+     */
+    protected function cleanLaTeXFormat(string $html): string
+    {
+        // Remove inline LaTeX: \(...\)
+        // Lekin faqat agar MathML mavjud bo'lsa
+        if (substr_count($html, '<math') > 0) {
+            // LaTeX inline formatni o'chirish
+            $html = preg_replace('/\\\\\(.*?\\\\\)/s', '', $html);
+
+            // LaTeX display formatni o'chirish: \[...\]
+            $html = preg_replace('/\\\\\[.*?\\\\\]/s', '', $html);
+
+            Log::info('Cleaned LaTeX format from HTML');
+        }
+
+        return $html;
+    }
     protected function getPandocPath(): string
     {
         $path = env('PANDOC_PATH', 'pandoc');
@@ -149,26 +204,43 @@ class DocumentProcessor
                     $currentLine .= $textLine;
                 }
             } elseif ($child->nodeType === XML_ELEMENT_NODE) {
+                // Handle IMG tags
                 if ($child->nodeName === 'img') {
                     $imgHtml = $child->ownerDocument->saveHTML($child);
                     $currentLine .= $imgHtml;
-                } elseif (
-                    $child->nodeName === 'math' ||
+                }
+                // Handle MATH tags - PRESERVE COMPLETE STRUCTURE
+                elseif ($child->nodeName === 'math') {
+                    $mathHtml = $child->ownerDocument->saveHTML($child);
+                    $currentLine .= $mathHtml;
+                }
+                // Handle SPAN with math classes - PRESERVE COMPLETE STRUCTURE
+                elseif (
                     $child->nodeName === 'span' &&
                     ($child->getAttribute('class') === 'math display' ||
                         $child->getAttribute('class') === 'math inline')
                 ) {
-                    $mathHtml = $child->ownerDocument->saveHTML($child);
-                    $currentLine .= $mathHtml;
-                } elseif (in_array($child->nodeName, ['p', 'div', 'br'])) {
+                    $spanHtml = $child->ownerDocument->saveHTML($child);
+                    $currentLine .= $spanHtml;
+                }
+                // Block elements - create new line
+                elseif (in_array($child->nodeName, ['p', 'div', 'br'])) {
                     if (!empty($currentLine)) {
                         $lines[] = $currentLine;
                         $currentLine = '';
                     }
 
+                    // Recursively process children
                     $childLines = $this->extractLinesFromDom($child);
                     $lines = array_merge($lines, $childLines);
-                } else {
+                }
+                // Inline elements with special formatting - preserve as HTML
+                elseif (in_array($child->nodeName, ['sup', 'sub', 'strong', 'em', 'i', 'b'])) {
+                    $inlineHtml = $child->ownerDocument->saveHTML($child);
+                    $currentLine .= $inlineHtml;
+                }
+                // Other inline elements - just get text
+                else {
                     $inlineHtml = $child->ownerDocument->saveHTML($child);
                     $currentLine .= $inlineHtml;
                 }

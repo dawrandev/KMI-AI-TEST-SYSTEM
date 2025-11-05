@@ -338,7 +338,9 @@ class QuestionImportService
     {
         foreach ($questions as $question) {
             $imageName = !empty($question['image']) ? $question['image'] : 'medicaltest.png';
-            $questionText = preg_replace('/<img[^>]*>/i', '', $question['text']);
+
+            // FAQAT custom img taglarni o'chirish, math ni saqlash
+            $questionText = preg_replace('/<img[^>]*data-image="[^"]*"[^>]*>/i', '', $question['text']);
             $questionText = trim($questionText);
 
             $baseData = [
@@ -371,7 +373,8 @@ class QuestionImportService
     {
         $cleanedAnswers = [];
         foreach ($question['answers'] as $answer) {
-            $answerText = preg_replace('/<img[^>]*>/i', '', $answer['text']);
+            // FAQAT custom img taglarni o'chirish, math formulalarni saqlash
+            $answerText = preg_replace('/<img[^>]*data-image="[^"]*"[^>]*>/i', '', $answer['text']);
             $answerText = trim($answerText);
 
             $cleanedAnswers[] = [
@@ -390,7 +393,8 @@ class QuestionImportService
     {
         $cleanedAnswers = [];
         foreach ($question['answers'] as $answer) {
-            $answerText = preg_replace('/<img[^>]*>/i', '', $answer['text']);
+            // FAQAT custom img taglarni o'chirish
+            $answerText = preg_replace('/<img[^>]*data-image="[^"]*"[^>]*>/i', '', $answer['text']);
             $answerText = trim($answerText);
 
             $cleanedAnswers[] = [
@@ -412,7 +416,8 @@ class QuestionImportService
     {
         $cleanedAnswers = [];
         foreach ($question['answers'] as $answer) {
-            $answerText = preg_replace('/<img[^>]*>/i', '', $answer['text']);
+            // FAQAT custom img taglarni o'chirish
+            $answerText = preg_replace('/<img[^>]*data-image="[^"]*"[^>]*>/i', '', $answer['text']);
             $answerText = trim($answerText);
 
             $cleanedAnswers[] = [
@@ -425,5 +430,130 @@ class QuestionImportService
         $baseData['answers'] = $cleanedAnswers;
 
         $this->repository->createSequenceQuestion($baseData);
+    }
+
+    public function parseHtmlContent(string $html): array
+    {
+        return $this->parseQuestionsFromHtml($html);
+    }
+
+    public function extractDocxContent(string $filePath): string
+    {
+        $customTempDir = storage_path('app/temp');
+
+        if (!file_exists($customTempDir)) {
+            mkdir($customTempDir, 0755, true);
+        }
+
+        putenv('TMPDIR=' . $customTempDir);
+        putenv('TEMP=' . $customTempDir);
+        putenv('TMP=' . $customTempDir);
+
+        return $this->documentProcessor->extractContentAsHtml($filePath, $customTempDir);
+    }
+
+
+    public function parseSingleQuestionFromDocx(string $filePath, array $metadata): array
+    {
+        try {
+            Log::info('=== PARSE SINGLE QUESTION FROM DOCX ===');
+            Log::info('File path: ' . $filePath);
+            Log::info('Metadata: ', $metadata);
+
+            // Extract HTML
+            Log::info('Extracting HTML content...');
+            $html = $this->extractDocxContent($filePath);
+            Log::info('HTML extracted, length: ' . strlen($html));
+
+            // Parse questions
+            Log::info('Parsing HTML to questions...');
+            $questions = $this->parseHtmlContent($html);
+            Log::info('Total questions parsed: ' . count($questions));
+
+            // Validate: exactly one question
+            if (count($questions) !== 1) {
+                throw new \Exception('File must contain exactly ONE question. Found: ' . count($questions));
+            }
+
+            $question = $questions[0];
+            Log::info('Parsed question type: ' . $question['type']);
+            Log::info('Parsed question text preview: ' . substr($question['text'], 0, 100));
+
+            // Validate: same type if type is specified
+            if (isset($metadata['type']) && $question['type'] !== $metadata['type']) {
+                throw new \Exception("Question type mismatch. Expected: {$metadata['type']}, Found: {$question['type']}");
+            }
+
+            // Log full question data for debugging
+            Log::info('Full parsed question data: ', $question);
+
+            // Ensure all required fields exist
+            if (!isset($question['text']) || empty($question['text'])) {
+                throw new \Exception('Question text is empty or missing');
+            }
+
+            if (!isset($question['answers']) || empty($question['answers'])) {
+                throw new \Exception('No answers found in the question');
+            }
+
+            // For matching questions, ensure required fields
+            if ($question['type'] === 'matching') {
+                if (!isset($question['left_items']) || empty($question['left_items'])) {
+                    throw new \Exception('Matching question missing left items');
+                }
+                if (!isset($question['right_items']) || empty($question['right_items'])) {
+                    throw new \Exception('Matching question missing right items');
+                }
+            }
+
+            // For sequence questions, ensure order field exists
+            if ($question['type'] === 'sequence') {
+                foreach ($question['answers'] as $answer) {
+                    if (!isset($answer['order'])) {
+                        throw new \Exception('Sequence answer missing order field');
+                    }
+                }
+            }
+
+            Log::info('=== PARSE SINGLE QUESTION COMPLETED ===');
+            return $question;
+        } catch (\Exception $e) {
+            Log::error('Parse single question error: ' . $e->getMessage());
+            Log::error('Stack trace: ' . $e->getTraceAsString());
+            throw $e;
+        }
+    }
+
+    protected function cleanLatexFromText(string $text): string
+    {
+        // Agar MathML mavjud bo'lsa, LaTeX formatni o'chiramiz
+        if (substr_count($text, '<math') > 0) {
+            Log::info('Original text length: ' . strlen($text));
+            Log::info('MathML tags: ' . substr_count($text, '<math'));
+            Log::info('LaTeX inline markers: ' . substr_count($text, '\\('));
+
+            // Remove LaTeX inline format: \(...\)
+            $cleaned = preg_replace('/\\\\\(.*?\\\\\)/s', '', $text);
+
+            // Remove LaTeX display format: \[...\]
+            $cleaned = preg_replace('/\\\\\[.*?\\\\\]/s', '', $cleaned);
+
+            // Remove standalone LaTeX commands that might be outside MathML
+            // Pattern: \command_{subscript} or \command^{superscript}
+            $cleaned = preg_replace('/\\\\[a-zA-Z]+[\\_\\^]?\{[^}]*\}/s', '', $cleaned);
+
+            // Remove \lim, \sum, etc without braces
+            $cleaned = preg_replace('/\\\\[a-zA-Z]+(?![a-zA-Z])/s', '', $cleaned);
+
+            // Remove leftover <mrow> tags if they're outside <math>
+            $cleaned = preg_replace('/<mrow>|<\/mrow>/i', '', $cleaned);
+
+            Log::info('Cleaned text length: ' . strlen($cleaned));
+            Log::info('After cleaning - LaTeX inline markers: ' . substr_count($cleaned, '\\('));
+
+            return $cleaned;
+        }
+
+        return $text;
     }
 }

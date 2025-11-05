@@ -4,9 +4,14 @@
         <h5 class="text-primary">
             <i class="ti ti-list me-2"></i>{{ __('Answer Options') }}
         </h5>
-        <button type="button" class="btn btn-success btn-sm" id="addAnswerBtn">
-            <i class="icofont icofont-plus me-1"></i> {{ __('Add Answer') }}
-        </button>
+        <div class="btn-group">
+            <button type="button" class="btn btn-success btn-sm" id="addAnswerBtn">
+                <i class="icofont icofont-plus me-1"></i> {{ __('Add Answer') }}
+            </button>
+            <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#fileEditModal">
+                <i class="icofont icofont-file-document me-1"></i> {{ __('Edit via File') }}
+            </button>
+        </div>
     </div>
 
     <div id="answersContainer">
@@ -26,29 +31,14 @@
                     </label>
                 </div>
 
-                <!-- Answer Text with Math Support -->
+                <!-- Answer Text -->
                 <div class="flex-grow-1">
-                    <!-- Math Toolbar for Answer -->
-                    <div class="math-toolbar" style="margin-bottom: 0.5rem;">
-                        <button type="button" class="math-btn" onclick="insertMathToAnswer({{ $i }}, '\\\\frac{}{}')" title="Fraction">a/b</button>
-                        <button type="button" class="math-btn" onclick="insertMathToAnswer({{ $i }}, '^{}')" title="Power">x²</button>
-                        <button type="button" class="math-btn" onclick="insertMathToAnswer({{ $i }}, '_{}')" title="Subscript">x₀</button>
-                        <button type="button" class="math-btn" onclick="insertMathToAnswer({{ $i }}, '\\\\sqrt{}')" title="Root">√</button>
-                        <button type="button" class="math-btn" onclick="insertMathToAnswer({{ $i }}, '\\\\(')" title="Inline math">\\(\\)</button>
-                    </div>
-
                     <textarea name="answers[{{ $i }}][text]"
                         id="answer_{{ $i }}"
                         class="form-control answer-text-input"
                         rows="2"
-                        placeholder="{{ __('Answer text (supports LaTeX)') }}"
+                        placeholder="{{ __('Answer text') }}"
                         required>{{ old("answers.$i.text", $answer->text) }}</textarea>
-
-                    <!-- Math Preview -->
-                    <div class="math-preview mt-2">
-                        <small class="text-muted">{{__('Preview')}}: </small>
-                        <div class="answer-math-preview" id="answer_preview_{{ $i }}">{{ $answer->text }}</div>
-                    </div>
 
                     <input type="hidden" name="answers[{{ $i }}][id]" value="{{ $answer->id }}">
                 </div>
@@ -85,25 +75,12 @@
                 </label>
             </div>
             <div class="flex-grow-1">
-                <div class="math-toolbar" style="margin-bottom: 0.5rem;">
-                    <button type="button" class="math-btn" onclick="insertMathToAnswer({index}, '\\\\frac{}{}')" title="Fraction">a/b</button>
-                    <button type="button" class="math-btn" onclick="insertMathToAnswer({index}, '^{}')" title="Power">x²</button>
-                    <button type="button" class="math-btn" onclick="insertMathToAnswer({index}, '_{}')" title="Subscript">x₀</button>
-                    <button type="button" class="math-btn" onclick="insertMathToAnswer({index}, '\\\\sqrt{}')" title="Root">√</button>
-                    <button type="button" class="math-btn" onclick="insertMathToAnswer({index}, '\\\\(')" title="Inline math">\\(\\)</button>
-                </div>
-
                 <textarea name="answers[{index}][text]"
                     id="answer_{index}"
                     class="form-control answer-text-input"
                     rows="2"
-                    placeholder="{{ __('Answer text (supports LaTeX)') }}"
+                    placeholder="{{ __('Answer text') }}"
                     required></textarea>
-
-                <div class="math-preview mt-2">
-                    <small class="text-muted">{{__('Preview')}}: </small>
-                    <div class="answer-math-preview" id="answer_preview_{index}"></div>
-                </div>
 
                 <input type="hidden" name="answers[{index}][id]" value="">
             </div>
@@ -114,45 +91,94 @@
     </div>
 </template>
 
+<!-- File Edit Modal -->
+<div class="modal fade" id="fileEditModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title">
+                    <i class="icofont icofont-file-document me-2"></i>
+                    {{ __('Edit Question via File Upload') }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="fileEditForm" enctype="multipart/form-data">
+                    @csrf
+                    <input type="hidden" name="question_id" value="{{ $question->id }}">
+
+                    <div class="alert alert-info">
+                        <i class="icofont icofont-info-circle me-2"></i>
+                        <strong>{{ __('Instructions') }}:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>{{ __('Upload a .docx file containing the corrected version of this question') }}</li>
+                            <li>{{ __('The file should contain only ONE question') }}</li>
+                            <li>{{ __('The question and answers will be replaced with the file content') }}</li>
+                            <li>{{ __('Question ID will remain the same') }}</li>
+                        </ul>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="icofont icofont-upload me-1"></i>
+                            {{ __('Select File') }} <span class="text-danger">*</span>
+                        </label>
+                        <input type="file"
+                            name="file"
+                            id="editFile"
+                            class="form-control"
+                            accept=".docx"
+                            required>
+                        <small class="text-muted">{{ __('Only .docx files (Max: 5MB)') }}</small>
+                        <div class="invalid-feedback"></div>
+                    </div>
+
+                    <!-- Current Question Preview -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">{{ __('Current Question') }}:</label>
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <p class="mb-2"><strong>{{ __('Text') }}:</strong> {{ $question->text }}</p>
+                                <p class="mb-0"><strong>{{ __('Answers') }}:</strong></p>
+                                <ul class="mb-0">
+                                    @foreach($question->answers as $i => $answer)
+                                    <li class="{{ $answer->is_correct ? 'text-success fw-bold' : '' }}">
+                                        {{ chr(65 + $i) }}) {{ $answer->text }}
+                                        @if($answer->is_correct)
+                                        <i class="icofont icofont-check-circled text-success"></i>
+                                        @endif
+                                    </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="mb-3 d-none" id="fileEditProgress">
+                        <div class="progress">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated"
+                                role="progressbar"
+                                style="width: 0%">0%</div>
+                        </div>
+                    </div>
+
+                    <div class="text-end">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="icofont icofont-close"></i> {{ __('Cancel') }}
+                        </button>
+                        <button type="submit" class="btn btn-warning" id="fileEditSubmit">
+                            <i class="icofont icofont-upload"></i> {{ __('Upload and Replace') }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 @push('scripts')
 <script>
-    // Helper function to insert math into specific answer
-    window.insertMathToAnswer = function(index, mathSymbol) {
-        const textarea = document.getElementById('answer_' + index);
-        const preview = document.getElementById('answer_preview_' + index);
-
-        if (!textarea) return;
-
-        const start = textarea.selectionStart;
-        const end = textarea.selectionEnd;
-        const text = textarea.value;
-        const bracePos = mathSymbol.indexOf('{}');
-
-        if (mathSymbol === '\\(') {
-            // Wrap selected text or insert empty inline math
-            const selectedText = text.substring(start, end);
-            const wrapped = '\\(' + selectedText + '\\)';
-            textarea.value = text.substring(0, start) + wrapped + text.substring(end);
-            textarea.selectionStart = start + 2;
-            textarea.selectionEnd = start + 2 + selectedText.length;
-        } else if (start !== end) {
-            const selectedText = text.substring(start, end);
-            const newText = mathSymbol.replace('{}', selectedText);
-            textarea.value = text.substring(0, start) + newText + text.substring(end);
-        } else {
-            textarea.value = text.substring(0, start) + mathSymbol + text.substring(end);
-            if (bracePos !== -1) {
-                textarea.selectionStart = textarea.selectionEnd = start + bracePos + 1;
-            }
-        }
-
-        textarea.focus();
-
-        if (preview) {
-            updateMathPreview(textarea, preview);
-        }
-    };
-
     (function() {
         let answersContainer = document.getElementById('answersContainer');
         let addBtn = document.getElementById('addAnswerBtn');
@@ -179,24 +205,8 @@
 
                 const textInput = row.querySelector('textarea');
                 if (textInput) {
-                    const oldId = textInput.id;
                     textInput.name = `answers[${i}][text]`;
                     textInput.id = 'answer_' + i;
-
-                    // Update preview id
-                    const preview = row.querySelector('.answer-math-preview');
-                    if (preview) {
-                        preview.id = 'answer_preview_' + i;
-                    }
-
-                    // Update toolbar buttons
-                    const toolbarBtns = row.querySelectorAll('.math-toolbar .math-btn');
-                    toolbarBtns.forEach(btn => {
-                        const onclick = btn.getAttribute('onclick');
-                        if (onclick) {
-                            btn.setAttribute('onclick', onclick.replace(/\d+/, i));
-                        }
-                    });
                 }
 
                 const hiddenId = row.querySelector('input[type="hidden"]');
@@ -218,15 +228,6 @@
             const node = wrapper.firstElementChild;
 
             answersContainer.appendChild(node);
-
-            const textarea = node.querySelector('.answer-text-input');
-            const preview = node.querySelector('.answer-math-preview');
-            if (textarea && preview) {
-                textarea.addEventListener('input', function() {
-                    updateMathPreview(textarea, preview);
-                });
-            }
-
             reindex();
         }
 
@@ -258,29 +259,127 @@
             } else if (total === 1) {
                 addAnswer();
             }
+        });
 
-            const textareas = answersContainer.querySelectorAll('.answer-text-input');
-            textareas.forEach((textarea) => {
-                const preview = textarea.closest('.answer-row').querySelector('.answer-math-preview');
-                if (preview) {
-                    // Convert MathML to LaTeX on load
-                    let text = textarea.value;
-                    if (text.includes('<math')) {
-                        text = mathMLToLaTeX(text);
-                        textarea.value = text;
-                    }
+        // File Edit Form Submit
+        $('#fileEditForm').on('submit', function(e) {
+            e.preventDefault();
 
-                    textarea.addEventListener('input', function() {
-                        updateMathPreview(textarea, preview);
-                    });
+            let formData = new FormData(this);
+            let submitBtn = $('#fileEditSubmit');
+            let progressContainer = $('#fileEditProgress');
+            let progressBar = progressContainer.find('.progress-bar');
+            let fileInput = $('#editFile');
 
-                    if (window.MathJax) {
-                        setTimeout(() => {
-                            MathJax.typesetPromise([preview]);
+            // Validate file
+            if (!fileInput[0].files.length) {
+                alert('{{ __("Please select a file") }}');
+                return;
+            }
+
+            // Log request
+            console.log('=== FILE EDIT UPLOAD STARTED ===');
+            console.log('Question ID:', formData.get('question_id'));
+            console.log('File:', fileInput[0].files[0].name);
+
+            submitBtn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> {{ __("Uploading...") }}');
+            progressContainer.removeClass('d-none');
+            progressBar.css('width', '30%').text('30%');
+
+            $.ajax({
+                url: "{{ route('admin.questions.updateViaFile') }}",
+                method: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                xhr: function() {
+                    var xhr = new window.XMLHttpRequest();
+                    xhr.upload.addEventListener("progress", function(evt) {
+                        if (evt.lengthComputable) {
+                            var percentComplete = evt.loaded / evt.total * 100;
+                            progressBar.css('width', percentComplete + '%').text(Math.round(percentComplete) + '%');
+                        }
+                    }, false);
+                    return xhr;
+                },
+                success: function(response) {
+                    console.log('=== UPLOAD SUCCESS ===');
+                    console.log('Response:', response);
+
+                    progressBar.css('width', '100%').text('100%').removeClass('progress-bar-animated');
+
+                    if (response.success) {
+                        // Show success message
+                        alert('{{ __("Question updated successfully!") }}');
+
+                        // Reload page after short delay
+                        setTimeout(function() {
+                            location.reload();
                         }, 500);
+                    } else {
+                        alert('{{ __("Error") }}: ' + (response.message || '{{ __("Unknown error") }}'));
+                        progressBar.addClass('bg-danger');
                     }
+                },
+                error: function(xhr, status, error) {
+                    console.log('=== UPLOAD ERROR ===');
+                    console.log('Status:', status);
+                    console.log('Error:', error);
+                    console.log('Response:', xhr.responseText);
+
+                    progressBar.css('width', '100%').addClass('bg-danger').removeClass('progress-bar-animated');
+
+                    let errorMsg = '{{ __("Error uploading file") }}';
+
+                    if (xhr.responseJSON) {
+                        if (xhr.responseJSON.message) {
+                            errorMsg = xhr.responseJSON.message;
+                        }
+
+                        if (xhr.responseJSON.errors) {
+                            let errors = xhr.responseJSON.errors;
+                            errorMsg += '\n\n';
+                            for (let field in errors) {
+                                errorMsg += errors[field].join('\n') + '\n';
+                            }
+                        }
+
+                        console.log('Error details:', xhr.responseJSON);
+                    }
+
+                    alert(errorMsg);
+                },
+                complete: function() {
+                    console.log('=== UPLOAD COMPLETE ===');
+
+                    submitBtn.prop('disabled', false).html('<i class="icofont icofont-upload"></i> {{ __("Upload and Replace") }}');
+
+                    setTimeout(function() {
+                        progressContainer.addClass('d-none');
+                        progressBar.css('width', '0%').text('0%').removeClass('bg-danger').addClass('progress-bar-animated');
+                    }, 3000);
                 }
             });
+        });
+
+        // File input change event - validate file type
+        $('#editFile').on('change', function() {
+            let file = this.files[0];
+            if (file) {
+                console.log('File selected:', file.name, 'Size:', file.size);
+
+                if (!file.name.endsWith('.docx')) {
+                    alert('{{ __("Only .docx files are allowed") }}');
+                    $(this).val('');
+                    return;
+                }
+
+                if (file.size > 5 * 1024 * 1024) { // 5MB
+                    alert('{{ __("File size must not exceed 5MB") }}');
+                    $(this).val('');
+                    return;
+                }
+            }
         });
     })();
 </script>
