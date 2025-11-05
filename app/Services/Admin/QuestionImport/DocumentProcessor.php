@@ -8,7 +8,6 @@ class DocumentProcessor
 {
     protected string $documentText = '';
     protected array $extractedImages = [];
-
     public function extractContentAsHtml(string $docxPath, string $tempDir): string
     {
         Log::info('========================================');

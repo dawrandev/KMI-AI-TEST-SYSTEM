@@ -32,7 +32,6 @@
         }
     };
 </script>
-@vite(['resources/js/mathjax-config.js'])
 
 @section('content')
 

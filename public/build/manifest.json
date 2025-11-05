@@ -13,13 +13,19 @@
     "src": "resources/css/admin/questions/create.css",
     "isEntry": true
   },
+  "resources/css/admin/questions/edit.css": {
+    "file": "assets/edit-Cg3XeEY-.css",
+    "src": "resources/css/admin/questions/edit.css",
+    "isEntry": true
+  },
   "resources/css/admin/questions/index.css": {
     "file": "assets/index-C6AvR5hs.css",
     "src": "resources/css/admin/questions/index.css",
     "isEntry": true
   },
   "resources/css/admin/test-assignments/student-detail.css": {
-    "file": "assets/student-detail-K1QH26f4.css",
+    "file": "assets/student-detail-l0sNRNKZ.js",
+    "name": "student-detail",
     "src": "resources/css/admin/test-assignments/student-detail.css",
     "isEntry": true
   },

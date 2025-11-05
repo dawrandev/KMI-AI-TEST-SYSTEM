@@ -24,6 +24,7 @@ export default defineConfig({
                 "resources/js/admin/questions/create.js",
                 "resources/css/admin/questions/index.css",
                 "resources/css/admin/questions/create.css",
+                "resources/css/admin/questions/edit.css",
 
                 "resources/css/student/home.css",
                 "resources/css/student/results.css",

@@ -1,4 +1,20 @@
 <!-- Single Choice Answers Section -->
+<script>
+    console.log('=== SCRIPT LOADED ===');
+    console.log('jQuery:', typeof $);
+    console.log('jQuery version:', $.fn.jquery);
+
+    $(document).ready(function() {
+        console.log('Document ready');
+        console.log('Form exists:', $('#fileEditForm').length);
+        console.log('Submit button:', $('#fileEditSubmit').length);
+
+        // Manual test
+        $('#fileEditSubmit').on('click', function(e) {
+            console.log('Submit button clicked!');
+        });
+    });
+</script>
 <div class="mb-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h5 class="text-primary">

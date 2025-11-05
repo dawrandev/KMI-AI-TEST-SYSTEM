@@ -764,6 +764,8 @@ class QuestionController extends Controller
 
     public function updateViaFile(Request $request)
     {
+        Log::info('!!! UPDATE VIA FILE METHOD CALLED !!!');
+        Log::info('Request all:', $request->all());
         try {
             Log::info('=== UPDATE VIA FILE STARTED ===');
             Log::info('Request data: ', $request->all());

@@ -124,6 +124,55 @@ class QuestionImportService
 
     protected function parseQuestionsFromHtml(string $html): array
     {
+        // STEP 1: HTML ni tekshirish
+        Log::info('========================================');
+        Log::info('STEP 1: INITIAL HTML CHECK');
+        Log::info('========================================');
+        Log::info('HTML length: ' . strlen($html));
+        Log::info('Math tags count: ' . substr_count($html, '<math'));
+        Log::info('Annotation tags: ' . substr_count($html, '<annotation'));
+        Log::info('HTML Preview (first 1000 chars):');
+        Log::info(substr($html, 0, 1000));
+
+        // STEP 2: LaTeX cleaning
+        if (substr_count($html, '<math') > 0) {
+            Log::info('========================================');
+            Log::info('STEP 2: CLEANING LATEX FROM HTML');
+            Log::info('========================================');
+
+            // 1. O'chirish: <annotation> taglar (LaTeX kod ichida)
+            $beforeAnnotation = substr_count($html, '<annotation');
+            $html = preg_replace('/<annotation[^>]*>.*?<\/annotation>/s', '', $html);
+            $afterAnnotation = substr_count($html, '<annotation');
+            Log::info("Removed annotation tags: {$beforeAnnotation} -> {$afterAnnotation}");
+
+            // 2. O'chirish: <semantics> wrapper (kerak emas)
+            $html = preg_replace('/<semantics>(.*?)<\/semantics>/s', '$1', $html);
+            Log::info("Removed semantics wrapper");
+
+            // 3. O'chirish: LaTeX inline format \(...\)
+            $beforeInline = substr_count($html, '\\(');
+            $html = preg_replace('/\\\\\(.*?\\\\\)/s', '', $html);
+            $afterInline = substr_count($html, '\\(');
+            Log::info("Removed inline LaTeX: {$beforeInline} -> {$afterInline}");
+
+            // 4. O'chirish: LaTeX display format \[...\]
+            $beforeDisplay = substr_count($html, '\\[');
+            $html = preg_replace('/\\\\\[.*?\\\\\]/s', '', $html);
+            $afterDisplay = substr_count($html, '\\[');
+            Log::info("Removed display LaTeX: {$beforeDisplay} -> {$afterDisplay}");
+
+            // 5. O'chirish: LaTeX commands
+            $html = preg_replace('/\\\\[a-zA-Z]+[\\_\\^]?\{[^}]*\}/s', '', $html);
+            $html = preg_replace('/\\\\[a-zA-Z]+(?![a-zA-Z])/s', '', $html);
+
+            // 6. O'chirish: Orphaned tags
+            $html = preg_replace('/<mrow>|<\/mrow>/i', '', $html);
+
+            Log::info('After cleaning HTML (first 1000 chars):');
+            Log::info(substr($html, 0, 1000));
+        }
+
         $questions = [];
 
         libxml_use_internal_errors(true);
@@ -133,7 +182,7 @@ class QuestionImportService
 
         $body = $dom->getElementsByTagName('body')->item(0);
         if (!$body) {
-            $lines = explode("\n", strip_tags($html, '<span><sup><sub><math><mrow><mi><mo><mn><mfrac><msup><msub><img>'));
+            $lines = explode("\n", strip_tags($html, '<span><sup><sub><math><mi><mo><mn><mfrac><msup><msub><img>'));
         } else {
             $lines = $this->documentProcessor->extractLinesFromDom($body);
         }
@@ -149,7 +198,10 @@ class QuestionImportService
             'left_items_title' => null,
             'right_items_title' => null,
         ];
-        Log::info('=== PARSING QUESTIONS ===');
+
+        Log::info('========================================');
+        Log::info('STEP 3: PARSING QUESTIONS');
+        Log::info('========================================');
         Log::info('Total lines: ' . count($lines));
 
         foreach ($lines as $lineNum => $line) {
@@ -165,13 +217,11 @@ class QuestionImportService
 
             // Check for format markers
             if (preg_match('/^\[MATCHING\]\s*$/i', $line)) {
-                Log::info("Line $lineNum: Found [MATCHING] marker - next question will be MATCHING");
                 $context['next_question_type'] = 'matching';
                 continue;
             }
 
             if (preg_match('/^\[SEQUENCE\]\s*$/i', $line)) {
-                Log::info("Line $lineNum: Found [SEQUENCE] marker - next question will be SEQUENCE");
                 $context['next_question_type'] = 'sequence';
                 continue;
             }
@@ -191,49 +241,31 @@ class QuestionImportService
             }
 
             // Detect NEW QUESTION
-            // Format 1: "1. Question text" (with number)
-            // Format 2: "Question text? A. Answer..." (inline format - split it)
-
-            // First, check if this line contains inline answers (question + answers in one line)
             if (preg_match('/^(.+\?)\s+(\*?[A-Z]\..+)$/u', $line, $inlineMatch)) {
                 $questionPart = trim($inlineMatch[1]);
                 $answersPart = trim($inlineMatch[2]);
-
-                // Split answers by letter pattern (A. B. C. D.)
                 $answersArray = preg_split('/(?=\*?[A-Z]\.)/u', $answersPart, -1, PREG_SPLIT_NO_EMPTY);
-
-                // Insert question and answers as separate lines
-                $line = $questionPart; // Keep only question for current processing
-
-                // Insert answers after current line
+                $line = $questionPart;
                 foreach (array_reverse($answersArray) as $ans) {
                     $ans = trim($ans);
                     if (!empty($ans)) {
                         array_splice($lines, $lineNum + 1, 0, [$ans]);
                     }
                 }
-
-                Log::info("Line $lineNum: Split inline question+answers");
             }
 
-            // Now detect question start
             if (preg_match('/^(\d+)\.\s*(.+)$/u', $line, $matches)) {
-                // Numbered question: "1. Question text"
                 $questionNumber = $matches[1];
                 $questionText = trim($matches[2]);
             } elseif (preg_match('/^([^*\dA-Z].+\?)$/u', $line, $matches) && !$currentQuestion) {
-                // Unnumbered question: "Question text?" (only if no current question)
                 $questionNumber = count($questions) + 1;
                 $questionText = trim($matches[1]);
             } else {
-                // Not a question start, skip to parsing
                 $matches = null;
             }
 
             if (isset($matches) && $matches) {
-                // Save previous question
                 if ($currentQuestion) {
-                    // Finalize based on type
                     $parser = $this->parsers[$currentQuestion['type']] ?? null;
                     if ($parser) {
                         $currentQuestion = $parser->finalizeQuestion($currentQuestion, $context);
@@ -241,12 +273,12 @@ class QuestionImportService
                     $questions[] = $currentQuestion;
                 }
 
-                // Determine question type
                 $questionType = $context['next_question_type'] ?? 'single_choice';
-
                 if (isset($context['next_question_type'])) {
                     unset($context['next_question_type']);
                 }
+
+                Log::info("Question #{$questionNumber}: {$questionType}");
 
                 $currentQuestion = [
                     'number' => $questionNumber,
@@ -256,7 +288,6 @@ class QuestionImportService
                     'image' => $imageFile,
                 ];
                 $context['current_question_type'] = $questionType;
-                // Reset ALL context for new question (including titles!)
                 $context['left_items'] = [];
                 $context['right_items'] = [];
                 $context['sequence_items'] = [];
@@ -264,23 +295,19 @@ class QuestionImportService
                 $context['left_items_title'] = null;
                 $context['right_items_title'] = null;
 
-                Log::info("Line $lineNum: New question #{$questionNumber} type: {$questionType}");
-
                 continue;
             }
 
-            // Parse using appropriate parser
             if ($currentQuestion) {
                 foreach ($this->parsers as $parser) {
                     if ($parser->canParse($line, $context)) {
                         $parser->parse($line, $currentQuestion, $context);
-                        break; // Only one parser should handle the line
+                        break;
                     }
                 }
             }
         }
 
-        // Save last question
         if ($currentQuestion) {
             $parser = $this->parsers[$currentQuestion['type']] ?? null;
             if ($parser) {
@@ -289,8 +316,37 @@ class QuestionImportService
             $questions[] = $currentQuestion;
         }
 
-        Log::info('=== PARSING COMPLETE ===');
-        Log::info('Total questions parsed: ' . count($questions));
+        Log::info('========================================');
+        Log::info('STEP 4: POST-PROCESSING');
+        Log::info('========================================');
+
+        // Post-processing: Har bir text dan annotation qoldiqlarini tozalash
+        foreach ($questions as $index => &$question) {
+            $question['text'] = $this->cleanLatexFromText($question['text']);
+
+            if (isset($question['answers']) && is_array($question['answers'])) {
+                foreach ($question['answers'] as &$answer) {
+                    if (isset($answer['text'])) {
+                        $answer['text'] = $this->cleanLatexFromText($answer['text']);
+                    }
+                }
+            }
+
+            if (isset($question['left_items'])) {
+                foreach ($question['left_items'] as &$item) {
+                    $item['text'] = $this->cleanLatexFromText($item['text']);
+                }
+            }
+
+            if (isset($question['right_items'])) {
+                foreach ($question['right_items'] as &$item) {
+                    $item['text'] = $this->cleanLatexFromText($item['text']);
+                }
+            }
+        }
+
+        Log::info('Total questions: ' . count($questions));
+        Log::info('Question 0 final text (first 300 chars): ' . substr($questions[0]['text'] ?? '', 0, 300));
 
         return $questions;
     }
@@ -526,32 +582,29 @@ class QuestionImportService
 
     protected function cleanLatexFromText(string $text): string
     {
-        // Agar MathML mavjud bo'lsa, LaTeX formatni o'chiramiz
-        if (substr_count($text, '<math') > 0) {
-            Log::info('Original text length: ' . strlen($text));
-            Log::info('MathML tags: ' . substr_count($text, '<math'));
-            Log::info('LaTeX inline markers: ' . substr_count($text, '\\('));
+        if (substr_count($text, '<math') > 0 || substr_count($text, 'annotation') > 0) {
+            // 1. Remove <annotation> tags completely
+            $text = preg_replace('/<annotation[^>]*>.*?<\/annotation>/s', '', $text);
 
-            // Remove LaTeX inline format: \(...\)
-            $cleaned = preg_replace('/\\\\\(.*?\\\\\)/s', '', $text);
+            // 2. Remove <semantics> wrapper
+            $text = preg_replace('/<semantics>(.*?)<\/semantics>/s', '$1', $text);
 
-            // Remove LaTeX display format: \[...\]
-            $cleaned = preg_replace('/\\\\\[.*?\\\\\]/s', '', $cleaned);
+            // 3. Remove LaTeX inline: \(...\)
+            $text = preg_replace('/\\\\\(.*?\\\\\)/s', '', $text);
 
-            // Remove standalone LaTeX commands that might be outside MathML
-            // Pattern: \command_{subscript} or \command^{superscript}
-            $cleaned = preg_replace('/\\\\[a-zA-Z]+[\\_\\^]?\{[^}]*\}/s', '', $cleaned);
+            // 4. Remove LaTeX display: \[...\]
+            $text = preg_replace('/\\\\\[.*?\\\\\]/s', '', $text);
 
-            // Remove \lim, \sum, etc without braces
-            $cleaned = preg_replace('/\\\\[a-zA-Z]+(?![a-zA-Z])/s', '', $cleaned);
+            // 5. Remove LaTeX commands: \lim_{...}, etc
+            $text = preg_replace('/\\\\[a-zA-Z]+[\\_\\^]?\{[^}]*\}/s', '', $text);
+            $text = preg_replace('/\\\\[a-zA-Z]+(?![a-zA-Z])/s', '', $text);
 
-            // Remove leftover <mrow> tags if they're outside <math>
-            $cleaned = preg_replace('/<mrow>|<\/mrow>/i', '', $cleaned);
+            // 6. Remove orphaned MathML tags
+            $text = preg_replace('/<mrow>|<\/mrow>/i', '', $text);
 
-            Log::info('Cleaned text length: ' . strlen($cleaned));
-            Log::info('After cleaning - LaTeX inline markers: ' . substr_count($cleaned, '\\('));
-
-            return $cleaned;
+            // 7. Clean extra spaces
+            $text = preg_replace('/\s+/', ' ', $text);
+            $text = trim($text);
         }
 
         return $text;

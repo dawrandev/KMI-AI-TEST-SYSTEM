@@ -303,13 +303,13 @@
         <div class="matching-section">
             <div class="matching-items">
                 <div class="matching-title">{{ __('Left Side') }}:</div>
-                @foreach($question->matchingPairs as $pair)
-                <div class="matching-item">{{ $pair->left_text }}</div>
+                @foreach($question->matchingPairs->where('side', 'left')->sortBy('order') as $pair)
+                <div class="matching-item">{{ $pair->key }}. {{ $pair->text }}</div>
                 @endforeach
 
                 <div class="matching-title" style="margin-top: 10px;">{{ __('Right Side') }}:</div>
-                @foreach($question->matchingPairs as $pair)
-                <div class="matching-item">{{ $pair->right_text }}</div>
+                @foreach($question->matchingPairs->where('side', 'right')->sortBy('order') as $pair)
+                <div class="matching-item">{{ $pair->key }}. {{ $pair->text }}</div>
                 @endforeach
             </div>
 
