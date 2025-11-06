@@ -107,91 +107,7 @@
     </div>
 </template>
 
-<!-- File Edit Modal -->
-<div class="modal fade" id="fileEditModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header bg-warning text-dark">
-                <h5 class="modal-title">
-                    <i class="icofont icofont-file-document me-2"></i>
-                    {{ __('Edit Question via File Upload') }}
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <form id="fileEditForm" enctype="multipart/form-data">
-                    @csrf
-                    <input type="hidden" name="question_id" value="{{ $question->id }}">
 
-                    <div class="alert alert-info">
-                        <i class="icofont icofont-info-circle me-2"></i>
-                        <strong>{{ __('Instructions') }}:</strong>
-                        <ul class="mb-0 mt-2">
-                            <li>{{ __('Upload a .docx file containing the corrected version of this question') }}</li>
-                            <li>{{ __('The file should contain only ONE question') }}</li>
-                            <li>{{ __('The question and answers will be replaced with the file content') }}</li>
-                            <li>{{ __('Question ID will remain the same') }}</li>
-                        </ul>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">
-                            <i class="icofont icofont-upload me-1"></i>
-                            {{ __('Select File') }} <span class="text-danger">*</span>
-                        </label>
-                        <input type="file"
-                            name="file"
-                            id="editFile"
-                            class="form-control"
-                            accept=".docx"
-                            required>
-                        <small class="text-muted">{{ __('Only .docx files (Max: 5MB)') }}</small>
-                        <div class="invalid-feedback"></div>
-                    </div>
-
-                    <!-- Current Question Preview -->
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">{{ __('Current Question') }}:</label>
-                        <div class="card bg-light">
-                            <div class="card-body">
-                                <p class="mb-2"><strong>{{ __('Text') }}:</strong> {{ $question->text }}</p>
-                                <p class="mb-0"><strong>{{ __('Answers') }}:</strong></p>
-                                <ul class="mb-0">
-                                    @foreach($question->answers as $i => $answer)
-                                    <li class="{{ $answer->is_correct ? 'text-success fw-bold' : '' }}">
-                                        {{ chr(65 + $i) }}) {{ $answer->text }}
-                                        @if($answer->is_correct)
-                                        <i class="icofont icofont-check-circled text-success"></i>
-                                        @endif
-                                    </li>
-                                    @endforeach
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Progress Bar -->
-                    <div class="mb-3 d-none" id="fileEditProgress">
-                        <div class="progress">
-                            <div class="progress-bar progress-bar-striped progress-bar-animated"
-                                role="progressbar"
-                                style="width: 0%">0%</div>
-                        </div>
-                    </div>
-
-                    <div class="text-end">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                            <i class="icofont icofont-close"></i> {{ __('Cancel') }}
-                        </button>
-                        <button type="submit" class="btn btn-warning" id="fileEditSubmit">
-                            <i class="icofont icofont-upload"></i> {{ __('Upload and Replace') }}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
 
 @push('scripts')
 <script>
@@ -286,7 +202,11 @@
             let progressContainer = $('#fileEditProgress');
             let progressBar = progressContainer.find('.progress-bar');
             let fileInput = $('#editFile');
+            let url = "{{ route('admin.questions.updateViaFile') }}";
 
+            // ✅ ROUTE URL ni console da ko'rish
+            console.log('🔗 FORM URL:', url);
+            console.log('📤 FormData keys:', Array.from(formData.keys()));
             // Validate file
             if (!fileInput[0].files.length) {
                 alert('{{ __("Please select a file") }}');

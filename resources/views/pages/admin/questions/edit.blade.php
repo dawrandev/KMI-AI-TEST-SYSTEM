@@ -169,13 +169,101 @@
     </div>
 </div>
 
+<!-- FILE EDIT MODAL - OXIRIda joylashgan -->
+<div class="modal fade" id="fileEditModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title">
+                    <i class="icofont icofont-file-document me-2"></i>
+                    {{ __('Edit Question via File Upload') }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="fileEditForm" enctype="multipart/form-data">
+                    @csrf
+                    <input type="hidden" name="question_id" value="{{ $question->id }}">
+
+                    <div class="alert alert-info">
+                        <i class="icofont icofont-info-circle me-2"></i>
+                        <strong>{{ __('Instructions') }}:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>{{ __('Upload a .docx file containing the corrected version of this question') }}</li>
+                            <li>{{ __('The file should contain only ONE question') }}</li>
+                            <li>{{ __('The question and answers will be replaced with the file content') }}</li>
+                            <li>{{ __('Question ID will remain the same') }}</li>
+                        </ul>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="icofont icofont-upload me-1"></i>
+                            {{ __('Select File') }} <span class="text-danger">*</span>
+                        </label>
+                        <input type="file"
+                            name="file"
+                            id="editFile"
+                            class="form-control"
+                            accept=".docx"
+                            required>
+                        <small class="text-muted">{{ __('Only .docx files (Max: 5MB)') }}</small>
+                        <div class="invalid-feedback"></div>
+                    </div>
+
+                    <!-- Current Question Preview -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">{{ __('Current Question') }}:</label>
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <p class="mb-2"><strong>{{ __('Text') }}:</strong> {{ $question->text }}</p>
+                                <p class="mb-0"><strong>{{ __('Answers') }}:</strong></p>
+                                <ul class="mb-0">
+                                    @foreach($question->answers as $i => $answer)
+                                    <li class="{{ $answer->is_correct ? 'text-success fw-bold' : '' }}">
+                                        {{ chr(65 + $i) }}) {{ $answer->text }}
+                                        @if($answer->is_correct)
+                                        <i class="icofont icofont-check-circled text-success"></i>
+                                        @endif
+                                    </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="mb-3 d-none" id="fileEditProgress">
+                        <div class="progress">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated"
+                                role="progressbar"
+                                style="width: 0%">0%</div>
+                        </div>
+                    </div>
+
+                    <div class="text-end">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="icofont icofont-close"></i> {{ __('Cancel') }}
+                        </button>
+                        <button type="submit" class="btn btn-warning" id="fileEditSubmit">
+                            <i class="icofont icofont-upload"></i> {{ __('Upload and Replace') }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 @push('scripts')
 <!-- MathJax Library -->
 <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
 <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 
 <script>
+    // ============================================
     // MathML to LaTeX Converter
+    // ============================================
     function convertMathMLToLaTeX(mathML) {
         let latex = mathML;
 
@@ -244,39 +332,23 @@
         return latex;
     }
 
-    // Clean question text on page load
-    document.addEventListener('DOMContentLoaded', function() {
-        const questionText = document.getElementById('questionText');
-
-        if (questionText && questionText.value) {
-            let text = questionText.value;
-
-            // Convert MathML to LaTeX if present
-            if (text.includes('<math')) {
-                text = convertMathMLToLaTeX(text);
-                questionText.value = text;
-            }
-
-            // Render math
-            setTimeout(() => window.renderMathContent(), 500);
-        }
-    });
-
+    // ============================================
     // MathJax Rendering Function
+    // ============================================
     window.renderMathContent = function(element = null) {
         if (typeof MathJax !== 'undefined' && MathJax.typesetPromise) {
             try {
                 if (element) {
                     MathJax.typesetPromise([element])
-                        .then(() => console.log('MathJax rendered for element'))
-                        .catch((err) => console.warn('MathJax render error:', err));
+                        .then(() => console.log('✓ MathJax rendered for element'))
+                        .catch((err) => console.warn('✗ MathJax render error:', err));
                 } else {
                     MathJax.typesetPromise()
-                        .then(() => console.log('MathJax rendering complete'))
-                        .catch((err) => console.warn('MathJax render error:', err));
+                        .then(() => console.log('✓ MathJax rendering complete'))
+                        .catch((err) => console.warn('✗ MathJax render error:', err));
                 }
             } catch (err) {
-                console.warn('MathJax error:', err);
+                console.warn('✗ MathJax error:', err);
             }
         } else {
             setTimeout(() => window.renderMathContent(element), 500);
@@ -288,11 +360,13 @@
         MathJax.startup.promise.then(() => {
             window.renderMathContent();
         }).catch(err => {
-            console.warn('MathJax startup error:', err);
+            console.warn('✗ MathJax startup error:', err);
         });
     }
 
+    // ============================================
     // Image Preview Handlers
+    // ============================================
     const imageInput = document.getElementById('imageInput');
     const imagePreview = document.getElementById('imagePreview');
     const previewImg = document.getElementById('previewImg');
@@ -330,7 +404,9 @@
         removeCurrentImageInput.value = '1';
     };
 
+    // ============================================
     // Insert Math Function
+    // ============================================
     window.insertMath = function(textareaId, mathSymbol) {
         const textarea = document.getElementById(textareaId);
         const start = textarea.selectionStart;
@@ -353,7 +429,9 @@
         window.renderMathContent();
     };
 
+    // ============================================
     // Wrap Math Function
+    // ============================================
     window.wrapMath = function(textareaId, mode) {
         const textarea = document.getElementById(textareaId);
         const start = textarea.selectionStart;
@@ -370,9 +448,26 @@
         window.renderMathContent();
     };
 
-    // Question Text Input Event
+    // ============================================
+    // Clean Question Text on Page Load
+    // ============================================
     document.addEventListener('DOMContentLoaded', function() {
         const questionText = document.getElementById('questionText');
+
+        if (questionText && questionText.value) {
+            let text = questionText.value;
+
+            // Convert MathML to LaTeX if present
+            if (text.includes('<math')) {
+                text = convertMathMLToLaTeX(text);
+                questionText.value = text;
+            }
+
+            // Render math
+            setTimeout(() => window.renderMathContent(), 500);
+        }
+
+        // Question Text Input Event
         if (questionText) {
             questionText.addEventListener('input', function() {
                 window.renderMathContent();
@@ -380,20 +475,34 @@
         }
     });
 
+    // ============================================
+    // FILE EDIT FORM HANDLER - ASOSIY HANDLER!
+    // ============================================
     $(document).ready(function() {
-        console.log('jQuery loaded:', typeof $);
+        console.log('✓ jQuery loaded:', typeof $);
+        console.log('✓ Document ready');
 
-        // File Edit Form Submit
-        $('#fileEditForm').on('submit', function(e) {
+        // ✅ FILE EDIT FORM SUBMIT - DINAMIK EVENT
+        $(document).on('submit', '#fileEditForm', function(e) {
             e.preventDefault();
-            console.log('FORM SUBMITTED!');
+            console.log('🚀 FILE EDIT FORM SUBMITTED!');
 
             let formData = new FormData(this);
             let submitBtn = $('#fileEditSubmit');
             let progressContainer = $('#fileEditProgress');
             let progressBar = progressContainer.find('.progress-bar');
+            let fileInput = $('#editFile');
 
-            submitBtn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Uploading...');
+            // Validate file
+            if (!fileInput[0].files.length) {
+                alert('{{ __("Please select a file") }}');
+                return;
+            }
+
+            console.log('📤 File:', fileInput[0].files[0].name);
+            console.log('📋 Question ID:', formData.get('question_id'));
+
+            submitBtn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> {{ __("Uploading...") }}');
             progressContainer.removeClass('d-none');
             progressBar.css('width', '30%').text('30%');
 
@@ -403,21 +512,72 @@
                 data: formData,
                 processData: false,
                 contentType: false,
+                xhr: function() {
+                    var xhr = new window.XMLHttpRequest();
+                    xhr.upload.addEventListener("progress", function(evt) {
+                        if (evt.lengthComputable) {
+                            var percentComplete = evt.loaded / evt.total * 100;
+                            progressBar.css('width', percentComplete + '%').text(Math.round(percentComplete) + '%');
+                        }
+                    }, false);
+                    return xhr;
+                },
                 success: function(response) {
-                    console.log('Success:', response);
+                    console.log('✅ SUCCESS:', response);
+                    progressBar.css('width', '100%').text('100%').removeClass('progress-bar-animated');
+
                     if (response.success) {
-                        alert('Question updated successfully!');
-                        location.reload();
+                        alert('{{ __("Question updated successfully!") }}');
+                        setTimeout(function() {
+                            location.reload();
+                        }, 500);
+                    } else {
+                        alert('{{ __("Error") }}: ' + (response.message || '{{ __("Unknown error") }}'));
+                        progressBar.addClass('bg-danger');
                     }
                 },
-                error: function(xhr) {
-                    console.log('Error:', xhr.responseText);
-                    alert('Error: ' + (xhr.responseJSON?.message || 'Unknown error'));
+                error: function(xhr, status, error) {
+                    console.log('❌ ERROR:', status, error);
+                    console.log('Response:', xhr.responseText);
+
+                    progressBar.css('width', '100%').addClass('bg-danger').removeClass('progress-bar-animated');
+
+                    let errorMsg = '{{ __("Error uploading file") }}';
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        errorMsg = xhr.responseJSON.message;
+                    }
+
+                    alert(errorMsg);
                 },
                 complete: function() {
-                    submitBtn.prop('disabled', false).html('<i class="icofont icofont-upload"></i> Upload and Replace');
+                    console.log('✅ UPLOAD COMPLETE');
+                    submitBtn.prop('disabled', false).html('<i class="icofont icofont-upload"></i> {{ __("Upload and Replace") }}');
+                    setTimeout(function() {
+                        progressContainer.addClass('d-none');
+                        progressBar.css('width', '0%').text('0%').removeClass('bg-danger').addClass('progress-bar-animated');
+                    }, 3000);
                 }
             });
+        });
+
+        // ✅ FILE INPUT VALIDATION - DINAMIK EVENT
+        $(document).on('change', '#editFile', function() {
+            let file = this.files[0];
+            if (file) {
+                console.log('📁 File selected:', file.name, 'Size:', file.size);
+
+                if (!file.name.endsWith('.docx')) {
+                    alert('{{ __("Only .docx files are allowed") }}');
+                    $(this).val('');
+                    return;
+                }
+
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('{{ __("File size must not exceed 5MB") }}');
+                    $(this).val('');
+                    return;
+                }
+            }
         });
     });
 </script>

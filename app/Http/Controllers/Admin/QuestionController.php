@@ -12,7 +12,6 @@ use App\Repositories\Admin\QuestionRepository;
 use App\Services\Admin\QuestionImportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
@@ -55,7 +54,7 @@ class QuestionController extends Controller
         ];
 
         $questions = $this->repository->getPaginated(40, $filters);
-        // return $questions;
+
         if ($request->ajax()) {
             return view('partials.admin.questions.question_list', compact('questions'))->render();
         }
@@ -66,6 +65,7 @@ class QuestionController extends Controller
             'showSubjects' => false
         ]);
     }
+
     public function getSubjectsByLanguage(Request $request)
     {
         $languageId = $request->get('language_id');
@@ -182,7 +182,6 @@ class QuestionController extends Controller
                 ], 404);
             }
 
-            // Base question data
             $formattedQuestion = [
                 'id' => $question->id,
                 'type' => $question->type,
@@ -195,7 +194,6 @@ class QuestionController extends Controller
 
             switch ($question->type) {
                 case Question::TYPE_SINGLE_CHOICE:
-                    // Oddiy savollar
                     $formattedQuestion['answers'] = $question->answers->map(function ($answer) {
                         return [
                             'id' => $answer->id,
@@ -206,11 +204,9 @@ class QuestionController extends Controller
                     break;
 
                 case Question::TYPE_MATCHING:
-                    // ✅ Sarlavhalarni qo'shamiz
                     $formattedQuestion['left_items_title'] = $question->left_items_title;
                     $formattedQuestion['right_items_title'] = $question->right_items_title;
 
-                    // Chap tomon elementlari
                     $formattedQuestion['left_items'] = $question->matchingPairs()
                         ->where('side', 'left')
                         ->orderBy('order')
@@ -223,7 +219,6 @@ class QuestionController extends Controller
                         })
                         ->toArray();
 
-                    // O'ng tomon elementlari
                     $formattedQuestion['right_items'] = $question->matchingPairs()
                         ->where('side', 'right')
                         ->orderBy('order')
@@ -236,7 +231,6 @@ class QuestionController extends Controller
                         })
                         ->toArray();
 
-                    // Javob variantlari (А-2, Б-1 formatida)
                     $formattedQuestion['answer_variants'] = $question->answers->map(function ($answer) {
                         return [
                             'text' => $answer->text,
@@ -246,7 +240,6 @@ class QuestionController extends Controller
                     break;
 
                 case Question::TYPE_SEQUENCE:
-                    // Ketma-ketlik elementlari
                     $formattedQuestion['sequence_items'] = $question->answers()
                         ->orderBy('id')
                         ->get()
@@ -259,7 +252,6 @@ class QuestionController extends Controller
                         })
                         ->toArray();
 
-                    // To'g'ri ketma-ketlik
                     $formattedQuestion['correct_sequence'] = $question->answers()
                         ->orderBy('id')
                         ->pluck('order')
@@ -272,7 +264,6 @@ class QuestionController extends Controller
                 'data' => $formattedQuestion
             ]);
         } catch (Exception $e) {
-            Log::error('Question show error: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
                 'message' => __('Error') . ': ' . $e->getMessage()
@@ -297,13 +288,9 @@ class QuestionController extends Controller
         }
     }
 
-
-    // QuestionController.php dagi update va helper metodlar
-
     public function update(Request $request, string $id)
     {
         try {
-            // Base validation
             $baseRules = [
                 'text' => 'required|string|max:2000',
                 'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
@@ -311,7 +298,6 @@ class QuestionController extends Controller
                 'type' => 'required|in:single_choice,multiple_choice,matching,sequence',
             ];
 
-            // Type-specific validation
             $typeSpecificRules = [];
 
             switch ($request->input('type')) {
@@ -334,7 +320,6 @@ class QuestionController extends Controller
                     ];
                     break;
 
-
                 case 'matching':
                     $typeSpecificRules = [
                         'left_items_title' => 'required|string|max:200',
@@ -350,7 +335,6 @@ class QuestionController extends Controller
                         'answer_variants' => 'required|array|min:1',
                         'answer_variants.*.text' => 'required|string|max:200',
                         'answer_variants.*.id' => 'nullable|exists:answers,id',
-                        // FIXED: Bu endi string (radio button value), array emas
                         'correct_variants' => 'required|integer|min:0',
                     ];
                     break;
@@ -372,19 +356,15 @@ class QuestionController extends Controller
             $question = Question::findOrFail($id);
             $question->text = $validated['text'];
 
-            // Handle image upload/removal
             if ($request->hasFile('image')) {
-                // Delete old image
                 if ($question->image && $question->image !== 'medicaltest.png') {
                     Storage::disk('public')->delete('questions/' . $question->image);
                 }
 
-                // Upload new image
                 $imageName = time() . '_' . uniqid() . '.' . $request->file('image')->extension();
                 $request->file('image')->storeAs('questions', $imageName, 'public');
                 $question->image = $imageName;
             } elseif ($request->input('remove_current_image') == '1') {
-                // Remove current image and set default
                 if ($question->image && $question->image !== 'medicaltest.png') {
                     Storage::disk('public')->delete('questions/' . $question->image);
                 }
@@ -393,7 +373,6 @@ class QuestionController extends Controller
 
             $question->save();
 
-            // Type-specific updates
             switch ($question->type) {
                 case 'single_choice':
                     $this->updateSingleChoice($question, $validated);
@@ -425,7 +404,6 @@ class QuestionController extends Controller
                 ->withInput();
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Question update error: ' . $e->getMessage());
 
             return redirect()
                 ->back()
@@ -441,7 +419,6 @@ class QuestionController extends Controller
             ->filter()
             ->toArray();
 
-        // Delete answers not in the incoming list
         Answer::where('question_id', $question->id)
             ->whereNotIn('id', $incomingAnswerIds)
             ->delete();
@@ -452,7 +429,6 @@ class QuestionController extends Controller
             $isCorrect = ($index == $correctAnswerIndex);
 
             if (!empty($answerData['id'])) {
-                // Update existing answer
                 $answer = Answer::find($answerData['id']);
                 if ($answer && $answer->question_id == $question->id) {
                     $answer->text = $answerData['text'];
@@ -460,10 +436,9 @@ class QuestionController extends Controller
                     $answer->save();
                 }
             } else {
-                // Create new answer WITH language_id
                 Answer::create([
                     'question_id' => $question->id,
-                    'language_id' => $question->language_id, // MUHIM!
+                    'language_id' => $question->language_id,
                     'text' => $answerData['text'],
                     'is_correct' => $isCorrect,
                 ]);
@@ -471,9 +446,6 @@ class QuestionController extends Controller
         }
     }
 
-    /**
-     * Update Multiple Choice Question - WITH LANGUAGE_ID
-     */
     private function updateMultipleChoice($question, $validated)
     {
         $incomingAnswerIds = collect($validated['answers'])
@@ -481,7 +453,6 @@ class QuestionController extends Controller
             ->filter()
             ->toArray();
 
-        // Delete answers not in the incoming list
         Answer::where('question_id', $question->id)
             ->whereNotIn('id', $incomingAnswerIds)
             ->delete();
@@ -492,7 +463,6 @@ class QuestionController extends Controller
             $isCorrect = in_array($index, $correctAnswers);
 
             if (!empty($answerData['id'])) {
-                // Update existing answer
                 $answer = Answer::find($answerData['id']);
                 if ($answer && $answer->question_id == $question->id) {
                     $answer->text = $answerData['text'];
@@ -500,10 +470,9 @@ class QuestionController extends Controller
                     $answer->save();
                 }
             } else {
-                // Create new answer WITH language_id
                 Answer::create([
                     'question_id' => $question->id,
-                    'language_id' => $question->language_id, // MUHIM!
+                    'language_id' => $question->language_id,
                     'text' => $answerData['text'],
                     'is_correct' => $isCorrect,
                 ]);
@@ -511,17 +480,12 @@ class QuestionController extends Controller
         }
     }
 
-    /**
-     * Update Matching Question - WITH LANGUAGE_ID
-     */
     private function updateMatching($question, $validated)
     {
-        // Update titles
         $question->left_items_title = $validated['left_items_title'];
         $question->right_items_title = $validated['right_items_title'];
         $question->save();
 
-        // Update left items
         $incomingLeftIds = collect($validated['left_items'])
             ->pluck('id')
             ->filter()
@@ -553,7 +517,6 @@ class QuestionController extends Controller
             }
         }
 
-        // Update right items
         $incomingRightIds = collect($validated['right_items'])
             ->pluck('id')
             ->filter()
@@ -585,7 +548,6 @@ class QuestionController extends Controller
             }
         }
 
-        // Update answer variants WITH language_id
         $incomingVariantIds = collect($validated['answer_variants'])
             ->pluck('id')
             ->filter()
@@ -608,10 +570,9 @@ class QuestionController extends Controller
                     $answer->save();
                 }
             } else {
-                // Create new variant WITH language_id
                 Answer::create([
                     'question_id' => $question->id,
-                    'language_id' => $question->language_id, // MUHIM!
+                    'language_id' => $question->language_id,
                     'text' => $variantData['text'],
                     'is_correct' => $isCorrect,
                 ]);
@@ -619,9 +580,6 @@ class QuestionController extends Controller
         }
     }
 
-    /**
-     * Update Sequence Question - WITH LANGUAGE_ID
-     */
     private function updateSequence($question, $validated)
     {
         $incomingItemIds = collect($validated['sequence_items'])
@@ -643,10 +601,9 @@ class QuestionController extends Controller
                     $answer->save();
                 }
             } else {
-                // Create new item WITH language_id
                 Answer::create([
                     'question_id' => $question->id,
-                    'language_id' => $question->language_id, // MUHIM!
+                    'language_id' => $question->language_id,
                     'text' => $itemData['text'],
                     'order' => $itemData['order'],
                     'is_correct' => true,
@@ -654,7 +611,6 @@ class QuestionController extends Controller
             }
         }
     }
-
 
     public function destroy($id)
     {
@@ -672,7 +628,6 @@ class QuestionController extends Controller
             'message' => __('Question not found')
         ], 404);
     }
-
 
     public function deleteForm()
     {
@@ -711,7 +666,6 @@ class QuestionController extends Controller
                 'count' => $count
             ]);
         } catch (Exception $e) {
-            Log::error('Get questions count error: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
                 'message' => __('Error') . ': ' . $e->getMessage()
@@ -757,19 +711,13 @@ class QuestionController extends Controller
             }
         } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Mass delete questions error: ' . $e->getMessage());
             return back()->with('error', __('Error deleting questions') . ': ' . $e->getMessage());
         }
     }
 
     public function updateViaFile(Request $request)
     {
-        Log::info('!!! UPDATE VIA FILE METHOD CALLED !!!');
-        Log::info('Request all:', $request->all());
         try {
-            Log::info('=== UPDATE VIA FILE STARTED ===');
-            Log::info('Request data: ', $request->all());
-
             $validated = $request->validate([
                 'question_id' => 'required|exists:questions,id',
                 'file' => 'required|file|mimes:docx|max:5120',
@@ -778,22 +726,14 @@ class QuestionController extends Controller
             $questionId = $validated['question_id'];
             $file = $request->file('file');
 
-            Log::info("Processing question ID: {$questionId}");
-            Log::info("File uploaded: " . $file->getClientOriginalName());
-
-            // Load old question
             $oldQuestion = Question::with(['answers', 'matchingPairs'])->findOrFail($questionId);
-            Log::info("Old question type: {$oldQuestion->type}");
 
             DB::beginTransaction();
 
             try {
-                // Save temp file
                 $tempPath = $file->store('temp', 'local');
                 $fullPath = storage_path('app/' . $tempPath);
-                Log::info("Temp file saved: {$fullPath}");
 
-                // Parse using service
                 $metadata = [
                     'language_id' => $oldQuestion->language_id,
                     'subject_id' => $oldQuestion->subject_id,
@@ -801,24 +741,14 @@ class QuestionController extends Controller
                     'type' => $oldQuestion->type,
                 ];
 
-                Log::info('Parsing question from file...');
                 $newQuestionData = $this->importService->parseSingleQuestionFromDocx($fullPath, $metadata);
-                Log::info('Parsed question data: ', $newQuestionData);
 
-                // Delete temp file
                 Storage::disk('local')->delete($tempPath);
-                Log::info('Temp file deleted');
 
-                // Delete old data
-                Log::info('Deleting old question data...');
                 $this->deleteOldQuestionData($oldQuestion);
-
-                // Update question
-                Log::info('Updating question with new data...');
                 $this->updateQuestionFromFile($oldQuestion, $newQuestionData);
 
                 DB::commit();
-                Log::info('=== UPDATE VIA FILE COMPLETED ===');
 
                 return response()->json([
                     'success' => true,
@@ -827,21 +757,15 @@ class QuestionController extends Controller
                 ]);
             } catch (\Exception $e) {
                 DB::rollBack();
-                Log::error('Update via file transaction error: ' . $e->getMessage());
-                Log::error('Stack trace: ' . $e->getTraceAsString());
                 throw $e;
             }
         } catch (\Illuminate\Validation\ValidationException $e) {
-            Log::error('Validation error: ', $e->errors());
             return response()->json([
                 'success' => false,
                 'message' => __('Validation error'),
                 'errors' => $e->errors()
             ], 422);
         } catch (\Exception $e) {
-            Log::error('Update via file error: ' . $e->getMessage());
-            Log::error('Stack trace: ' . $e->getTraceAsString());
-
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage()
@@ -849,94 +773,54 @@ class QuestionController extends Controller
         }
     }
 
-    /**
-     * Delete old question data before update
-     */
     private function deleteOldQuestionData(Question $question)
     {
-        Log::info("Deleting answers for question ID: {$question->id}");
-        $deletedAnswers = Answer::where('question_id', $question->id)->delete();
-        Log::info("Deleted {$deletedAnswers} answers");
+        Answer::where('question_id', $question->id)->delete();
 
-        // Delete matching pairs if matching
         if ($question->type === 'matching') {
-            Log::info("Deleting matching pairs for question ID: {$question->id}");
-            $deletedPairs = QuestionMatchingPair::where('question_id', $question->id)->delete();
-            Log::info("Deleted {$deletedPairs} matching pairs");
+            QuestionMatchingPair::where('question_id', $question->id)->delete();
         }
     }
 
-    /**
-     * Update question with data from file
-     */
     private function updateQuestionFromFile(Question $question, array $newData)
     {
-        Log::info("Updating question text and image...");
-        Log::info("RAW question text from parser: " . substr($newData['text'], 0, 500));
-
-        // Update text - PRESERVE math formulas, only remove img tags
         $questionText = $newData['text'];
-
-        // Count math tags before cleaning
-        $mathCount = substr_count($questionText, '<math');
-        Log::info("Math tags found in question: {$mathCount}");
-
-        // Remove only img tags with data-image attribute (our custom format)
         $questionText = preg_replace('/<img[^>]*data-image="[^"]*"[^>]*>/i', '', $questionText);
-
         $question->text = trim($questionText);
-        Log::info("New question text length: " . strlen($question->text));
-        Log::info("Final question text preview: " . substr($question->text, 0, 500));
 
-        // Update image
         if (!empty($newData['image'])) {
-            Log::info("New image found: {$newData['image']}");
-
-            // Delete old image if exists and not default
             if ($question->image && $question->image !== 'medicaltest.png') {
                 $oldImagePath = 'questions/' . $question->image;
                 if (Storage::disk('public')->exists($oldImagePath)) {
                     Storage::disk('public')->delete($oldImagePath);
-                    Log::info("Deleted old image: {$oldImagePath}");
                 }
             }
-
             $question->image = $newData['image'];
         } elseif (empty($question->image)) {
             $question->image = 'medicaltest.png';
-            Log::info("Set default image");
         }
 
         $question->save();
-        Log::info("Question saved with ID: {$question->id}");
 
-        // Insert new data based on type
         switch ($question->type) {
             case 'single_choice':
             case 'multiple_choice':
-                Log::info("Inserting {$question->type} answers...");
                 $this->insertAnswersFromFile($question->id, $question->language_id, $newData['answers']);
                 break;
 
             case 'matching':
-                Log::info("Inserting matching data...");
                 $this->insertMatchingDataFromFile($question, $newData);
                 break;
 
             case 'sequence':
-                Log::info("Inserting sequence answers...");
                 $this->insertSequenceAnswersFromFile($question->id, $question->language_id, $newData['answers']);
                 break;
         }
     }
 
-    /**
-     * Insert answers from file data
-     */
     private function insertAnswersFromFile($questionId, $languageId, array $answers)
     {
         foreach ($answers as $index => $answer) {
-            // Remove only img tags with data-image, preserve math
             $text = preg_replace('/<img[^>]*data-image="[^"]*"[^>]*>/i', '', $answer['text']);
 
             $answerData = [
@@ -946,60 +830,43 @@ class QuestionController extends Controller
                 'is_correct' => $answer['is_correct'],
             ];
 
-            Log::info("Creating answer {$index}: text length = " . strlen($text));
             Answer::create($answerData);
         }
-
-        Log::info("Total answers created: " . count($answers));
     }
 
-    /**
-     * Insert matching data from file
-     */
     private function insertMatchingDataFromFile(Question $question, array $data)
     {
-        Log::info("Processing matching question data");
-
-        // Left items
         $leftItems = $data['left_items'] ?? [];
-        Log::info("Left items count: " . count($leftItems));
 
         foreach ($leftItems as $index => $item) {
             $pairData = [
                 'question_id' => $question->id,
                 'side' => 'left',
                 'key' => $item['key'],
-                'text' => trim($item['text']), // Keep as is, no cleaning
+                'text' => trim($item['text']),
                 'order' => $index,
             ];
 
-            Log::info("Creating left pair {$index}: key={$item['key']}");
             QuestionMatchingPair::create($pairData);
         }
 
-        // Right items
         $rightItems = $data['right_items'] ?? [];
-        Log::info("Right items count: " . count($rightItems));
 
         foreach ($rightItems as $index => $item) {
             $pairData = [
                 'question_id' => $question->id,
                 'side' => 'right',
                 'key' => $item['key'],
-                'text' => trim($item['text']), // Keep as is, no cleaning
+                'text' => trim($item['text']),
                 'order' => $index,
             ];
 
-            Log::info("Creating right pair {$index}: key={$item['key']}");
             QuestionMatchingPair::create($pairData);
         }
 
-        // Answer variants - preserve math
         $answers = $data['answers'] ?? [];
-        Log::info("Answer variants count: " . count($answers));
 
         foreach ($answers as $index => $variant) {
-            // Only remove custom img tags, preserve math
             $text = preg_replace('/<img[^>]*data-image="[^"]*"[^>]*>/i', '', $variant['text']);
 
             $answerData = [
@@ -1009,25 +876,17 @@ class QuestionController extends Controller
                 'is_correct' => $variant['is_correct'],
             ];
 
-            Log::info("Creating variant {$index}");
             Answer::create($answerData);
         }
 
-        // Update titles
         $question->left_items_title = $data['left_items_title'] ?? 'Chap tomon';
         $question->right_items_title = $data['right_items_title'] ?? "O'ng tomon";
         $question->save();
-
-        Log::info("Matching question titles updated");
     }
 
-    /**
-     * Insert sequence answers from file
-     */
     private function insertSequenceAnswersFromFile($questionId, $languageId, array $answers)
     {
         foreach ($answers as $index => $answer) {
-            // Only remove custom img tags, preserve math
             $text = preg_replace('/<img[^>]*data-image="[^"]*"[^>]*>/i', '', $answer['text']);
 
             $answerData = [
@@ -1038,10 +897,7 @@ class QuestionController extends Controller
                 'is_correct' => true,
             ];
 
-            Log::info("Creating sequence answer {$index}: order={$answer['order']}");
             Answer::create($answerData);
         }
-
-        Log::info("Total sequence answers created: " . count($answers));
     }
 }

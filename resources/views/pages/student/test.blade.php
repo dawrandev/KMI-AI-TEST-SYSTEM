@@ -280,29 +280,34 @@
                                         <div class="card">
                                             <div class="card-body">
                                                 @php
-                                                $sequenceAnswers = $question->answers;
+                                                $sequenceAnswers = $question->answers; // Allaqachon DB tartibida
                                                 $sequenceCount = $sequenceAnswers->count();
                                                 $studentAnswer = $studentAnswers->where('question_id', $question->id)->first();
                                                 @endphp
+
                                                 <input type="hidden"
                                                     id="studentAnswerId{{ $question->id }}"
                                                     value="{{ $studentAnswer?->id ?? '' }}">
 
-                                                <!-- Sequence Answer -->
                                                 <div class="answers-container">
                                                     <h6 class="mb-3">{{ __('Enter the sequence') }}</h6>
                                                     <p class="small text-muted mb-3">{{ __('Enter the numbers in order') }}</p>
+
                                                     <div class="sequence-input-group">
                                                         @foreach($sequenceAnswers as $seqIndex => $seqAnswer)
                                                         <div class="sequence-input-wrapper mb-2">
+                                                            <label class="form-label small text-muted">
+                                                                {{ __('Position') }} {{ $seqIndex + 1 }}:
+                                                            </label>
                                                             <select class="form-control sequence-input"
                                                                 data-position="{{ $seqIndex }}"
                                                                 data-question-id="{{ $question->id }}">
                                                                 <option value="">{{ __('Select...') }}</option>
-                                                                @for($i = 1; $i <= $sequenceCount; $i++)
-                                                                    <option value="{{ $sequenceAnswers[$i-1]->id }}">{{ $i }}</option>
-                                                                    @endfor
-                                                            </select><br>
+                                                                @foreach($sequenceAnswers as $idx => $opt)
+                                                                <option value="{{ $opt->id }}">{{ $idx + 1 }}</option>
+                                                                @endforeach
+                                                            </select>
+
                                                             @if($seqIndex + 1 < $sequenceCount)
                                                                 <i class="icofont icofont-arrow-down text-primary mt-2 fs-5"></i>
                                                                 @endif
@@ -311,7 +316,6 @@
                                                     </div>
                                                 </div>
 
-                                                <!-- Submit Button for Sequence -->
                                                 <button type="button"
                                                     class="btn btn-primary submit-btn w-100 mt-3"
                                                     id="submitBtn{{ $question->id }}"

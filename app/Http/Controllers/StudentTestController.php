@@ -230,7 +230,7 @@ class StudentTestController extends Controller
                     },
                     'question.answers' => function ($query) use ($testAssignment) {
                         $query->where('language_id', $testAssignment->language_id)
-                            ->orderBy('order', 'asc');
+                            ->orderBy('id', 'asc'); // ✅ MUHIM: ID bo'yicha
                     },
                     'question.matchingPairs' => function ($query) {
                         $query->orderBy('order', 'asc');
@@ -239,7 +239,6 @@ class StudentTestController extends Controller
                 ->orderBy('order', 'asc')
                 ->get();
 
-            // ✅ Variantlarni random qilish (har bir student uchun alohida)
             $questions = $studentAnswers->map(function ($studentAnswer) use ($testAssignment, $student) {
                 $question = $studentAnswer->question;
 
@@ -247,47 +246,55 @@ class StudentTestController extends Controller
                     return null;
                 }
 
-                // HTML decode
+                // Question text decode
                 if ($question->text) {
                     $question->text = html_entity_decode($question->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
                 }
 
+                // Javob variantlari
                 if ($question->answers && $question->answers->isNotEmpty()) {
-                    // ✅ Seed yaratish - har bir student va savol uchun unique
-                    $seed = crc32($testAssignment->id . '-' . $question->id . '-' . $student->id);
 
-                    // Answers ni array ga o'tkazish
-                    $answersArray = $question->answers->toArray();
-
-                    // ✅ Seedga asosan shuffle qilish
-                    mt_srand($seed);
-                    shuffle($answersArray);
-                    mt_srand(); // Reset seed
-
-                    // Collection ga qaytarish
-                    $shuffledAnswers = collect($answersArray)->map(function ($answer) {
-                        // Array yoki object bo'lishi mumkin
-                        if (is_array($answer)) {
-                            if (isset($answer['text'])) {
-                                $answer['text'] = html_entity_decode($answer['text'], ENT_QUOTES | ENT_XML1, 'UTF-8');
-                            }
-                            return (object) $answer; // Object ga o'tkazish
-                        } else {
+                    // ✅ SEQUENCE UCHUN - HECH QANDAY O'ZGARTIRISH YO'Q
+                    if ($question->type === 'sequence') {
+                        // Faqat HTML decode - SHUFFLE YO'Q!
+                        $question->answers = $question->answers->map(function ($answer) {
                             if (isset($answer->text)) {
                                 $answer->text = html_entity_decode($answer->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
                             }
                             return $answer;
-                        }
-                    });
-
-                    $question->answers = $shuffledAnswers;
-
-                    // Multiple choice detection
-                    if ($question->type === 'single_choice') {
-                        $correctAnswersCount = $question->answers->where('is_correct', true)->count();
-                        $question->is_multiple = $correctAnswersCount > 1;
-                    } else {
+                        });
                         $question->is_multiple = false;
+                    } else {
+                        // ✅ SEQUENCE BO'LMAGAN - SHUFFLE QILINADI
+                        $seed = crc32($testAssignment->id . '-' . $question->id . '-' . $student->id);
+                        $answersArray = $question->answers->toArray();
+
+                        mt_srand($seed);
+                        shuffle($answersArray);
+                        mt_srand();
+
+                        $shuffledAnswers = collect($answersArray)->map(function ($answer) {
+                            if (is_array($answer)) {
+                                if (isset($answer['text'])) {
+                                    $answer['text'] = html_entity_decode($answer['text'], ENT_QUOTES | ENT_XML1, 'UTF-8');
+                                }
+                                return (object) $answer;
+                            } else {
+                                if (isset($answer->text)) {
+                                    $answer->text = html_entity_decode($answer->text, ENT_QUOTES | ENT_XML1, 'UTF-8');
+                                }
+                                return $answer;
+                            }
+                        });
+
+                        $question->answers = $shuffledAnswers;
+
+                        if ($question->type === 'single_choice') {
+                            $correctCount = $question->answers->where('is_correct', true)->count();
+                            $question->is_multiple = $correctCount > 1;
+                        } else {
+                            $question->is_multiple = false;
+                        }
                     }
                 }
 
@@ -301,7 +308,7 @@ class StudentTestController extends Controller
                     });
                 }
 
-                // ✅ Javob berilgan savollarni belgilash
+                // Javob berilganini belgilash
                 $question->is_answered = !is_null($studentAnswer->answer_id) || !is_null($studentAnswer->answer_text);
                 $question->student_answer_id = $studentAnswer->id;
 
