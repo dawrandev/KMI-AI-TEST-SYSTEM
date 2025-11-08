@@ -42,16 +42,13 @@ class StudentController extends Controller
         return redirect()->route('admin.students.index')->with('success', __('Student created successfully'));
     }
 
-    public function show($student)
+    public function show($id)
     {
-        $student = Student::with('user')->findOrFail($student)->load('group.faculty');
-        $testResults = TestResult::where('student_id', $student->id)
-            ->with(['testAssignment.subject.translations', 'testAssignment.language'])
-            ->orderBy('completed_at', 'desc')
-            ->get();
+        $data = $this->studentService->getStudentDetails($id);
 
-        return view('pages.admin.students.show', compact('student', 'testResults'));
+        return view('pages.admin.students.show', $data);
     }
+
 
     public function edit(int $id)
     {

@@ -7,30 +7,93 @@ document.addEventListener("DOMContentLoaded", function () {
     console.log("Questions loaded:", questions.length);
     console.log("Test Data:", testData);
 
-    const defaultTranslations = {
-        timeUpTitle: "Vaqt tugadi!",
-        timeUpText: "Test avtomatik yakunlanmoqda...",
-        warningTitle: "Ogohlantirish!",
-        selectAnswer: "Iltimos javob tanlang!",
-        enterSequence: "Iltimos ketma-ketlik kiriting!",
-        enterMatching: "Iltimos barcha juftliklarni tanlang!",
-        invalidSequence:
-            "Noto'g'ri ketma-ketlik! 1 dan N gacha bo'lgan raqamlarni takrorlanmay kiriting.",
-        errorTitle: "Xato!",
-        errorOccurred: "Xatolik yuz berdi",
-        serverError: "Serverga ulanib bo'lmadi",
-        finishTitle: "Testni yakunlash",
-        finishText: "Testni yakunlamoqchimisiz?",
-        yesFinish: "Ha, yakunlash",
-        cancel: "Bekor qilish",
-        testFinished: "Test yakunlandi!",
-        answeredQuestions: "Javob berilgan savollar",
-        correctAnswers: "To'g'ri javoblar",
-        score: "Ball",
-        timeUsed: "Sarflangan vaqt",
-        logout: "Chiqish",
-        cannotSelectAll: "Barcha variantlarni tanlab bo'lmaydi!",
+    // ✅ Locale'ni olish
+    const currentLocale = document.documentElement.lang || "uz";
+    console.log("Current locale:", currentLocale);
+
+    // ✅ Barcha tillar uchun tarjimalar
+    const allTranslations = {
+        uz: {
+            timeUpTitle: "Vaqt tugadi!",
+            timeUpText: "Test avtomatik yakunlanmoqda...",
+            warningTitle: "Ogohlantirish!",
+            selectAnswer: "Iltimos javob tanlang!",
+            enterSequence: "Iltimos ketma-ketlik kiriting!",
+            enterMatching: "Iltimos barcha juftliklarni tanlang!",
+            invalidSequence:
+                "Noto'g'ri ketma-ketlik! 1 dan N gacha bo'lgan raqamlarni takrorlanmay kiriting.",
+            errorTitle: "Xato!",
+            errorOccurred: "Xatolik yuz berdi",
+            serverError: "Serverga ulanib bo'lmadi",
+            finishTitle: "Testni yakunlash",
+            finishText: "Testni yakunlamoqchimisiz?",
+            yesFinish: "Ha, yakunlash",
+            cancel: "Bekor qilish",
+            testFinished: "Test yakunlandi!",
+            answeredQuestions: "Javob berilgan savollar",
+            correctAnswers: "To'g'ri javoblar",
+            score: "Ball",
+            timeUsed: "Sarflangan vaqt",
+            logout: "Chiqish",
+            cannotSelectAll: "Barcha variantlarni tanlab bo'lmaydi!",
+            answerSubmitted: "Javob berildi",
+            ok: "OK",
+        },
+        ru: {
+            timeUpTitle: "Время вышло!",
+            timeUpText: "Тест автоматически завершается...",
+            warningTitle: "Предупреждение!",
+            selectAnswer: "Пожалуйста, выберите ответ!",
+            enterSequence: "Пожалуйста, введите последовательность!",
+            enterMatching: "Пожалуйста, выберите все пары!",
+            invalidSequence:
+                "Неверная последовательность! Введите числа от 1 до N без повторов.",
+            errorTitle: "Ошибка!",
+            errorOccurred: "Произошла ошибка",
+            serverError: "Не удалось подключиться к серверу",
+            finishTitle: "Завершение теста",
+            finishText: "Вы уверены, что хотите завершить тест?",
+            yesFinish: "Да, завершить",
+            cancel: "Отмена",
+            testFinished: "Тест завершён!",
+            answeredQuestions: "Отвеченные вопросы",
+            correctAnswers: "Правильные ответы",
+            score: "Баллы",
+            timeUsed: "Затраченное время",
+            logout: "Выйти",
+            cannotSelectAll: "Невозможно выбрать все варианты!",
+            answerSubmitted: "Ответ отправлен",
+            ok: "OK",
+        },
+        kk:  timeUpTitle: "Vaqt tugadi!",
+            timeUpText: "Test avtomatik yakunlanmoqda...",
+            warningTitle: "Ogohlantirish!",
+            selectAnswer: "Iltimos javob tanlang!",
+            enterSequence: "Iltimos ketma-ketlik kiriting!",
+            enterMatching: "Iltimos barcha juftliklarni tanlang!",
+            invalidSequence:
+                "Noto'g'ri ketma-ketlik! 1 dan N gacha bo'lgan raqamlarni takrorlanmay kiriting.",
+            errorTitle: "Xato!",
+            errorOccurred: "Xatolik yuz berdi",
+            serverError: "Serverga ulanib bo'lmadi",
+            finishTitle: "Testni yakunlash",
+            finishText: "Testni yakunlamoqchimisiz?",
+            yesFinish: "Ha, yakunlash",
+            cancel: "Bekor qilish",
+            testFinished: "Test yakunlandi!",
+            answeredQuestions: "Javob berilgan savollar",
+            correctAnswers: "To'g'ri javoblar",
+            score: "Ball",
+            timeUsed: "Sarflangan vaqt",
+            logout: "Chiqish",
+            cannotSelectAll: "Barcha variantlarni tanlab bo'lmaydi!",
+            answerSubmitted: "Javob berildi",
+            ok: "OK",
     };
+
+    // ✅ Joriy locale uchun tarjimani tanlash
+    const defaultTranslations =
+        allTranslations[currentLocale] || allTranslations.uz;
 
     const translations = window.translations || defaultTranslations;
 
@@ -60,7 +123,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!totalTimeInSeconds || totalTimeInSeconds <= 0) {
         totalTimeInSeconds = 600;
     }
-    let remainingTime = totalTimeInSeconds; // ✅ Bu serverdan kelgan qolgan vaqt
+    let remainingTime = totalTimeInSeconds;
     let timerInterval;
     let isTimerActive = true;
     let testFinished = false;
@@ -72,7 +135,6 @@ document.addEventListener("DOMContentLoaded", function () {
         console.log("Loading answered questions from server...");
 
         questions.forEach((question) => {
-            // ✅ Agar savol javob berilgan bo'lsa (serverdan kelgan ma'lumot)
             if (question.is_answered) {
                 const questionId = question.id;
                 const navBtn = document.getElementById(`navBtn${questionId}`);
@@ -83,7 +145,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     `question-${questionId}`
                 );
 
-                // ✅ Navigation button ni "answered" qilish
                 if (navBtn) {
                     navBtn.classList.add("answered");
                     if (!navBtn.dataset.completed) {
@@ -92,13 +153,13 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                 }
 
-                // ✅ Submit button ni disable qilish
                 if (submitBtn) {
                     submitBtn.disabled = true;
-                    submitBtn.innerHTML = `<i class="icofont icofont-check me-1"></i><small>Javob berildi</small>`;
+                    submitBtn.innerHTML = `<i class="icofont icofont-check me-1"></i><small>${t(
+                        "answerSubmitted"
+                    )}</small>`;
                 }
 
-                // ✅ Variantlarni/inputlarni disable qilish
                 if (questionContainer) {
                     questionContainer
                         .querySelectorAll(".variant-card")
@@ -122,13 +183,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 answeredQuestions.add(questionId);
 
-                // ✅ Single/Multiple choice - tanlangan javoblarni ko'rsatish
                 if (question.type === "single_choice") {
                     if (
                         question.selected_answer_text &&
                         question.selected_answer_text.includes(",")
                     ) {
-                        // Multiple choice
                         const answerIds = question.selected_answer_text
                             .split(",")
                             .map((id) => parseInt(id.trim()));
@@ -143,7 +202,6 @@ document.addEventListener("DOMContentLoaded", function () {
                             }
                         });
                     } else if (question.selected_answer_id) {
-                        // Single choice
                         selectedAnswers[questionId] =
                             question.selected_answer_id;
 
@@ -163,7 +221,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                 }
 
-                // ✅ Matching - tanlangan juftliklarni ko'rsatish
                 if (
                     question.type === "matching" &&
                     question.selected_answer_text
@@ -187,7 +244,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     });
                 }
 
-                // ✅ Sequence - tanlangan tartibni ko'rsatish
                 if (
                     question.type === "sequence" &&
                     question.selected_answer_text
@@ -246,7 +302,6 @@ document.addEventListener("DOMContentLoaded", function () {
             timerDisplay.textContent = formatTime(remainingTime);
 
             if (progressCircle && circumference > 0) {
-                // ✅ Progress doirasini to'g'ri hisoblash
                 const totalDuration =
                     testData.totalDuration || totalTimeInSeconds;
                 const elapsed = totalDuration - remainingTime;
@@ -346,7 +401,6 @@ document.addEventListener("DOMContentLoaded", function () {
             card.addEventListener("click", function (e) {
                 if (!isTimerActive || testFinished) return;
 
-                // ✅ Agar savol javob berilgan bo'lsa, click ishlamasin
                 if (
                     this.classList.contains("disabled") ||
                     this.style.pointerEvents === "none"
@@ -392,7 +446,7 @@ document.addEventListener("DOMContentLoaded", function () {
                                 title: t("warningTitle"),
                                 text: t("cannotSelectAll"),
                                 icon: "warning",
-                                confirmButtonText: "OK",
+                                confirmButtonText: t("ok"),
                                 timer: 2000,
                             });
                             return;
@@ -496,14 +550,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 const questionId = parseInt(this.dataset.questionId, 10);
                 const position = parseInt(this.dataset.position, 10);
+                const selectedIndex = this.value;
+
+                console.log(
+                    `[SEQUENCE INPUT] Question ${questionId}, Position ${position} -> Selected INDEX: "${selectedIndex}"`
+                );
 
                 if (!sequenceAnswers[questionId]) {
                     sequenceAnswers[questionId] = {};
                 }
 
-                sequenceAnswers[questionId][position] = this.value
-                    ? this.value
-                    : null;
+                sequenceAnswers[questionId][position] =
+                    selectedIndex !== "" ? selectedIndex : null;
+
+                console.log(
+                    "Current sequenceAnswers:",
+                    JSON.stringify(sequenceAnswers[questionId])
+                );
 
                 const submitBtn = document.getElementById(
                     `submitBtn${questionId}`
@@ -513,9 +576,21 @@ document.addEventListener("DOMContentLoaded", function () {
                         `[data-question-id="${questionId}"].sequence-input`
                     );
                     const hasAllAnswers = Array.from(allInputs).every(
-                        (inp) => inp.value
+                        (inp) => inp.value !== ""
                     );
-                    submitBtn.disabled = !hasAllAnswers;
+
+                    const selectedIndexes = Object.values(
+                        sequenceAnswers[questionId]
+                    ).filter((v) => v !== null && v !== "");
+                    const uniqueIndexes = [...new Set(selectedIndexes)];
+                    const hasDuplicates =
+                        selectedIndexes.length !== uniqueIndexes.length;
+
+                    if (hasDuplicates) {
+                        console.warn("❌ Duplicate indexes detected!");
+                    }
+
+                    submitBtn.disabled = !hasAllAnswers || hasDuplicates;
                 }
             });
         });
@@ -549,7 +624,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             title: t("warningTitle"),
                             text: t("selectAnswer"),
                             icon: "warning",
-                            confirmButtonText: "OK",
+                            confirmButtonText: t("ok"),
                         });
                         return;
                     }
@@ -561,7 +636,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             title: t("warningTitle"),
                             text: t("enterMatching"),
                             icon: "warning",
-                            confirmButtonText: "OK",
+                            confirmButtonText: t("ok"),
                         });
                         return;
                     }
@@ -573,7 +648,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             title: t("warningTitle"),
                             text: t("enterSequence"),
                             icon: "warning",
-                            confirmButtonText: "OK",
+                            confirmButtonText: t("ok"),
                         });
                         return;
                     }
@@ -601,7 +676,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 title: t("errorTitle"),
                 text: "Student answer ID not found",
                 icon: "error",
-                confirmButtonText: "OK",
+                confirmButtonText: t("ok"),
             });
             return;
         }
@@ -640,7 +715,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         title: t("errorTitle"),
                         text: data.message || t("errorOccurred"),
                         icon: "error",
-                        confirmButtonText: "OK",
+                        confirmButtonText: t("ok"),
                     });
                 }
             })
@@ -650,7 +725,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     title: t("errorTitle"),
                     text: t("serverError"),
                     icon: "error",
-                    confirmButtonText: "OK",
+                    confirmButtonText: t("ok"),
                 });
             });
     }
@@ -689,7 +764,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         title: t("errorTitle"),
                         text: data.message || t("errorOccurred"),
                         icon: "error",
-                        confirmButtonText: "OK",
+                        confirmButtonText: t("ok"),
                     });
                 }
             })
@@ -699,7 +774,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     title: t("errorTitle"),
                     text: t("serverError"),
                     icon: "error",
-                    confirmButtonText: "OK",
+                    confirmButtonText: t("ok"),
                 });
             });
     }
@@ -712,10 +787,52 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        const answerText = Object.keys(sequence)
+        const mappingElement = document.getElementById(
+            `sequenceMapping${questionId}`
+        );
+
+        console.log("=== SEQUENCE SUBMIT DEBUG ===");
+        console.log("Question ID:", questionId);
+        console.log("Mapping element found:", !!mappingElement);
+
+        if (!mappingElement) {
+            console.error("❌ Sequence mapping NOT FOUND!");
+            return;
+        }
+
+        let idMapping;
+        try {
+            idMapping = JSON.parse(mappingElement.value);
+            console.log("✅ ID Mapping (index -> ID):", idMapping);
+        } catch (e) {
+            console.error("❌ Failed to parse mapping:", e);
+            return;
+        }
+
+        console.log("Sequence object (position -> index):", sequence);
+
+        const selectedIndexes = Object.keys(sequence)
             .sort((a, b) => parseInt(a) - parseInt(b))
-            .map((key) => sequence[key])
-            .join(",");
+            .map((position) => {
+                const indexValue = sequence[position];
+                return parseInt(indexValue);
+            });
+
+        console.log(
+            "✅ Selected indexes (sorted by position):",
+            selectedIndexes
+        );
+
+        const answerIds = selectedIndexes.map((index, pos) => {
+            const id = idMapping[index];
+            console.log(`  Position ${pos}: Index ${index} -> ID ${id}`);
+            return id;
+        });
+
+        console.log("✅ Final answer IDs:", answerIds);
+        console.log("✅ Answer text to submit:", answerIds.join(","));
+
+        const answerText = answerIds.join(",");
 
         fetch(testData.routes.submitAnswer, {
             method: "POST",
@@ -731,6 +848,7 @@ document.addEventListener("DOMContentLoaded", function () {
         })
             .then((response) => response.json())
             .then((data) => {
+                console.log("✅ Server response:", data);
                 if (data.success) {
                     handleAnswerResult(questionId, submitBtn);
                 } else {
@@ -738,17 +856,17 @@ document.addEventListener("DOMContentLoaded", function () {
                         title: t("errorTitle"),
                         text: data.message || t("errorOccurred"),
                         icon: "error",
-                        confirmButtonText: "OK",
+                        confirmButtonText: t("ok"),
                     });
                 }
             })
             .catch((error) => {
-                console.error("Error:", error);
+                console.error("❌ Fetch error:", error);
                 Swal.fire({
                     title: t("errorTitle"),
                     text: t("serverError"),
                     icon: "error",
-                    confirmButtonText: "OK",
+                    confirmButtonText: t("ok"),
                 });
             });
     }
@@ -798,7 +916,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (submitBtn) {
             submitBtn.disabled = true;
-            submitBtn.innerHTML = `<i class="icofont icofont-check me-1"></i><small>Javob berildi</small>`;
+            submitBtn.innerHTML = `<i class="icofont icofont-check me-1"></i><small>${t(
+                "answerSubmitted"
+            )}</small>`;
         }
 
         setTimeout(() => {
@@ -935,9 +1055,9 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!testData || !testData.routes || !testData.routes.finish) {
             Swal.fire({
                 title: t("errorTitle"),
-                text: "Test yakunlash uchun yo'l topilmadi!",
+                text: t("finishTitle"),
                 icon: "error",
-                confirmButtonText: "OK",
+                confirmButtonText: t("ok"),
             }).then(() => {
                 window.location.href = "/student/home";
             });
@@ -957,7 +1077,7 @@ document.addEventListener("DOMContentLoaded", function () {
             .then((response) => {
                 if (!response.ok) {
                     return response.json().then((err) => {
-                        throw new Error(err.message || "Server xatosi");
+                        throw new Error(err.message || t("serverError"));
                     });
                 }
                 return response.json();
@@ -970,7 +1090,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         title: t("errorTitle"),
                         text: data.message || t("errorOccurred"),
                         icon: "error",
-                        confirmButtonText: "OK",
+                        confirmButtonText: t("ok"),
                     }).then(() => {
                         if (data.redirect_url) {
                             window.location.href = data.redirect_url;
@@ -984,7 +1104,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     title: t("errorTitle"),
                     text: error.message || t("serverError"),
                     icon: "error",
-                    confirmButtonText: "OK",
+                    confirmButtonText: t("ok"),
                 }).then(() => {
                     window.location.href = "/student/home";
                 });
@@ -1053,7 +1173,6 @@ document.addEventListener("DOMContentLoaded", function () {
     setupSubmitButtons();
     updateNavigationButtons();
 
-    // ✅ Javob berilgan savollarni yuklash
     loadAnsweredQuestions();
 
     if (questions.length > 0) {

@@ -216,9 +216,9 @@
                         <label class="form-label fw-bold">{{ __('Current Question') }}:</label>
                         <div class="card bg-light">
                             <div class="card-body">
-                                <p class="mb-2"><strong>{{ __('Text') }}:</strong> {{ $question->text }}</p>
-                                <p class="mb-0"><strong>{{ __('Answers') }}:</strong></p>
-                                <ul class="mb-0">
+                                <p class="mb-2 fw-bold text-dark"><strong>{{ __('Text') }}:</strong> {{ $question->text }}</p>
+                                <p class="mb-0 fw-bold text-dark"><strong>{{ __('Answers') }}:</strong></p>
+                                <ul class="mb-0 fw-bold text-dark">
                                     @foreach($question->answers as $i => $answer)
                                     <li class="{{ $answer->is_correct ? 'text-success fw-bold' : '' }}">
                                         {{ chr(65 + $i) }}) {{ $answer->text }}

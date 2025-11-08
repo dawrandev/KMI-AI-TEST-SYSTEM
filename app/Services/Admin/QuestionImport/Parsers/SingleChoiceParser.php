@@ -44,7 +44,6 @@ class SingleChoiceParser implements ParserInterface
                 'original_text' => $originalLine,
             ];
 
-            Log::info("Line $lineNum: Single choice answer - {$letter}) [length: " . strlen($answerText) . "] (correct: " . ($isCorrect ? 'YES' : 'NO') . ")");
             return;
         }
 

@@ -1,20 +1,3 @@
-<!-- Single Choice Answers Section -->
-<script>
-    console.log('=== SCRIPT LOADED ===');
-    console.log('jQuery:', typeof $);
-    console.log('jQuery version:', $.fn.jquery);
-
-    $(document).ready(function() {
-        console.log('Document ready');
-        console.log('Form exists:', $('#fileEditForm').length);
-        console.log('Submit button:', $('#fileEditSubmit').length);
-
-        // Manual test
-        $('#fileEditSubmit').on('click', function(e) {
-            console.log('Submit button clicked!');
-        });
-    });
-</script>
 <div class="mb-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h5 class="text-primary">
@@ -204,19 +187,10 @@
             let fileInput = $('#editFile');
             let url = "{{ route('admin.questions.updateViaFile') }}";
 
-            // ✅ ROUTE URL ni console da ko'rish
-            console.log('🔗 FORM URL:', url);
-            console.log('📤 FormData keys:', Array.from(formData.keys()));
-            // Validate file
             if (!fileInput[0].files.length) {
                 alert('{{ __("Please select a file") }}');
                 return;
             }
-
-            // Log request
-            console.log('=== FILE EDIT UPLOAD STARTED ===');
-            console.log('Question ID:', formData.get('question_id'));
-            console.log('File:', fileInput[0].files[0].name);
 
             submitBtn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> {{ __("Uploading...") }}');
             progressContainer.removeClass('d-none');
@@ -239,16 +213,10 @@
                     return xhr;
                 },
                 success: function(response) {
-                    console.log('=== UPLOAD SUCCESS ===');
-                    console.log('Response:', response);
-
                     progressBar.css('width', '100%').text('100%').removeClass('progress-bar-animated');
 
                     if (response.success) {
-                        // Show success message
                         alert('{{ __("Question updated successfully!") }}');
-
-                        // Reload page after short delay
                         setTimeout(function() {
                             location.reload();
                         }, 500);
@@ -257,21 +225,14 @@
                         progressBar.addClass('bg-danger');
                     }
                 },
-                error: function(xhr, status, error) {
-                    console.log('=== UPLOAD ERROR ===');
-                    console.log('Status:', status);
-                    console.log('Error:', error);
-                    console.log('Response:', xhr.responseText);
-
+                error: function(xhr) {
                     progressBar.css('width', '100%').addClass('bg-danger').removeClass('progress-bar-animated');
-
                     let errorMsg = '{{ __("Error uploading file") }}';
 
                     if (xhr.responseJSON) {
                         if (xhr.responseJSON.message) {
                             errorMsg = xhr.responseJSON.message;
                         }
-
                         if (xhr.responseJSON.errors) {
                             let errors = xhr.responseJSON.errors;
                             errorMsg += '\n\n';
@@ -279,17 +240,11 @@
                                 errorMsg += errors[field].join('\n') + '\n';
                             }
                         }
-
-                        console.log('Error details:', xhr.responseJSON);
                     }
-
                     alert(errorMsg);
                 },
                 complete: function() {
-                    console.log('=== UPLOAD COMPLETE ===');
-
                     submitBtn.prop('disabled', false).html('<i class="icofont icofont-upload"></i> {{ __("Upload and Replace") }}');
-
                     setTimeout(function() {
                         progressContainer.addClass('d-none');
                         progressBar.css('width', '0%').text('0%').removeClass('bg-danger').addClass('progress-bar-animated');
@@ -302,8 +257,6 @@
         $('#editFile').on('change', function() {
             let file = this.files[0];
             if (file) {
-                console.log('File selected:', file.name, 'Size:', file.size);
-
                 if (!file.name.endsWith('.docx')) {
                     alert('{{ __("Only .docx files are allowed") }}');
                     $(this).val('');

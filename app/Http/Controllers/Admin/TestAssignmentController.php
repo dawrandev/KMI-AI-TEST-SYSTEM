@@ -81,7 +81,6 @@ class TestAssignmentController extends Controller
             return redirect()->route('admin.test-assignments.index')
                 ->with('success', __('Test assignment created successfully!'));
         } catch (Exception $e) {
-            Log::error('Test assignment creation error: ' . $e->getMessage());
             return back()->withErrors(['error' => __('An error occurred. Please try again.')])->withInput();
         }
     }
@@ -131,8 +130,6 @@ class TestAssignmentController extends Controller
             return redirect()->route('admin.test-assignments.index')
                 ->with('success', __('Test assignment deleted.'));
         } catch (Exception $e) {
-            Log::error('Delete error: ' . $e->getMessage(), ['id' => $id]);
-
             return back()->with('error', __('An error occurred while deleting the test assignment.'));
         }
     }

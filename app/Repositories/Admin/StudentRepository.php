@@ -3,6 +3,7 @@
 namespace App\Repositories\Admin;
 
 use App\Models\Student;
+use App\Models\TestResult;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 
@@ -84,5 +85,23 @@ class StudentRepository
         }
 
         return $student;
+    }
+
+    public function findWithRelations($id)
+    {
+        return Student::with(['user', 'group.faculty'])->findOrFail($id);
+    }
+
+    public function getAllResultsByStudent($studentId)
+    {
+        return TestResult::where('student_id', $studentId)->get();
+    }
+
+    public function getPaginatedResultsByStudent($studentId, $perPage = 10)
+    {
+        return TestResult::where('student_id', $studentId)
+            ->with(['testAssignment.subject.translations', 'testAssignment.language'])
+            ->orderBy('completed_at', 'desc')
+            ->paginate($perPage);
     }
 }

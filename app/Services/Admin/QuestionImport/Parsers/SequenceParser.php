@@ -24,8 +24,6 @@ class SequenceParser implements ParserInterface
                 return (int)trim($v);
             }, explode(',', $orderString));
 
-            Log::info("Line $lineNum: Sequence answer - [" . implode(', ', $orderArray) . "]");
-
             // Har bir sequence item ga order berish
             foreach ($sequenceItems as $index => $item) {
                 if (isset($orderArray[$index])) {
@@ -54,7 +52,6 @@ class SequenceParser implements ParserInterface
                     'text' => $text,
                     'original_text' => $line,
                 ];
-                Log::info("Line $lineNum: Sequence item #{$key} - {$text}");
                 return;
             }
         }
@@ -63,7 +60,6 @@ class SequenceParser implements ParserInterface
         if (!$answerVariantsStarted && !empty($line)) {
             if (!preg_match('/^\d+\)/', $line) && !preg_match('/(ответ|javob|answer)\s*:/ui', $line)) {
                 $currentQuestion['text'] .= ' ' . $line;
-                Log::info("Line $lineNum: Continuing sequence question text");
             }
         }
     }

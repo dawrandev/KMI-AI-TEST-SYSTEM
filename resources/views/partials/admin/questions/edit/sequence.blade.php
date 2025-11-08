@@ -30,13 +30,6 @@
                         rows="2"
                         placeholder="{{ __('Item text (supports LaTeX)') }}"
                         required>{{ old("sequence_items.$index.text", $item->text) }}</textarea>
-
-                    <!-- Math Preview -->
-                    <div class="math-preview mt-2">
-                        <small class="text-muted">{{__('Preview')}}: </small>
-                        <div class="sequence-text-preview">{{ $item->text }}</div>
-                    </div>
-
                     <input type="hidden" name="sequence_items[{{ $index }}][id]" value="{{ $item->id }}">
                 </div>
 
@@ -93,12 +86,6 @@
                     rows="2"
                     placeholder="{{ __('Item text (supports LaTeX)') }}"
                     required></textarea>
-
-                <div class="math-preview mt-2">
-                    <small class="text-muted">{{__('Preview')}}: </small>
-                    <div class="sequence-text-preview"></div>
-                </div>
-
                 <input type="hidden" name="sequence_items[{index}][id]" value="">
             </div>
             <div class="col-auto">

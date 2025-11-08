@@ -98,7 +98,7 @@
                         <div class="mb-3">
                             <label class="form-label">{{ __('Upload File') }} <span class="text-danger">*</span></label>
                             <input type="file" name="file" id="file" class="form-control" accept=".docx,.html,.htm">
-                            <small class="text-muted d-block mt-1">{{ __('Supported: .docx (Max: 10MB)') }}</small>
+                            <small class="text-muted d-block mt-1">{{ __('Supported: .docx (Max: MB)') }}</small>
                             <div class="invalid-feedback"></div>
                         </div>
 
@@ -373,7 +373,8 @@
                                     <div class="alert alert-primary">
                                         <i class="icofont icofont-info-circle"></i>
                                         <strong>Tavsif:</strong> Elementlarni to'g'ri tartibda joylashtirish kerak.
-                                        <code>[SEQUENCE]</code> marker bilan boshlanadi.
+                                        <code style="color: white; background-color: #333; padding: 2px 6px; border-radius: 4px;">[SEQUENCE]</code>
+                                        marker bilan boshlanadi.
                                     </div>
 
                                     <!-- Namuna -->

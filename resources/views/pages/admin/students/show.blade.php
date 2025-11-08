@@ -31,7 +31,7 @@
                                 <div class="display-4 text-primary mb-2">
                                     <i class="icofont icofont-file-document"></i>
                                 </div>
-                                <div class="fw-bold fs-2 text-dark">{{ $testResults->count() }}</div>
+                                <div class="fw-bold fs-2 text-dark">{{ $allResults->count() }}</div>
                                 <small class="text-muted text-uppercase fw-semibold">{{ __('Total Tests') }}</small>
                             </div>
                         </div>
@@ -40,7 +40,7 @@
                                 <div class="display-4 text-success mb-2">
                                     <i class="icofont icofont-check"></i>
                                 </div>
-                                <div class="fw-bold fs-2 text-dark">{{ $testResults->where('status', 'completed')->count() }}</div>
+                                <div class="fw-bold fs-2 text-dark">{{ $allResults->where('status', 'completed')->count() }}</div>
                                 <small class="text-muted text-uppercase fw-semibold">{{ __('Completed Tests') }}</small>
                             </div>
                         </div>
@@ -50,8 +50,8 @@
                                     <i class="icofont icofont-star"></i>
                                 </div>
                                 <div class="fw-bold fs-2 text-dark">
-                                    @if($testResults->where('status', 'completed')->count() > 0)
-                                    {{ round($testResults->where('status', 'completed')->avg('score'), 1) }}%
+                                    @if($allResults->where('status', 'completed')->count() > 0)
+                                    {{ round($allResults->where('status', 'completed')->avg('score'), 1) }}%
                                     @else
                                     0%
                                     @endif
@@ -64,7 +64,7 @@
                                 <div class="display-4 text-info mb-2">
                                     <i class="icofont icofont-trophy"></i>
                                 </div>
-                                <div class="fw-bold fs-2 text-dark">{{ $testResults->max('score') ?? 0 }}%</div>
+                                <div class="fw-bold fs-2 text-dark">{{ $allResults->max('score') ?? 0 }}%</div>
                                 <small class="text-muted text-uppercase fw-semibold">{{ __('Best Score') }}</small>
                             </div>
                         </div>
@@ -312,6 +312,9 @@
                             <p class="text-muted">{{ __('This student has not taken any tests yet.') }}</p>
                         </div>
                         @endif
+                    </div>
+                    <div class="d-flex justify-content-end">
+                        {{ $testResults->links() }}
                     </div>
                 </div>
             </div>

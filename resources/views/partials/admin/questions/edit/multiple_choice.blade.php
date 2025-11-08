@@ -34,13 +34,6 @@
                         rows="2"
                         placeholder="{{ __('Answer text (supports LaTeX)') }}"
                         required>{{ old("answers.$i.text", $answer->text) }}</textarea>
-
-                    <!-- Math Preview -->
-                    <div class="math-preview mt-2">
-                        <small class="text-muted">{{__('Preview')}}: </small>
-                        <div class="answer-math-preview">{{ $answer->text }}</div>
-                    </div>
-
                     <input type="hidden" name="answers[{{ $i }}][id]" value="{{ $answer->id }}">
                 </div>
 
@@ -81,12 +74,6 @@
                     rows="2"
                     placeholder="{{ __('Answer text (supports LaTeX)') }}"
                     required></textarea>
-
-                <div class="math-preview mt-2">
-                    <small class="text-muted">{{__('Preview')}}: </small>
-                    <div class="answer-math-preview"></div>
-                </div>
-
                 <input type="hidden" name="answers[{index}][id]" value="">
             </div>
             <button type="button" class="btn btn-danger btn-sm remove-answer-btn mt-2">

@@ -230,7 +230,7 @@ class StudentTestController extends Controller
                     },
                     'question.answers' => function ($query) use ($testAssignment) {
                         $query->where('language_id', $testAssignment->language_id)
-                            ->orderBy('id', 'asc'); // ✅ MUHIM: ID bo'yicha
+                            ->orderBy('order', 'asc'); // ✅ ORDER bo'yicha, ID emas!
                     },
                     'question.matchingPairs' => function ($query) {
                         $query->orderBy('order', 'asc');
@@ -254,8 +254,21 @@ class StudentTestController extends Controller
                 // Javob variantlari
                 if ($question->answers && $question->answers->isNotEmpty()) {
 
+                    // ✅ DEBUG START
+                    Log::info("==================== QUESTION DEBUG ====================");
+                    Log::info("Question ID: {$question->id}");
+                    Log::info("Question Type: {$question->type}");
+                    Log::info("Question Text: " . strip_tags($question->text));
+
+                    // Javob variantlari ID larini olish (decode qilishdan oldin)
+                    $originalAnswerIds = $question->answers->pluck('id')->toArray();
+                    Log::info("Original Answer IDs (before processing): " . implode(',', $originalAnswerIds));
+                    // ✅ DEBUG END
+
                     // ✅ SEQUENCE UCHUN - HECH QANDAY O'ZGARTIRISH YO'Q
                     if ($question->type === 'sequence') {
+                        Log::info(">>> This is SEQUENCE - NO SHUFFLE");
+
                         // Faqat HTML decode - SHUFFLE YO'Q!
                         $question->answers = $question->answers->map(function ($answer) {
                             if (isset($answer->text)) {
@@ -263,11 +276,25 @@ class StudentTestController extends Controller
                             }
                             return $answer;
                         });
+
+                        // DEBUG: Decode qilingandan keyin ID larni tekshirish
+                        $afterDecodeIds = $question->answers->pluck('id')->toArray();
+                        Log::info("Answer IDs after decode: " . implode(',', $afterDecodeIds));
+
+                        // DEBUG: Har bir javobni ko'rish
+                        foreach ($question->answers as $idx => $ans) {
+                            Log::info("  [{$idx}] ID: {$ans->id} - Text: " . strip_tags($ans->text));
+                        }
+
                         $question->is_multiple = false;
                     } else {
+                        Log::info(">>> This is NOT SEQUENCE - Shuffling...");
+
                         // ✅ SEQUENCE BO'LMAGAN - SHUFFLE QILINADI
                         $seed = crc32($testAssignment->id . '-' . $question->id . '-' . $student->id);
                         $answersArray = $question->answers->toArray();
+
+                        Log::info("Shuffle seed: {$seed}");
 
                         mt_srand($seed);
                         shuffle($answersArray);
@@ -289,6 +316,10 @@ class StudentTestController extends Controller
 
                         $question->answers = $shuffledAnswers;
 
+                        // DEBUG: Shuffle qilingandan keyin ID lar
+                        $afterShuffleIds = $question->answers->pluck('id')->toArray();
+                        Log::info("Answer IDs after shuffle: " . implode(',', $afterShuffleIds));
+
                         if ($question->type === 'single_choice') {
                             $correctCount = $question->answers->where('is_correct', true)->count();
                             $question->is_multiple = $correctCount > 1;
@@ -296,6 +327,8 @@ class StudentTestController extends Controller
                             $question->is_multiple = false;
                         }
                     }
+
+                    Log::info("======================================================");
                 }
 
                 // Matching pairs
@@ -352,7 +385,9 @@ class StudentTestController extends Controller
                 'correctAnswers' => __('Correct Answers'),
                 'score' => __('Score'),
                 'timeUsed' => __('Time Used'),
-                'logout' => __('Logout')
+                'logout' => __('Logout'),
+                'cannotSelectAll' => __('You cannot select all variants!'),
+                'answerSubmitted' => __('Answer submitted'),
             ];
 
             return view('pages.student.test', [
@@ -385,6 +420,12 @@ class StudentTestController extends Controller
         $question = $studentAnswer->question;
         $isCorrect = false;
         $partialScore = 0;
+
+        // ✅ DEBUG START
+        Log::info("==================== SUBMIT ANSWER DEBUG ====================");
+        Log::info("Question ID: {$question->id}");
+        Log::info("Question Type: {$validated['question_type']}");
+        // ✅ DEBUG END
 
         if ($validated['question_type'] === 'single_choice') {
             if (!empty($validated['answer_ids'])) {
@@ -441,16 +482,33 @@ class StudentTestController extends Controller
                 'partial_score' => $partialScore
             ]);
         } elseif ($validated['question_type'] === 'sequence') {
+            Log::info(">>> SEQUENCE ANSWER SUBMISSION");
+
             $userSequence = $validated['answer_text'];
             $userAnswerIds = array_map('intval', array_filter(explode(',', $userSequence)));
 
+            Log::info("User submitted sequence: " . implode(',', $userAnswerIds));
+
+            // ✅ To'g'ri tartib - ID bo'yicha
             $correctSequence = $question->answers()
                 ->orderBy('id')
                 ->pluck('id')
                 ->toArray();
 
+            Log::info("Correct sequence (from DB): " . implode(',', $correctSequence));
+
+            // DEBUG: Har bir javobni ko'rish
+            $allAnswers = $question->answers()->orderBy('id')->get(['id', 'text']);
+            foreach ($allAnswers as $idx => $ans) {
+                Log::info("  Correct answer [{$idx}] ID: {$ans->id} - Text: " . strip_tags($ans->text));
+            }
+
             $isCorrect = (count($userAnswerIds) === count($correctSequence))
                 && ($userAnswerIds === $correctSequence);
+
+            Log::info("Count match: " . (count($userAnswerIds) === count($correctSequence) ? 'YES' : 'NO'));
+            Log::info("Sequence match: " . ($userAnswerIds === $correctSequence ? 'YES' : 'NO'));
+            Log::info("Final result: " . ($isCorrect ? 'CORRECT ✅' : 'INCORRECT ❌'));
 
             $partialScore = $isCorrect ? 100 : 0;
 
@@ -460,7 +518,11 @@ class StudentTestController extends Controller
                 'is_correct' => $isCorrect,
                 'partial_score' => $partialScore
             ]);
+
+            Log::info("Saved to DB - is_correct: " . ($isCorrect ? 'true' : 'false') . ", partial_score: {$partialScore}");
         }
+
+        Log::info("==============================================================");
 
         return response()->json([
             'success' => true,

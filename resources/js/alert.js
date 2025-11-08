@@ -1,5 +1,3 @@
-import Swal from "sweetalert2";
-
 document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll(".confirm-action").forEach((button) => {
         button.addEventListener("click", function (e) {
@@ -9,20 +7,21 @@ document.addEventListener("DOMContentLoaded", () => {
             const customTitle = this.dataset.title;
             const customText = this.dataset.text;
 
-            let title = customTitle || "Are you sure?";
-            let text = customText || "This action cannot be undone!";
+            // window.alertTranslations dan foydalanamiz
+            let title = customTitle || window.alertTranslations.areYouSure;
+            let text = customText || window.alertTranslations.cannotUndo;
             let icon = "warning";
-            let confirmText = "Yes, proceed!";
+            let confirmText = window.alertTranslations.yesConfirm;
 
             if (actionType === "delete") {
                 icon = "error";
-                confirmText = "Yes, delete it!";
+                confirmText = window.alertTranslations.yesDelete;
             } else if (actionType === "update") {
                 icon = "question";
-                confirmText = "Yes, update!";
+                confirmText = window.alertTranslations.yesUpdate;
             } else if (actionType === "toggle") {
                 icon = "info";
-                confirmText = "Yes, confirm!";
+                confirmText = window.alertTranslations.yesConfirm;
             }
 
             Swal.fire({
@@ -33,7 +32,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 confirmButtonColor: "#d33",
                 cancelButtonColor: "#6c757d",
                 confirmButtonText: confirmText,
-                cancelButtonText: "Cancel",
+                cancelButtonText: window.alertTranslations.cancel,
             }).then((result) => {
                 if (result.isConfirmed) {
                     form.submit();

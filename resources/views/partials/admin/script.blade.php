@@ -43,4 +43,13 @@
   };
   @endif
 </script>
+<script>
+  window.alertTranslations = {
+    yesDelete: @json(__('Yes, delete it!')),
+    yesUpdate: @json(__('Yes, update!')),
+    yesConfirm: @json(__('Yes, confirm!')),
+    cancel: @json(__('Cancel'))
+  };
+</script>
+
 @endif

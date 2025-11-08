@@ -562,5 +562,15 @@
         }
     });
 </script>
+<script>
+    window.alertTranslations = {
+        areYouSure: "{{ __('Are you sure?') }}",
+        cannotUndo: "{{ __('This action cannot be undone!') }}",
+        yesDelete: "{{ __('Yes, delete it!') }}",
+        yesUpdate: "{{ __('Yes, update!') }}",
+        yesConfirm: "{{ __('Yes, confirm!') }}",
+        cancel: "{{ __('Cancel') }}"
+    };
+</script>
 @endpush
 @endsection

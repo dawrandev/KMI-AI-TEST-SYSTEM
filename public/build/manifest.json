@@ -13,6 +13,11 @@
     "src": "resources/css/admin/questions/create.css",
     "isEntry": true
   },
+  "resources/css/admin/questions/delete.css": {
+    "file": "assets/delete-Cx9bY7Ry.css",
+    "src": "resources/css/admin/questions/delete.css",
+    "isEntry": true
+  },
   "resources/css/admin/questions/edit.css": {
     "file": "assets/edit-Cg3XeEY-.css",
     "src": "resources/css/admin/questions/edit.css",
@@ -111,7 +116,7 @@
     ]
   },
   "resources/js/student/test.js": {
-    "file": "assets/test-C8gs-flO.js",
+    "file": "assets/test-DPky1otV.js",
     "name": "test",
     "src": "resources/js/student/test.js",
     "isEntry": true

@@ -25,4 +25,13 @@ class StudentsService
     {
         return $this->studentRepository->update($data, $id);
     }
+
+    public function getStudentDetails($studentId)
+    {
+        $student = $this->studentRepository->findWithRelations($studentId);
+        $allResults = $this->studentRepository->getAllResultsByStudent($studentId);
+        $testResults = $this->studentRepository->getPaginatedResultsByStudent($studentId);
+
+        return compact('student', 'allResults', 'testResults');
+    }
 }
