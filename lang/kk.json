@@ -618,7 +618,7 @@
     "Error loading statistics": "Statistikanı júklewde qátelik júz berdi",
     "No questions to delete": "Óshiriw ushın sorawlar joq",
     "questions from": "soraw, orın:",
-
+    "Format Guide": "Format kórsetpesi",
     "Question Format Guide": "Soraw formatı boyınsha qollanba",
     "Multiple Choice Questions": "Kóp juwaplı sorawlar",
     "Each question starts with 'Q:' followed by the question text.": "Hárbir soraw 'Q:' menen baslanadı hám onnan keyin soraw teksti jazıladı",
@@ -734,5 +734,6 @@
     "Invalid sequence! Use numbers from 1 to N without repetition.": "Naduris izbe-izlik! 1 den N ģa shekem bolgan cifrlardı tákirarlamastan paydalanıń",
     "Test Finished!": "Test juwmaqlandı!",
     "Answered Questions": "Juwap berilgen sorawlar",
-    "Time Used": "Sarıplanǵan waqıt"
+    "Time Used": "Sarıplanǵan waqıt",
+    "Are you sure you want to finish the test?": "Testti juwmaqlamaqshısız ba?"
 }

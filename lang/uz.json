@@ -644,7 +644,7 @@
     "Error loading statistics": "Statistikani yuklashda xatolik yuz berdi",
     "No questions to delete": "O‘chirish uchun savollar mavjud emas",
     "questions from": "ta savol, joy:",
-
+    "Format Guide": "Format bo‘yicha qo‘llanma",
     "Question Format Guide": "Savol formati bo‘yicha qo‘llanma",
     "Multiple Choice Questions": "Ko‘p javobli savollar",
     "Each question starts with 'Q:' followed by the question text.": "Har bir savol 'Q:' bilan boshlanadi va undan keyin savol matni yoziladi.",
@@ -760,5 +760,7 @@
     "Invalid sequence! Use numbers from 1 to N without repetition.": "Noto‘g‘ri ketma-ketlik! 1 dan N gacha bo‘lgan raqamlarni takrorlamasdan ishlating.",
     "Test Finished!": "Test yakunlandi!",
     "Answered Questions": "Javob berilgan savollar",
-    "Time Used": "Sarflangan vaqt"
+    "Time Used": "Sarflangan vaqt",
+
+    "Are you sure you want to finish the test?": "Testni yakunlamoqchimisiz?"
 }

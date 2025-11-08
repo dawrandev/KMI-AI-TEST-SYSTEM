@@ -135,7 +135,11 @@
                                                         </div>
                                                     </div>
                                                 </div>
+
                                                 @endif
+
+
+                                                <!-- SEQUENCE: Show sequence items -->
                                                 @if($question->type === 'sequence')
                                                 <div class="sequence-items-container">
                                                     @foreach($question->answers as $seqIndex => $seqAnswer)
@@ -279,109 +283,93 @@
                                                 $sequenceAnswers = $question->answers;
                                                 $sequenceCount = $sequenceAnswers->count();
                                                 $studentAnswer = $studentAnswers->where('question_id', $question->id)->first();
-
-                                                // ✅ Answer ID mapping
-                                                $answerIdMapping = $sequenceAnswers->pluck('id')->toArray();
                                                 @endphp
-
                                                 <input type="hidden"
                                                     id="studentAnswerId{{ $question->id }}"
                                                     value="{{ $studentAnswer?->id ?? '' }}">
 
-                                                <!-- ✅ ID Mapping -->
-                                                <input type="hidden"
-                                                    id="sequenceMapping{{ $question->id }}"
-                                                    value="{{ json_encode($answerIdMapping) }}">
-
+                                                <!-- Sequence Answer -->
                                                 <div class="answers-container">
                                                     <h6 class="mb-3">{{ __('Enter the sequence') }}</h6>
-                                                    <p class="small text-muted mb-3">{{ __('Select the correct order') }}</p>
-
+                                                    <p class="small text-muted mb-3">{{ __('Enter the numbers in order') }}</p>
                                                     <div class="sequence-input-group">
                                                         @foreach($sequenceAnswers as $seqIndex => $seqAnswer)
                                                         <div class="sequence-input-wrapper mb-2">
-                                                            <label class="form-label small">
-                                                                <strong>{{ __('Position') }} {{ $seqIndex + 1 }}:</strong>
-                                                            </label>
                                                             <select class="form-control sequence-input"
                                                                 data-position="{{ $seqIndex }}"
                                                                 data-question-id="{{ $question->id }}">
                                                                 <option value="">{{ __('Select...') }}</option>
-                                                                @foreach($sequenceAnswers as $optIndex => $option)
-                                                                <!-- ✅ KRITIK: value="{{ $optIndex }}" -->
-                                                                <option value="{{ $optIndex }}">
-                                                                    {{ $optIndex + 1 }}. {{ Str::limit(strip_tags($option->text), 50) }}
-                                                                </option>
-                                                                @endforeach
-                                                            </select>
-
+                                                                @for($i = 1; $i <= $sequenceCount; $i++)
+                                                                    <option value="{{ $sequenceAnswers[$i-1]->id }}">{{ $i }}</option>
+                                                                    @endfor
+                                                            </select><br>
                                                             @if($seqIndex + 1 < $sequenceCount)
-                                                                <div class="text-center my-2">
-                                                                <i class="icofont icofont-arrow-down text-primary fs-5"></i>
+                                                                <i class="icofont icofont-arrow-down text-primary mt-2 fs-5"></i>
+                                                                @endif
                                                         </div>
-                                                        @endif
+                                                        @endforeach
                                                     </div>
-                                                    @endforeach
                                                 </div>
-                                            </div>
 
-                                            <button type="button"
-                                                class="btn btn-primary submit-btn w-100 mt-3"
-                                                id="submitBtn{{ $question->id }}"
-                                                data-question-id="{{ $question->id }}"
-                                                disabled>
-                                                <i class="icofont icofont-check me-1"></i>
-                                                <small>{{ __('Confirm Answer') }}</small>
-                                            </button>
+                                                <!-- Submit Button for Sequence -->
+                                                <button type="button"
+                                                    class="btn btn-primary submit-btn w-100 mt-3"
+                                                    id="submitBtn{{ $question->id }}"
+                                                    data-question-id="{{ $question->id }}"
+                                                    disabled>
+                                                    <i class="icofont icofont-check me-1"></i>
+                                                    <small>{{ __('Confirm Answer') }}</small>
+                                                </button>
+                                            </div>
                                         </div>
+                                        @endif
                                     </div>
-                                    @endif
                                 </div>
                             </div>
+                            @endforeach
                         </div>
-                    </div>
-                    @endforeach
-                </div>
 
-                <!-- Navigation and Progress (Bottom navigation) -->
-                <div class="row mt-4">
-                    <div class="col-12">
-                        <div class="card">
-                            <div class="card-body py-3">
-                                <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <div>
-                                        <h6 class="mb-1">{{ __('Progress') }}</h6>
-                                        <small class="text-muted">
-                                            {{ __('Completed') }}: <span id="completedCount">0</span>/{{ count($questions) }}
-                                        </small>
+                        <!-- Navigation and Progress (Bottom navigation) -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="card">
+                                    <div class="card-body py-3">
+                                        <div class="d-flex justify-content-between align-items-center mb-3">
+                                            <div>
+                                                <h6 class="mb-1">{{ __('Progress') }}</h6>
+                                                <small class="text-muted">
+                                                    {{ __('Completed') }}: <span id="completedCount">0</span>/{{ count($questions) }}
+                                                </small>
+                                            </div>
+                                            <button type="button" class="btn btn-danger" id="finishTestBtn">
+                                                <i class="icofont icofont-racing-flag-alt"></i>
+                                                {{ __('Finish Test') }}
+                                            </button>
+                                        </div>
+
+                                        <div class="progress mb-3" style="height: 6px;">
+                                            <div class="progress-bar bg-success"
+                                                role="progressbar"
+                                                id="progressBar"
+                                                style="width: 0%"
+                                                aria-valuenow="0"
+                                                aria-valuemin="0"
+                                                aria-valuemax="{{ count($questions) }}">
+                                            </div>
+                                        </div>
+
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach($questions as $progIndex => $progQuestion)
+                                            <button type="button"
+                                                class="btn btn-sm nav-btn {{ $progIndex == 0 ? 'current' : '' }}"
+                                                data-question-id="{{ $progQuestion->id }}"
+                                                data-question-number="{{ $progIndex + 1 }}"
+                                                id="navBtn{{ $progQuestion->id }}">
+                                                {{ $progIndex + 1 }}
+                                            </button>
+                                            @endforeach
+                                        </div>
                                     </div>
-                                    <button type="button" class="btn btn-danger" id="finishTestBtn">
-                                        <i class="icofont icofont-racing-flag-alt"></i>
-                                        {{ __('Finish Test') }}
-                                    </button>
-                                </div>
-
-                                <div class="progress mb-3" style="height: 6px;">
-                                    <div class="progress-bar bg-success"
-                                        role="progressbar"
-                                        id="progressBar"
-                                        style="width: 0%"
-                                        aria-valuenow="0"
-                                        aria-valuemin="0"
-                                        aria-valuemax="{{ count($questions) }}">
-                                    </div>
-                                </div>
-
-                                <div class="d-flex flex-wrap gap-1">
-                                    @foreach($questions as $progIndex => $progQuestion)
-                                    <button type="button"
-                                        class="btn btn-sm nav-btn {{ $progIndex == 0 ? 'current' : '' }}"
-                                        data-question-id="{{ $progQuestion->id }}"
-                                        data-question-number="{{ $progIndex + 1 }}"
-                                        id="navBtn{{ $progQuestion->id }}">
-                                        {{ $progIndex + 1 }}
-                                    </button>
-                                    @endforeach
                                 </div>
                             </div>
                         </div>
@@ -390,17 +378,15 @@
             </div>
         </div>
     </div>
-    </div>
-    </div>
 </section>
 
 @endsection
-
 @push('scripts')
 @php
-// === PHP DATA PREPARATION ===
 $testData = [
-'timeLimit' => $remainingSeconds,
+'remainingSeconds' => $remainingSeconds,
+'totalSeconds' => $totalSeconds,
+'startedAt' => $startedAt,
 'csrfToken' => csrf_token(),
 'routes' => [
 'submitAnswer' => route('student.test.submit-answer', $testAssignment->id),
@@ -456,12 +442,11 @@ $translations = [
     window.testData = @json($testData);
     window.translations = @json($translations);
     window.questions = @json($questions);
+    window.appLocale = '{{ app()->getLocale() }}';
 </script>
 
-<!-- Main JS -->
 @vite('resources/js/student/test.js')
 
-<!-- MathJax Rendering -->
 <script>
     window.renderMathContent = function(element = null) {
         if (typeof MathJax !== 'undefined' && MathJax.typesetPromise) {

@@ -63,12 +63,11 @@
                                                 <div class="col-4 text-center">
                                                     <div class="cke_tpl_stat">
                                                         <i data-feather="calendar" style="width: 32px; height: 32px;" class="text-info mb-2"></i>
-                                                        <div class="fw-bold fs-4">{{ $test->end_time->format('H:i') }}</div> <!-- fs-6 -> fs-4 -->
+                                                        <div class="fw-bold fs-4">{{ $test->end_time->format('H:i') }}</div>
                                                         <div class="text-muted small">{{ __('Until') }}</div>
                                                     </div>
                                                 </div>
                                             </div>
-
 
                                             <!-- Vaqt oralig'i -->
                                             <div class="alert alert-info mb-4">
@@ -92,7 +91,6 @@
                                             <!-- Status va tugma -->
                                             <div class="text-center">
                                                 @if($test->student_status == 'completed')
-                                                <!-- Tugatilgan -->
                                                 <div class="alert alert-success mb-3">
                                                     <i data-feather="check-circle" style="width: 20px; height: 20px;"></i>
                                                     <strong>{{ __('Completed') }}</strong>
@@ -113,7 +111,6 @@
                                                 </div>
 
                                                 @elseif($test->student_status == 'in_progress')
-                                                <!-- Davom ettirilmoqda -->
                                                 <div class="alert alert-warning mb-3">
                                                     <i data-feather="alert-circle" style="width: 20px; height: 20px;"></i>
                                                     <strong>{{ __('Test in progress') }}</strong>
@@ -130,7 +127,6 @@
                                                 </div>
 
                                                 @else
-                                                <!-- Boshlanmagan -->
                                                 <button class="btn btn-primary btn-lg px-5 py-3 cke_tpl_start_btn"
                                                     onclick="startTest({{ $test->id }})"
                                                     data-test-id="{{ $test->id }}">
@@ -201,15 +197,11 @@
 <script>
     function startTest(testId) {
         const button = document.querySelector(`[data-test-id="${testId}"]`);
-
-        // Route'ni console'da ko'rish uchun
         const url = "{{ route('student.test.start', ':testId') }}".replace(':testId', testId);
-        console.log('Test URL:', url);
-        console.log('Test ID:', testId);
 
         Swal.fire({
                 title: '{{ __("Are you sure?") }}',
-                text: '{{ __("Once started, the test cannot be paused or restarted") }}',
+                text: @json(__('Once started, the test cannot be paused or restarted')),
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: '{{ __("Yes, start test") }}',
@@ -229,13 +221,8 @@
                             },
                             credentials: 'same-origin'
                         })
-                        .then(response => {
-                            console.log('Response status:', response.status);
-                            console.log('Response headers:', response.headers);
-                            return response.json();
-                        })
+                        .then(response => response.json())
                         .then(data => {
-                            console.log('Response data:', data);
                             if (data.success) {
                                 window.location.href = data.redirect_url;
                             } else {
@@ -248,8 +235,7 @@
                                 button.innerHTML = '{{ __("Start Test") }}';
                             }
                         })
-                        .catch(error => {
-                            console.error('Fetch Error:', error);
+                        .catch(() => {
                             Swal.fire({
                                 icon: 'error',
                                 title: '{{ __("Error") }}',

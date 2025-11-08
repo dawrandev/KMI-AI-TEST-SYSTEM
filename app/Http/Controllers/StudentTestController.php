@@ -355,8 +355,8 @@ class StudentTestController extends Controller
             })->filter()->values();
 
             // ✅ Vaqtni hisoblash
-            $elapsedSeconds = now()->diffInSeconds($testResult->started_at);
-            $totalSeconds = $testAssignment->duration * 60;
+            $totalSeconds = $testAssignment->duration * 60; // Test uchun berilgan jami vaqt
+            $elapsedSeconds = now()->diffInSeconds($testResult->started_at); // O'tgan vaqt
             $remainingSeconds = max(0, $totalSeconds - $elapsedSeconds);
 
             if ($remainingSeconds == 0) {
@@ -396,7 +396,9 @@ class StudentTestController extends Controller
                 'questions' => $questions,
                 'studentAnswers' => $studentAnswers,
                 'language' => $testAssignment->language,
-                'remainingSeconds' => $remainingSeconds,
+                'remainingSeconds' => $remainingSeconds, // Hozirgi qolgan vaqt
+                'totalSeconds' => $totalSeconds, // ✅ YANGI: Jami vaqt
+                'startedAt' => $testResult->started_at->timestamp,
                 'translations' => $translations
             ]);
         } catch (\Exception $e) {

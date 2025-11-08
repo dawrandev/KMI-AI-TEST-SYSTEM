@@ -426,7 +426,7 @@
     "Detailed Answers": "Подробные ответы",
     "Description (Optional)": "Описание (необязательно)",
     "Students will be able to take the test within this time range.": "Студенты смогут пройти тест в указанное время.",
-    "Attention! Do not close the browser or navigate to another page during the test. You can only submit the test once.": "Внимание! Не закрывайте браузер или не переходите на другую страницу во время теста. Вы можете отправить тест только один раз",
+    "Attention! Do not close the browser or navigate to another page during the test. You can only submit the test once": "Внимание! Не закрывайте браузер или не переходите на другую страницу во время теста. Вы можете отправить тест только один раз",
     "If activated, students will immediately have access to the test": "В случае активации учащиеся сразу же получат доступ к тесту",
     "Edit Test Assignment": "Редактировать тестовое задание",
     "Active Status": "Активный статус",
@@ -716,5 +716,7 @@
     "Search": "Поиск",
     "Yes, proceed!": "Да, продолжить!",
     "Yes, update!": "Да, обновить!",
-    "Yes, confirm!": "Да, подтвердить!"
+    "Yes, confirm!": "Да, подтвердить!",
+    "Are you sure you want to finish the test?": "Вы уверены, что хотите завершить тест?",
+    "Format Guide": "Руководство по формату"
 }
