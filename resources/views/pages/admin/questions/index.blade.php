@@ -702,26 +702,55 @@
             return html;
         }
 
-        // O'chirish
+        function decodeHtml(html) {
+            const txt = document.createElement('textarea');
+            txt.innerHTML = html;
+            return txt.value;
+        }
+
         $(document).on('click', '.delete-btn', function() {
             const questionId = $(this).data('question-id');
 
-            if (confirm(window.translations.deleteConfirmText)) {
-                $.ajax({
-                    url: "{{ route('admin.questions.destroy', '') }}/" + questionId,
-                    method: 'DELETE',
-                    headers: {
-                        'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                    },
-                    success: function() {
-                        location.reload();
-                    },
-                    error: function() {
-                        alert(window.translations.deleteError);
-                    }
-                });
-            }
+            Swal.fire({
+                title: decodeHtml(window.translations.areYouSure || 'Are you sure?'),
+                text: decodeHtml(window.translations.deleteConfirmText || 'This action cannot be undone!'),
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: decodeHtml(window.alertTranslations?.yesDelete || 'Yes, delete it!'),
+                cancelButtonText: decodeHtml(window.alertTranslations?.cancel || 'Cancel')
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: "{{ route('admin.questions.destroy', '') }}/" + questionId,
+                        method: 'DELETE',
+                        headers: {
+                            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                        },
+                        success: function() {
+                            Swal.fire({
+                                icon: 'success',
+                                title: window.translations?.deleteSuccessTitle || 'Deleted!',
+                                text: window.translations?.deleteSuccessText || 'The question has been deleted.',
+                                timer: 1500,
+                                showConfirmButton: false
+                            }).then(() => {
+                                location.reload();
+                            });
+                        },
+                        error: function() {
+                            Swal.fire({
+                                icon: 'error',
+                                title: window.translations?.deleteErrorTitle || 'Error!',
+                                text: window.translations?.deleteError || 'Failed to delete the question.'
+                            });
+                        }
+                    });
+                }
+            });
         });
+
     });
 
     function openImageModal(imageUrl) {

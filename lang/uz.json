@@ -86,6 +86,11 @@
     "answerOptions": "Javob variantlari",
     "deleteQuestion": "Savolni o'chirish",
     "deleteConfirmText": "Bu savolni o'chirishga ishonchingiz komilmi? Bu amal qaytarib bo'lmaydi!",
+    "areYouSure": "Bu savolni o'chirishni xohlaysizmi?",
+    "cannotUndo": "Bu amalni qaytarib bo'lmaydi!",
+    "yesConfirm": "Ha, tasdiqlayman!",
+    "yesDelete": "Ha, o'chirish!",
+    "yesUpdate": "Ha, yangilash!",
     "confirmDelete": "Ha, o'chirish!",
     "cancel": "Bekor qilish",
     "deleting": "O'chirilmoqda...",
@@ -762,5 +767,6 @@
     "Answered Questions": "Javob berilgan savollar",
     "Time Used": "Sarflangan vaqt",
 
-    "Are you sure you want to finish the test?": "Testni yakunlamoqchimisiz?"
+    "Are you sure you want to finish the test?": "Testni yakunlamoqchimisiz?",
+    "Success": "Muvaffaqiyatli"
 }

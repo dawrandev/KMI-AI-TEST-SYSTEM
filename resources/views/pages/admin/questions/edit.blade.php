@@ -4,37 +4,6 @@
 ])
 @section('title', __('Edit Question and Answers'))
 
-<!-- MathJax Configuration BEFORE loading library -->
-<script>
-    window.MathJax = {
-        tex: {
-            inlineMath: [
-                ['\\(', '\\)']
-            ],
-            displayMath: [
-                ['\\[', '\\]']
-            ],
-            processEscapes: true,
-            processEnvironments: true
-        },
-        options: {
-            skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre'],
-            ignoreHtmlClass: 'tex2jax_ignore',
-            processHtmlClass: 'tex2jax_process'
-        },
-        svg: {
-            fontCache: 'global'
-        },
-        startup: {
-            pageReady: () => {
-                return MathJax.startup.defaultPageReady().then(() => {
-                    console.log('✓ MathJax initial typesetting complete');
-                });
-            }
-        }
-    };
-</script>
-
 @section('content')
 <x-admin.breadcrumb :title="__('Edit Question and Answers')">
     <a href="{{ route('admin.questions.index') }}" class="btn btn-primary">
@@ -169,7 +138,7 @@
     </div>
 </div>
 
-<!-- FILE EDIT MODAL - OXIRIda joylashgan -->
+<!-- FILE EDIT MODAL -->
 <div class="modal fade" id="fileEditModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
@@ -256,117 +225,8 @@
 </div>
 
 @push('scripts')
-<!-- MathJax Library -->
-<script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
-<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-
 <script>
-    // ============================================
-    // MathML to LaTeX Converter
-    // ============================================
-    function convertMathMLToLaTeX(mathML) {
-        let latex = mathML;
-
-        // Remove MathML wrapper tags
-        latex = latex.replace(/<math[^>]*>/gi, '');
-        latex = latex.replace(/<\/math>/gi, '');
-
-        // Convert fractions
-        latex = latex.replace(/<mfrac><mrow>(.*?)<\/mrow><mrow>(.*?)<\/mrow><\/mfrac>/gi, '\\frac{$1}{$2}');
-
-        // Convert superscripts
-        latex = latex.replace(/<msup>(.*?)<\/msup>/gi, function(match, content) {
-            const parts = content.match(/<mi[^>]*>(.*?)<\/mi>|<mn[^>]*>(.*?)<\/mn>|<mo[^>]*>(.*?)<\/mo>|<mrow>(.*?)<\/mrow>/g);
-            if (parts && parts.length >= 2) {
-                const base = parts[0].replace(/<[^>]+>/g, '');
-                const exp = parts[1].replace(/<[^>]+>/g, '');
-                return base + '^{' + exp + '}';
-            }
-            return match;
-        });
-
-        // Convert subscripts
-        latex = latex.replace(/<msub>(.*?)<\/msub>/gi, function(match, content) {
-            const parts = content.match(/<mi[^>]*>(.*?)<\/mi>|<mn[^>]*>(.*?)<\/mn>|<mo[^>]*>(.*?)<\/mo>|<mrow>(.*?)<\/mrow>/g);
-            if (parts && parts.length >= 2) {
-                const base = parts[0].replace(/<[^>]+>/g, '');
-                const sub = parts[1].replace(/<[^>]+>/g, '');
-                return base + '_{' + sub + '}';
-            }
-            return match;
-        });
-
-        // Convert square root
-        latex = latex.replace(/<msqrt>(.*?)<\/msqrt>/gi, '\\sqrt{$1}');
-
-        // Convert mrow
-        latex = latex.replace(/<mrow>(.*?)<\/mrow>/gi, '$1');
-
-        // Convert mi, mn, mo tags
-        latex = latex.replace(/<mi[^>]*>(.*?)<\/mi>/gi, '$1');
-        latex = latex.replace(/<mn[^>]*>(.*?)<\/mn>/gi, '$1');
-        latex = latex.replace(/<mo[^>]*>(.*?)<\/mo>/gi, '$1');
-        latex = latex.replace(/<mtext[^>]*>(.*?)<\/mtext>/gi, '\\text{$1}');
-
-        // Convert common operators
-        latex = latex.replace(/→/g, '\\rightarrow');
-        latex = latex.replace(/−/g, '-');
-        latex = latex.replace(/·/g, '\\cdot');
-        latex = latex.replace(/÷/g, '\\div');
-        latex = latex.replace(/×/g, '\\times');
-        latex = latex.replace(/≤/g, '\\leq');
-        latex = latex.replace(/≥/g, '\\geq');
-        latex = latex.replace(/≠/g, '\\neq');
-        latex = latex.replace(/∞/g, '\\infty');
-        latex = latex.replace(/√/g, '\\sqrt');
-        latex = latex.replace(/∑/g, '\\sum');
-        latex = latex.replace(/∫/g, '\\int');
-
-        // Remove HTML entities
-        latex = latex.replace(/&#8289;/g, '');
-        latex = latex.replace(/&nbsp;/g, ' ');
-
-        // Clean up whitespace
-        latex = latex.trim();
-
-        return latex;
-    }
-
-    // ============================================
-    // MathJax Rendering Function
-    // ============================================
-    window.renderMathContent = function(element = null) {
-        if (typeof MathJax !== 'undefined' && MathJax.typesetPromise) {
-            try {
-                if (element) {
-                    MathJax.typesetPromise([element])
-                        .then(() => console.log('✓ MathJax rendered for element'))
-                        .catch((err) => console.warn('✗ MathJax render error:', err));
-                } else {
-                    MathJax.typesetPromise()
-                        .then(() => console.log('✓ MathJax rendering complete'))
-                        .catch((err) => console.warn('✗ MathJax render error:', err));
-                }
-            } catch (err) {
-                console.warn('✗ MathJax error:', err);
-            }
-        } else {
-            setTimeout(() => window.renderMathContent(element), 500);
-        }
-    };
-
-    // Render on MathJax startup
-    if (typeof MathJax !== 'undefined' && MathJax.startup && MathJax.startup.promise) {
-        MathJax.startup.promise.then(() => {
-            window.renderMathContent();
-        }).catch(err => {
-            console.warn('✗ MathJax startup error:', err);
-        });
-    }
-
-    // ============================================
     // Image Preview Handlers
-    // ============================================
     const imageInput = document.getElementById('imageInput');
     const imagePreview = document.getElementById('imagePreview');
     const previewImg = document.getElementById('previewImg');
@@ -404,88 +264,10 @@
         removeCurrentImageInput.value = '1';
     };
 
-    // ============================================
-    // Insert Math Function
-    // ============================================
-    window.insertMath = function(textareaId, mathSymbol) {
-        const textarea = document.getElementById(textareaId);
-        const start = textarea.selectionStart;
-        const end = textarea.selectionEnd;
-        const text = textarea.value;
-        const bracePos = mathSymbol.indexOf('{}');
-
-        if (start !== end) {
-            const selectedText = text.substring(start, end);
-            const newText = mathSymbol.replace('{}', selectedText);
-            textarea.value = text.substring(0, start) + newText + text.substring(end);
-        } else {
-            textarea.value = text.substring(0, start) + mathSymbol + text.substring(end);
-            if (bracePos !== -1) {
-                textarea.selectionStart = textarea.selectionEnd = start + bracePos + 1;
-            }
-        }
-
-        textarea.focus();
-        window.renderMathContent();
-    };
-
-    // ============================================
-    // Wrap Math Function
-    // ============================================
-    window.wrapMath = function(textareaId, mode) {
-        const textarea = document.getElementById(textareaId);
-        const start = textarea.selectionStart;
-        const end = textarea.selectionEnd;
-        const text = textarea.value;
-        const selectedText = text.substring(start, end);
-
-        let wrapped = mode === 'inline' ? '\\(' + selectedText + '\\)' : '\\[' + selectedText + '\\]';
-
-        textarea.value = text.substring(0, start) + wrapped + text.substring(end);
-        textarea.selectionStart = start + 2;
-        textarea.selectionEnd = start + 2 + selectedText.length;
-        textarea.focus();
-        window.renderMathContent();
-    };
-
-    // ============================================
-    // Clean Question Text on Page Load
-    // ============================================
-    document.addEventListener('DOMContentLoaded', function() {
-        const questionText = document.getElementById('questionText');
-
-        if (questionText && questionText.value) {
-            let text = questionText.value;
-
-            // Convert MathML to LaTeX if present
-            if (text.includes('<math')) {
-                text = convertMathMLToLaTeX(text);
-                questionText.value = text;
-            }
-
-            // Render math
-            setTimeout(() => window.renderMathContent(), 500);
-        }
-
-        // Question Text Input Event
-        if (questionText) {
-            questionText.addEventListener('input', function() {
-                window.renderMathContent();
-            });
-        }
-    });
-
-    // ============================================
-    // FILE EDIT FORM HANDLER - ASOSIY HANDLER!
-    // ============================================
+    // FILE EDIT FORM HANDLER
     $(document).ready(function() {
-        console.log('✓ jQuery loaded:', typeof $);
-        console.log('✓ Document ready');
-
-        // ✅ FILE EDIT FORM SUBMIT - DINAMIK EVENT
         $(document).on('submit', '#fileEditForm', function(e) {
             e.preventDefault();
-            console.log('🚀 FILE EDIT FORM SUBMITTED!');
 
             let formData = new FormData(this);
             let submitBtn = $('#fileEditSubmit');
@@ -493,79 +275,21 @@
             let progressBar = progressContainer.find('.progress-bar');
             let fileInput = $('#editFile');
 
-            // Validate file
             if (!fileInput[0].files.length) {
                 alert('{{ __("Please select a file") }}');
                 return;
             }
 
-            console.log('📤 File:', fileInput[0].files[0].name);
-            console.log('📋 Question ID:', formData.get('question_id'));
-
             submitBtn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> {{ __("Uploading...") }}');
             progressContainer.removeClass('d-none');
             progressBar.css('width', '30%').text('30%');
 
-            $.ajax({
-                url: "{{ route('admin.questions.updateViaFile') }}",
-                method: 'POST',
-                data: formData,
-                processData: false,
-                contentType: false,
-                xhr: function() {
-                    var xhr = new window.XMLHttpRequest();
-                    xhr.upload.addEventListener("progress", function(evt) {
-                        if (evt.lengthComputable) {
-                            var percentComplete = evt.loaded / evt.total * 100;
-                            progressBar.css('width', percentComplete + '%').text(Math.round(percentComplete) + '%');
-                        }
-                    }, false);
-                    return xhr;
-                },
-                success: function(response) {
-                    console.log('✅ SUCCESS:', response);
-                    progressBar.css('width', '100%').text('100%').removeClass('progress-bar-animated');
 
-                    if (response.success) {
-                        alert('{{ __("Question updated successfully!") }}');
-                        setTimeout(function() {
-                            location.reload();
-                        }, 500);
-                    } else {
-                        alert('{{ __("Error") }}: ' + (response.message || '{{ __("Unknown error") }}'));
-                        progressBar.addClass('bg-danger');
-                    }
-                },
-                error: function(xhr, status, error) {
-                    console.log('❌ ERROR:', status, error);
-                    console.log('Response:', xhr.responseText);
-
-                    progressBar.css('width', '100%').addClass('bg-danger').removeClass('progress-bar-animated');
-
-                    let errorMsg = '{{ __("Error uploading file") }}';
-                    if (xhr.responseJSON && xhr.responseJSON.message) {
-                        errorMsg = xhr.responseJSON.message;
-                    }
-
-                    alert(errorMsg);
-                },
-                complete: function() {
-                    console.log('✅ UPLOAD COMPLETE');
-                    submitBtn.prop('disabled', false).html('<i class="icofont icofont-upload"></i> {{ __("Upload and Replace") }}');
-                    setTimeout(function() {
-                        progressContainer.addClass('d-none');
-                        progressBar.css('width', '0%').text('0%').removeClass('bg-danger').addClass('progress-bar-animated');
-                    }, 3000);
-                }
-            });
         });
 
-        // ✅ FILE INPUT VALIDATION - DINAMIK EVENT
         $(document).on('change', '#editFile', function() {
             let file = this.files[0];
             if (file) {
-                console.log('📁 File selected:', file.name, 'Size:', file.size);
-
                 if (!file.name.endsWith('.docx')) {
                     alert('{{ __("Only .docx files are allowed") }}');
                     $(this).val('');

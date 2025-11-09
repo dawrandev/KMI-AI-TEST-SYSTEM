@@ -153,7 +153,12 @@
 
                 const total = answersContainer.querySelectorAll('.answer-row').length;
                 if (total <= 2) {
-                    alert('{{ __("At least 2 answers are required") }}');
+                    Swal.fire({
+                        icon: 'warning',
+                        title: '{{ __("Warning") }}',
+                        text: '{{ __("At least 2 answers are required") }}',
+                        confirmButtonText: '{{ __("OK") }}'
+                    });
                     return;
                 }
 
@@ -185,10 +190,14 @@
             let progressContainer = $('#fileEditProgress');
             let progressBar = progressContainer.find('.progress-bar');
             let fileInput = $('#editFile');
-            let url = "{{ route('admin.questions.updateViaFile') }}";
 
             if (!fileInput[0].files.length) {
-                alert('{{ __("Please select a file") }}');
+                Swal.fire({
+                    icon: 'warning',
+                    title: '{{ __("Warning") }}',
+                    text: '{{ __("Please select a file") }}',
+                    confirmButtonText: '{{ __("OK") }}'
+                });
                 return;
             }
 
@@ -216,12 +225,19 @@
                     progressBar.css('width', '100%').text('100%').removeClass('progress-bar-animated');
 
                     if (response.success) {
-                        alert('{{ __("Question updated successfully!") }}');
-                        setTimeout(function() {
-                            location.reload();
-                        }, 500);
+                        Swal.fire({
+                            icon: 'success',
+                            title: '{{ __("Success") }}',
+                            text: '{{ __("Question updated successfully!") }}',
+                            confirmButtonText: '{{ __("OK") }}'
+                        }).then(() => location.reload());
                     } else {
-                        alert('{{ __("Error") }}: ' + (response.message || '{{ __("Unknown error") }}'));
+                        Swal.fire({
+                            icon: 'error',
+                            title: '{{ __("Error") }}',
+                            text: response.message || '{{ __("Unknown error") }}',
+                            confirmButtonText: '{{ __("OK") }}'
+                        });
                         progressBar.addClass('bg-danger');
                     }
                 },
@@ -241,7 +257,13 @@
                             }
                         }
                     }
-                    alert(errorMsg);
+
+                    Swal.fire({
+                        icon: 'error',
+                        title: '{{ __("Upload Failed") }}',
+                        text: errorMsg,
+                        confirmButtonText: '{{ __("OK") }}'
+                    });
                 },
                 complete: function() {
                     submitBtn.prop('disabled', false).html('<i class="icofont icofont-upload"></i> {{ __("Upload and Replace") }}');
@@ -258,13 +280,23 @@
             let file = this.files[0];
             if (file) {
                 if (!file.name.endsWith('.docx')) {
-                    alert('{{ __("Only .docx files are allowed") }}');
+                    Swal.fire({
+                        icon: 'warning',
+                        title: '{{ __("Invalid File") }}',
+                        text: '{{ __("Only .docx files are allowed") }}',
+                        confirmButtonText: '{{ __("OK") }}'
+                    });
                     $(this).val('');
                     return;
                 }
 
-                if (file.size > 5 * 1024 * 1024) { // 5MB
-                    alert('{{ __("File size must not exceed 5MB") }}');
+                if (file.size > 5 * 1024 * 1024) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: '{{ __("File Too Large") }}',
+                        text: '{{ __("File size must not exceed 5MB") }}',
+                        confirmButtonText: '{{ __("OK") }}'
+                    });
                     $(this).val('');
                     return;
                 }

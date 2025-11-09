@@ -17,7 +17,6 @@
 <script src="{{ asset('assets/js/script.js') }}"></script>
 <script src="{{ asset('assets/js/theme-customizer/customizer.js') }}"></script>
 <!-- SweetAlert2 -->
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 @if(session('success') || session('error') || session('warning') || session('info'))
 <script>
@@ -45,6 +44,8 @@
 </script>
 <script>
   window.alertTranslations = {
+    areYouSure: @json(__('Are you sure?')),
+    cannotUndo: @json(__('This action cannot be undone!')),
     yesDelete: @json(__('Yes, delete it!')),
     yesUpdate: @json(__('Yes, update!')),
     yesConfirm: @json(__('Yes, confirm!')),

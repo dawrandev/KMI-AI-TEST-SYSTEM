@@ -177,7 +177,7 @@
                 </div>
 
                 <!-- Group -->
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label for="filter_group" class="form-label fw-bold">{{ __('Group') }}</label>
                     <select name="group_id" id="filter_group" class="form-select js-select2" disabled>
                         <option value="">{{ __('Select Group') }}</option>
@@ -185,11 +185,25 @@
                 </div>
 
                 <!-- Subject -->
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label for="filter_subject" class="form-label fw-bold">{{ __('Subject') }}</label>
                     <select name="subject_id" id="filter_subject" class="form-select js-select2" disabled>
                         <option value="">{{ __('Select Subject') }}</option>
                     </select>
+                </div>
+
+                <!-- Date From -->
+                <div class="col-md-2">
+                    <label for="date_from" class="form-label fw-bold">{{ __('Date From') }}</label>
+                    <input type="date" name="date_from" id="date_from" class="form-control"
+                        value="{{ request('date_from') }}">
+                </div>
+
+                <!-- Date To -->
+                <div class="col-md-2">
+                    <label for="date_to" class="form-label fw-bold">{{ __('Date To') }}</label>
+                    <input type="date" name="date_to" id="date_to" class="form-control"
+                        value="{{ request('date_to') }}">
                 </div>
 
                 <!-- Status -->
@@ -204,12 +218,12 @@
                 </div>
 
                 <!-- Buttons -->
-                <div class="col-md-2 d-flex align-items-end">
+                <div class="col-md-12 d-flex justify-content-end">
                     <button type="submit" class="btn btn-primary me-2">
-                        <i class="icofont icofont-filter"></i>
+                        <i class="icofont icofont-filter"></i> {{ __('Filter') }}
                     </button>
                     <a href="{{ route('admin.test-assignments.index') }}" class="btn btn-secondary">
-                        <i class="icofont icofont-refresh"></i>
+                        <i class="icofont icofont-refresh"></i> {{ __('Reset') }}
                     </a>
                 </div>
             </form>

@@ -16,7 +16,7 @@ class TestAssignmentService
 
     public function getFilteredAssignments(Request $request)
     {
-        $filters = $request->only(['faculty_id', 'group_id', 'subject_id', 'status']);
+        $filters = $request->only(['faculty_id', 'group_id', 'subject_id', 'status', 'date_from', 'date_to']);
         return $this->repository->getFilteredAssignments($filters);
     }
 

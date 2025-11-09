@@ -5,6 +5,8 @@
     @include('partials.admin.head')
 
     @stack('css')
+
+    @vite(['resources/js/app.js'])
 </head>
 
 <body>
