@@ -719,5 +719,9 @@
     "Yes, confirm!": "Да, подтвердить!",
     "Are you sure you want to finish the test?": "Вы уверены, что хотите завершить тест?",
     "Format Guide": "Руководство по формату",
-    "Success": "Успех"
+    "Success": "Успех",
+    "Deactivate assignment?": "Деактивировать задание?",
+    "Activate assignment?": "Активировать задание?",
+    "This will deactivate the assignment": "Это деактивирует задание.",
+    "This will activate the assignment": "Это активирует задание."
 }

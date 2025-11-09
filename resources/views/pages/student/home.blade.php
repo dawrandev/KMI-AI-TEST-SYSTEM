@@ -200,12 +200,12 @@
         const url = "{{ route('student.test.start', ':testId') }}".replace(':testId', testId);
 
         Swal.fire({
-                title: '{{ __("Are you sure?") }}',
+                title: window.alertTranslations?.areYouSure || '{{ __("Are you sure?") }}',
                 text: @json(__('Once started, the test cannot be paused or restarted')),
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: '{{ __("Yes, start test") }}',
-                cancelButtonText: '{{ __("Cancel") }}'
+                cancelButtonText: window.alertTranslations?.cancel || '{{ __("Cancel") }}'
             })
             .then((result) => {
                 if (result.isConfirmed) {

@@ -106,10 +106,10 @@
                                             <a href="{{ route('admin.students.edit', $student) }}" class="btn btn-outline-warning px-2 py-1">
                                                 <i class="icon-pencil"></i>
                                             </a>
-                                            <form action="{{ route('admin.students.destroy', $student) }}" method="POST" class="d-inline delete-form">
+                                            <form action="{{ route('admin.students.destroy', $student) }}" method="POST" class="d-inline">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="button" class="btn btn-outline-danger delete-btn px-2 py-1">
+                                                <button type="submit" class="btn btn-outline-danger px-2 py-1 confirm-action" data-action="delete">
                                                     <i class="icon-trash"></i>
                                                 </button>
                                             </form>
@@ -152,29 +152,6 @@
 </div>
 
 @push('scripts')
-<script>
-    document.querySelectorAll(".delete-btn").forEach((button) => {
-        button.addEventListener("click", function(e) {
-            e.preventDefault();
-            let form = this.closest("form");
-
-            Swal.fire({
-                title: "{{ __('Are you sure?') }}",
-                text: "{{ __('This action cannot be undone!') }}",
-                icon: "warning",
-                showCancelButton: true,
-                confirmButtonColor: "#d33",
-                cancelButtonColor: "#6c757d",
-                confirmButtonText: "{{ __('Yes, delete it!') }}",
-                cancelButtonText: "{{ __('Cancel') }}",
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    form.submit();
-                }
-            });
-        });
-    });
-</script>
 @endpush
 
 @endsection

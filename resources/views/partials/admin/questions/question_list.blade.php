@@ -55,7 +55,8 @@
                         </a>
 
                         <button type="button"
-                            class="btn btn-outline-danger btn-sm flex-fill delete-btn"
+                            class="btn btn-outline-danger btn-sm flex-fill confirm-action"
+                            data-action="delete"
                             data-question-id="{{ $question->id }}">
                             <i class="icofont icofont-trash"></i>
                         </button>

@@ -768,5 +768,9 @@
     "Time Used": "Sarflangan vaqt",
 
     "Are you sure you want to finish the test?": "Testni yakunlamoqchimisiz?",
-    "Success": "Muvaffaqiyatli"
+    "Success": "Muvaffaqiyatli",
+    "Deactivate assignment?": "Vazifani o‘chirishni xohlaysizmi?",
+    "Activate assignment?": "Vazifani faollashtirishni xohlaysizmi?",
+    "This will deactivate the assignment": "Bu vazifani o‘chiradi.",
+    "This will activate the assignment": "Bu vazifani faollashtiradi."
 }

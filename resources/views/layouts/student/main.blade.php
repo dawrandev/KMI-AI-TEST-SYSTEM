@@ -17,29 +17,53 @@
         @yield('content')
     </div>
 
-    @if (session('success'))
+    @if(session('success') || session('error') || session('warning') || session('info'))
     <script>
-        Swal.fire({
-            icon: 'success',
-            title: 'Muvaffaqiyatli',
-            text: '{{ session('
-            success ') }}',
-            confirmButtonText: 'OK'
-        });
+        @if(session('success'))
+        window.laravelFlash = {
+            type: 'success',
+            message: "{{ session('success') }}"
+        };
+        @elseif(session('error'))
+        window.laravelFlash = {
+            type: 'error',
+            message: "{{ session('error') }}"
+        };
+        @elseif(session('warning'))
+        window.laravelFlash = {
+            type: 'warning',
+            message: "{{ session('warning') }}"
+        };
+        @elseif(session('info'))
+        window.laravelFlash = {
+            type: 'info',
+            message: "{{ session('info') }}"
+        };
+        @endif
     </script>
     @endif
 
-    @if (session('error'))
     <script>
-        Swal.fire({
-            icon: 'error',
-            title: 'Xatolik',
-            text: '{{ session('
-            error ') }}',
-            confirmButtonText: 'OK'
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.laravelFlash) {
+                Swal.fire({
+                    icon: window.laravelFlash.type,
+                    title: window.laravelFlash.message,
+                });
+            }
         });
     </script>
-    @endif
+
+    <script>
+        window.alertTranslations = {
+            areYouSure: @json(__('Are you sure?')),
+            cannotUndo: @json(__('This action cannot be undone!')),
+            yesDelete: @json(__('Yes, delete it!')),
+            yesUpdate: @json(__('Yes, update!')),
+            yesConfirm: @json(__('Yes, confirm!')),
+            cancel: @json(__('Cancel'))
+        };
+    </script>
 
     @include('partials.student.script')
     @stack('scripts')

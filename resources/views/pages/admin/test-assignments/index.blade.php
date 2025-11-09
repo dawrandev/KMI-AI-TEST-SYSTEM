@@ -373,7 +373,7 @@
                                             class="btn btn-outline-{{ $assignment->is_active ? 'secondary' : 'primary' }} confirm-action"
                                             data-action="toggle"
                                             data-title="{{ $assignment->is_active ? __('Deactivate assignment?') : __('Activate assignment?') }}"
-                                            data-text="{{ $assignment->is_active ? __('This will deactivate the assignment.') : __('This will activate the assignment.') }}"
+                                            data-text="{{ $assignment->is_active ? __('This will deactivate the assignment') : __('This will activate the assignment') }}"
                                             title="{{ $assignment->is_active ? __('Deactivate') : __('Activate') }}">
                                             <i class="icofont icofont-{{ $assignment->is_active ? 'close' : 'check' }}"></i>
                                         </button>

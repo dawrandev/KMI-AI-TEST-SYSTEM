@@ -708,18 +708,37 @@
             return txt.value;
         }
 
-        $(document).on('click', '.delete-btn', function() {
+        $(document).on('click', '.confirm-action', function(e) {
+            e.preventDefault();
             const questionId = $(this).data('question-id');
+            const actionType = $(this).data('action') || 'delete';
+            const customTitle = $(this).data('title');
+            const customText = $(this).data('text');
+
+            let title = customTitle || window.alertTranslations.areYouSure;
+            let text = customText || window.alertTranslations.cannotUndo;
+            let icon = 'warning';
+            let confirmText = window.alertTranslations.yesConfirm;
+
+            if (actionType === 'delete') {
+                icon = 'error';
+                confirmText = window.alertTranslations.yesDelete;
+            } else if (actionType === 'update') {
+                icon = 'question';
+                confirmText = window.alertTranslations.yesUpdate;
+            } else if (actionType === 'toggle') {
+                icon = 'info';
+            }
 
             Swal.fire({
-                title: decodeHtml(window.translations.areYouSure || 'Are you sure?'),
-                text: decodeHtml(window.translations.deleteConfirmText || 'This action cannot be undone!'),
-                icon: 'warning',
+                title: decodeHtml(title),
+                text: decodeHtml(text),
+                icon: icon,
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
                 cancelButtonColor: '#6c757d',
-                confirmButtonText: decodeHtml(window.alertTranslations?.yesDelete || 'Yes, delete it!'),
-                cancelButtonText: decodeHtml(window.alertTranslations?.cancel || 'Cancel')
+                confirmButtonText: decodeHtml(confirmText),
+                cancelButtonText: decodeHtml(window.alertTranslations.cancel)
             }).then((result) => {
                 if (result.isConfirmed) {
                     $.ajax({

@@ -736,5 +736,9 @@
     "Answered Questions": "Juwap berilgen sorawlar",
     "Time Used": "Sarıplanǵan waqıt",
     "Are you sure you want to finish the test?": "Testti juwmaqlamaqshısız ba?",
-    "Success": "Tabıslı"
+    "Success": "Tabıslı",
+    "Deactivate assignment?": "Tapsırmanı óshiriwdi qáleysiz be?",
+    "Activate assignment?": "Tapsırmanı aktivlestiriwdi qáleysiz be??",
+    "This will deactivate the assignment": "Bul wazıypanı óshiredi",
+    "This will activate the assignment": "Bul wazıypanı jedellestiredi"
 }

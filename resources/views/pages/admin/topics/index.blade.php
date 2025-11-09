@@ -85,27 +85,54 @@
 
 @push('scripts')
 <script>
-    document.querySelectorAll(".delete-btn").forEach((button) => {
-        button.addEventListener("click", function(e) {
-            e.preventDefault();
-            let form = this.closest("form");
+    function bindDeleteEvents() {
+        // Rebind confirm-action buttons for dynamically loaded content
+        const topicsTableBody = document.getElementById('topicsTableBody');
+        if (topicsTableBody) {
+            topicsTableBody.querySelectorAll(".confirm-action").forEach((button) => {
+                button.addEventListener("click", function(e) {
+                    e.preventDefault();
+                    const form = this.closest("form");
+                    const actionType = this.dataset.action || "delete";
+                    const customTitle = this.dataset.title;
+                    const customText = this.dataset.text;
 
-            Swal.fire({
-                title: "{{ __('Are you sure?') }}",
-                text: "{{ __('This action cannot be undone!') }}",
-                icon: "warning",
-                showCancelButton: true,
-                confirmButtonColor: "#d33",
-                cancelButtonColor: "#6c757d",
-                confirmButtonText: "{{ __('Yes, delete it!') }}",
-                cancelButtonText: "{{ __('Cancel') }}",
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    form.submit();
-                }
+                    let title = customTitle || window.alertTranslations.areYouSure;
+                    let text = customText || window.alertTranslations.cannotUndo;
+                    let icon = "warning";
+                    let confirmText = window.alertTranslations.yesConfirm;
+
+                    if (actionType === "delete") {
+                        icon = "error";
+                        confirmText = window.alertTranslations.yesDelete;
+                    } else if (actionType === "update") {
+                        icon = "question";
+                        confirmText = window.alertTranslations.yesUpdate;
+                    } else if (actionType === "toggle") {
+                        icon = "info";
+                    }
+
+                    Swal.fire({
+                        title,
+                        text,
+                        icon,
+                        showCancelButton: true,
+                        confirmButtonColor: "#d33",
+                        cancelButtonColor: "#6c757d",
+                        confirmButtonText: confirmText,
+                        cancelButtonText: window.alertTranslations.cancel,
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            form.submit();
+                        }
+                    });
+                });
             });
-        });
-    });
+        }
+    }
+
+    // Initial binding
+    bindDeleteEvents();
 
     document.getElementById('search').addEventListener('keyup', function() {
         let search = this.value;
@@ -119,6 +146,7 @@
             .then(res => res.json())
             .then(data => {
                 document.getElementById('topicsTableBody').innerHTML = data.html;
+                bindDeleteEvents(); // Rebind after AJAX load
             });
     });
 </script>
