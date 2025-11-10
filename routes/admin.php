@@ -28,7 +28,11 @@ Route::middleware(['auth', 'admin'])->group(function () {
             Route::get('/{student}/edit', 'edit')->name('edit');
             Route::put('/{student}', 'update')->name('update');
             Route::delete('/{student}', 'destroy')->name('destroy');
+            Route::get('students/upload', 'uploadForm')->name('uploadForm');
+            Route::post('students/upload-excel', 'uploadExcel')->name('uploadExcel');
+            Route::get('students/download-template', 'downloadTemplate')->name('downloadTemplate');
         });
+
         Route::controller(QuestionController::class)->prefix('questions')->as('questions.')->group(function () {
             Route::get('/index', 'index')->name('index');
             Route::get('/create', 'create')->name('create');

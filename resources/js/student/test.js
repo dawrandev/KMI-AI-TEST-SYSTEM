@@ -1,15 +1,9 @@
 document.addEventListener("DOMContentLoaded", function () {
-    console.log("=== TEST.JS STARTED ===");
-
     const questions = window.questions || [];
     const testData = window.testData || {};
 
-    console.log("Questions loaded:", questions.length);
-    console.log("Test Data:", testData);
-
     const currentLocale =
         window.appLocale || document.documentElement.lang || "uz";
-    console.log("Current locale:", currentLocale);
 
     const allTranslations = {
         uz: {
@@ -94,7 +88,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const defaultTranslations =
         allTranslations[currentLocale] || allTranslations.uz;
-    console.log("Selected translations for locale:", currentLocale);
 
     const translations = window.translations || defaultTranslations;
 
@@ -119,27 +112,18 @@ document.addEventListener("DOMContentLoaded", function () {
     let completedQuestions = 0;
     let answeredQuestions = new Set();
 
-    // ✅ YANGI: Vaqtni to'g'ri hisoblash
-    const totalSeconds = testData.totalSeconds || 600; // Test uchun berilgan jami vaqt
-    const startedAt = testData.startedAt || Math.floor(Date.now() / 1000); // Test boshlangan vaqt (timestamp)
+    const totalSeconds = testData.totalSeconds || 600;
+    const startedAt = testData.startedAt || Math.floor(Date.now() / 1000);
 
-    // ✅ Hozirgi vaqtni hisoblash
     const now = Math.floor(Date.now() / 1000);
-    const elapsedSeconds = now - startedAt; // O'tgan vaqt
-    let remainingTime = Math.max(0, totalSeconds - elapsedSeconds); // Qolgan vaqt
+    const elapsedSeconds = now - startedAt;
+    let remainingTime = Math.max(0, totalSeconds - elapsedSeconds);
 
     let timerInterval;
     let isTimerActive = true;
     let testFinished = false;
 
-    console.log("Total seconds:", totalSeconds);
-    console.log("Started at:", new Date(startedAt * 1000));
-    console.log("Elapsed seconds:", elapsedSeconds);
-    console.log("Remaining seconds:", remainingTime);
-
     function loadAnsweredQuestions() {
-        console.log("Loading answered questions from server...");
-
         questions.forEach((question) => {
             if (question.is_answered) {
                 const questionId = question.id;
@@ -251,17 +235,12 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         updateProgress();
-        console.log("Answered questions loaded:", answeredQuestions.size);
-        console.log("Completed questions:", completedQuestions);
     }
 
     function startTimer() {
         const timerDisplay = document.getElementById("timerDisplay");
         const progressCircle = document.getElementById("progressCircle");
-        if (!timerDisplay) {
-            console.warn("timerDisplay not found");
-            return;
-        }
+        if (!timerDisplay) return;
 
         let circumference = 0;
         if (progressCircle) {
@@ -686,26 +665,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function submitSequence(questionId, sequence, submitBtn) {
         const studentAnswerId = getStudentAnswerId(questionId);
+
         if (!studentAnswerId) return;
 
-        const mappingElement = document.getElementById(
-            `sequenceMapping${questionId}`
-        );
-        if (!mappingElement) return;
-
-        let idMapping;
-        try {
-            idMapping = JSON.parse(mappingElement.value);
-        } catch (e) {
-            return;
-        }
-
-        const selectedIndexes = Object.keys(sequence)
+        const answerText = Object.keys(sequence)
             .sort((a, b) => parseInt(a) - parseInt(b))
-            .map((position) => parseInt(sequence[position]));
-
-        const answerIds = selectedIndexes.map((index) => idMapping[index]);
-        const answerText = answerIds.join(",");
+            .map((key) => sequence[key])
+            .join(",");
 
         fetch(testData.routes.submitAnswer, {
             method: "POST",
@@ -1028,6 +994,4 @@ document.addEventListener("DOMContentLoaded", function () {
     if (questions.length > 0) {
         showQuestion(questions[0].id, 1);
     }
-
-    console.log("=== INITIALIZATION COMPLETE ===");
 });

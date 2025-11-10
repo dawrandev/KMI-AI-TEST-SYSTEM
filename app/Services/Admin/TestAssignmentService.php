@@ -43,7 +43,6 @@ class TestAssignmentService
             return $assignment;
         } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Test assignment creation error: ' . $e->getMessage());
             throw $e;
         }
     }
@@ -166,20 +165,15 @@ class TestAssignmentService
             }
 
             if ($question->type === 'sequence' && $studentAnswer->answer_text) {
-                $studentAnswer->parsed_sequence = array_map('intval', explode(',', $studentAnswer->answer_text));
+                // Student javoblari - ORDER raqamlari
+                $studentAnswer->parsed_sequence_orders = array_map('intval', explode(',', $studentAnswer->answer_text));
 
+                // To'g'ri javob
                 $studentAnswer->correct_sequence = $question->answers
                     ->sortBy('id')
                     ->pluck('order')
                     ->values()
                     ->toArray();
-
-                $answerIdToOrder = $question->answers->pluck('order', 'id')->toArray();
-                $studentAnswer->id_to_order_map = $answerIdToOrder;
-
-                $studentAnswer->parsed_sequence_orders = array_map(function ($id) use ($answerIdToOrder) {
-                    return $answerIdToOrder[$id] ?? '?';
-                }, $studentAnswer->parsed_sequence);
             }
 
             return $studentAnswer;
@@ -230,20 +224,15 @@ class TestAssignmentService
             }
 
             if ($question->type === 'sequence' && $studentAnswer->answer_text) {
-                $studentAnswer->parsed_sequence = array_map('intval', explode(',', $studentAnswer->answer_text));
+                // ✅ Student javoblari - ORDER raqamlari
+                $studentAnswer->parsed_sequence_orders = array_map('intval', explode(',', $studentAnswer->answer_text));
 
+                // ✅ To'g'ri javob
                 $studentAnswer->correct_sequence = $question->answers
                     ->sortBy('id')
                     ->pluck('order')
                     ->values()
                     ->toArray();
-
-                $answerIdToOrder = $question->answers->pluck('order', 'id')->toArray();
-                $studentAnswer->id_to_order_map = $answerIdToOrder;
-
-                $studentAnswer->parsed_sequence_orders = array_map(function ($id) use ($answerIdToOrder) {
-                    return $answerIdToOrder[$id] ?? '?';
-                }, $studentAnswer->parsed_sequence);
             }
 
             return $studentAnswer;
@@ -317,7 +306,6 @@ class TestAssignmentService
             return $retakeAssignment;
         } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Retake creation error: ' . $e->getMessage(), ['assignment_id' => $assignment->id]);
             throw $e;
         }
     }

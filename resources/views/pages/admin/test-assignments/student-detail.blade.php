@@ -25,9 +25,7 @@
         },
         startup: {
             pageReady: () => {
-                return MathJax.startup.defaultPageReady().then(() => {
-                    console.log('✓ MathJax initial typesetting complete');
-                });
+                return MathJax.startup.defaultPageReady().then(() => {});
             }
         }
     };
@@ -228,28 +226,28 @@
 
                                     @if($question->type === 'single_choice')
                                     @if($isMultiple)
-                                    <span style="font-size: 0.7rem; color: #6b7280;">Multiple Choice</span>
+                                    <span style="font-size: 0.7rem; color: #6b7280;">{{__('Multiple Choice')}}</span>
                                     @else
-                                    <span style="font-size: 0.7rem; color: #6b7280;">Single Choice</span>
+                                    <span style="font-size: 0.7rem; color: #6b7280;">{{__('Single Choice')}}</span>
                                     @endif
                                     @elseif($question->type === 'matching')
-                                    <span style="font-size: 0.7rem; color: #6b7280;">Matching</span>
+                                    <span style="font-size: 0.7rem; color: #6b7280;">{{__('Matching')}}</span>
                                     @elseif($question->type === 'sequence')
-                                    <span style="font-size: 0.7rem; color: #6b7280;">Sequence</span>
+                                    <span style="font-size: 0.7rem; color: #6b7280;">{{__('Sequence')}}</span>
                                     @endif
                                 </div>
 
                                 <div>
                                     @if($isCorrect)
                                     <span style="font-size: 0.7rem; color: #10b981; font-weight: 500;">
-                                        ✓ Correct
+                                        ✓ {{__('Correct')}}
                                         @if($partialScore > 0 && $partialScore < 100)
                                             ({{ $partialScore }}%)
                                             @endif
                                             </span>
                                             @else
                                             <span style="font-size: 0.7rem; color: #ef4444; font-weight: 500;">
-                                                ✗ Incorrect
+                                                ✗ {{__('Incorrect')}}
                                                 @if($partialScore > 0)
                                                 ({{ $partialScore }}%)
                                                 @endif
@@ -374,7 +372,7 @@
 
                                 @if(isset($studentAnswer->correct_matching))
                                 <div class="px-2 py-1 rounded" style="background-color: #f0fdf4; border: 1px solid #d1fae5; font-size: 0.75rem;">
-                                    <div style="color: #10b981; margin-bottom: 0.25rem; font-size: 0.7rem;">Correct Answer:</div>
+                                    <div style="color: #10b981; margin-bottom: 0.25rem; font-size: 0.7rem;">{{__('Correct Answer')}}:</div>
                                     <div style="color: #374151;">
                                         @foreach($studentAnswer->correct_matching as $left => $right)
                                         <span style="margin-right: 0.5rem;">{{ $left }}-{{ $right }}</span>
@@ -388,7 +386,7 @@
                             <!-- SEQUENCE TYPE -->
                             @if($question->type === 'sequence')
                             <div class="mt-2">
-                                <div style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.5rem;">Items to Order:</div>
+                                <div style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.5rem;">{{__('Items to Order')}}:</div>
                                 <div class="row g-1 mb-2">
                                     @foreach($question->answers as $seqItem)
                                     <div class="col-md-6">
@@ -402,7 +400,7 @@
 
                                 @if(isset($studentAnswer->parsed_sequence_orders))
                                 <div class="mb-2">
-                                    <div style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.5rem;">Student Sequence:</div>
+                                    <div style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.5rem;">{{__('Student Sequence')}}:</div>
                                     <div class="d-flex align-items-center flex-wrap gap-1">
                                         @foreach($studentAnswer->parsed_sequence_orders as $displayNumber)
                                         <span style="background-color: {{ $isCorrect ? '#10b981' : '#ef4444' }}; color: white; padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem;">
@@ -418,7 +416,7 @@
 
                                 @if(isset($studentAnswer->correct_sequence))
                                 <div class="px-2 py-1 rounded" style="background-color: #f0fdf4; border: 1px solid #d1fae5; font-size: 0.75rem;">
-                                    <div style="color: #10b981; margin-bottom: 0.25rem; font-size: 0.7rem;">Correct Sequence:</div>
+                                    <div style="color: #10b981; margin-bottom: 0.25rem; font-size: 0.7rem;">{{__('Correct Sequence')}}:</div>
                                     <div class="d-flex align-items-center flex-wrap gap-1">
                                         @foreach($studentAnswer->correct_sequence as $order)
                                         <span style="background-color: #10b981; color: white; padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem;">
@@ -562,12 +560,10 @@
             try {
                 if (element) {
                     MathJax.typesetPromise([element])
-                        .then(() => console.log('MathJax rendered for element'))
-                        .catch((err) => console.warn('MathJax render error:', err));
+
                 } else {
                     MathJax.typesetPromise()
-                        .then(() => console.log('MathJax rendering complete'))
-                        .catch((err) => console.warn('MathJax render error:', err));
+
                 }
             } catch (err) {
                 console.warn('MathJax error:', err);

@@ -27,7 +27,6 @@ class GroupService
         try {
             return $this->groupRepository->getAllWithFaculty($facultyId, $perPage);
         } catch (\Exception $e) {
-            Log::error('Error fetching groups: ' . $e->getMessage());
             throw new \Exception(__('Unable to load groups at this time.'));
         }
     }

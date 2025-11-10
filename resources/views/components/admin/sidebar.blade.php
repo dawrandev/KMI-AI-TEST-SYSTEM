@@ -22,6 +22,7 @@
                         <ul class="sidebar-submenu">
                             <li><a href="{{ route('admin.students.index') }}">{{__('All Students')}}</a></li>
                             <li><a href="{{ route('admin.students.create') }}">{{__('Create Student')}}</a></li>
+                            <li><a href="{{ route('admin.students.uploadForm') }}">{{__('Upload Students')}}</a></li>
                         </ul>
                     </li>
                     <li class="sidebar-list">

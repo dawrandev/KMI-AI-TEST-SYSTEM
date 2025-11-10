@@ -206,7 +206,6 @@
 <script src="{{ asset('assets/js/select2/select2.full.min.js') }}"></script>
 <script>
     $(document).ready(function() {
-        // Initialize Select2
         $('.js-select2').select2({
             placeholder: '{{__("Select an option")}}',
             allowClear: true
@@ -217,7 +216,6 @@
         let selectedSubjectName = '';
         let selectedTopicName = '';
 
-        // Delete type change handler
         $('input[name="delete_type"]').change(function() {
             const deleteType = $(this).val();
 
@@ -232,12 +230,9 @@
             resetForm();
         });
 
-        // Language change handler
         $('#languageSelect').change(function() {
             const languageId = $(this).val();
             selectedLanguageName = $(this).find('option:selected').text();
-
-            console.log('Language selected:', languageId, selectedLanguageName);
 
             if (!languageId) {
                 $('#subjectSelect').html('<option value="">{{__("First select language")}}</option>');
@@ -245,21 +240,17 @@
                 return;
             }
 
-            // Load subjects
             const subjectsUrl = '{{ route("admin.ajax.subjects.byLanguage", ["language" => ":languageId"]) }}'.replace(':languageId', languageId);
-            console.log('Loading subjects from:', subjectsUrl);
 
             $.ajax({
                 url: subjectsUrl,
                 type: 'GET',
                 success: function(response) {
-                    console.log('Subjects loaded:', response);
                     let options = '<option value="">{{__("Select Subject")}}</option>';
                     response.forEach(function(subject) {
                         const subjectName = subject.translations && subject.translations.length > 0 ?
                             subject.translations[0].name :
                             'No name';
-                        // Questions count optional - agar bo'lmasa ko'rsatmaymiz
                         const questionsInfo = subject.questions_count !== undefined ?
                             ` (${subject.questions_count})` :
                             '';
@@ -267,8 +258,7 @@
                     });
                     $('#subjectSelect').html(options).trigger('change.select2');
                 },
-                error: function(xhr, status, error) {
-                    console.error('Error loading subjects:', xhr, status, error);
+                error: function() {
                     toastr.error('{{__("Error loading subjects")}}');
                     $('#subjectSelect').html('<option value="">{{__("Error loading subjects")}}</option>');
                 }
@@ -277,12 +267,9 @@
             resetForm();
         });
 
-        // Subject change handler
         $('#subjectSelect').change(function() {
             const subjectId = $(this).val();
             selectedSubjectName = $(this).find('option:selected').text();
-
-            console.log('Subject selected:', subjectId, selectedSubjectName);
 
             if (!subjectId) {
                 $('#topicSelect').html('<option value="">{{__("First select subject")}}</option>');
@@ -290,10 +277,8 @@
                 return;
             }
 
-            // Load topics if delete by topic is selected
             if ($('#deleteByTopic').is(':checked')) {
                 const languageId = $('#languageSelect').val();
-                console.log('Loading topics for subject:', subjectId, 'language:', languageId);
 
                 if (!languageId) {
                     toastr.error('{{__("Please select language first")}}');
@@ -308,7 +293,6 @@
                         language: languageId
                     },
                     success: function(response) {
-                        console.log('Topics loaded:', response);
                         let options = '<option value="">{{__("Select Topic")}}</option>';
                         response.forEach(function(topic) {
                             const topicName = topic.translations && topic.translations.length > 0 ?
@@ -318,8 +302,7 @@
                         });
                         $('#topicSelect').html(options).trigger('change.select2');
                     },
-                    error: function(xhr, status, error) {
-                        console.error('Error loading topics:', xhr, status, error);
+                    error: function() {
                         toastr.error('{{__("Error loading topics")}}');
                         $('#topicSelect').html('<option value="">{{__("Error loading topics")}}</option>');
                     }
@@ -329,13 +312,11 @@
             resetForm();
         });
 
-        // Topic change handler
         $('#topicSelect').change(function() {
             selectedTopicName = $(this).find('option:selected').text();
             resetForm();
         });
 
-        // Check questions count
         $('#checkQuestionsBtn').click(function() {
             const deleteType = $('input[name="delete_type"]:checked').val();
             const languageId = $('#languageSelect').val();
@@ -352,7 +333,6 @@
                 return;
             }
 
-            // Show loading
             $('#statsContainer').html('<div class="text-center py-4"><div class="spinner-border text-primary"></div></div>');
 
             $.ajax({
@@ -367,7 +347,6 @@
                 success: function(response) {
                     questionsCount = response.count;
 
-                    // Update stats
                     let statsHtml = `
                     <div class="stat-card">
                         <div class="stat-number">${questionsCount}</div>
@@ -376,7 +355,6 @@
                 `;
                     $('#statsContainer').html(statsHtml);
 
-                    // Update selected criteria
                     let criteriaHtml = `
                     <div class="selection-badge">
                         <i class="icofont icofont-globe"></i> ${selectedLanguageName}
@@ -397,7 +375,6 @@
                     $('#criteriaDisplay').html(criteriaHtml);
                     $('#selectedCriteria').show();
 
-                    // Show warning
                     let warningText = deleteType === 'subject' ?
                         `{{__("You are about to delete")}} ${questionsCount} {{__("questions from the subject")}} "${selectedSubjectName}"` :
                         `{{__("You are about to delete")}} ${questionsCount} {{__("questions from the topic")}} "${selectedTopicName}"`;
@@ -405,7 +382,6 @@
                     $('#warningText').text(warningText);
                     $('#warningBox').show();
 
-                    // Enable delete button if there are questions
                     $('#deleteBtn').prop('disabled', questionsCount === 0);
 
                     if (questionsCount === 0) {
@@ -419,7 +395,6 @@
             });
         });
 
-        // Delete form submission
         $('#deleteQuestionsForm').submit(function(e) {
             e.preventDefault();
 
@@ -437,12 +412,8 @@
             $('#confirmDeleteModal').modal('show');
         });
 
-        // Confirm delete
         $('#confirmDeleteBtn').click(function() {
-            // Show loading state
             $(this).prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>{{__("Deleting...")}}');
-
-            // Submit the form normally (not AJAX)
             $('#deleteQuestionsForm').off('submit').submit();
         });
 

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Hash;
 class StudentRepository
 {
     public function __construct(protected Student $model) {}
+
     public function getFilteredStudents(array $filters)
     {
         $query = Student::with(['group.faculty.translations']);
@@ -35,7 +36,6 @@ class StudentRepository
         return $query->paginate($perPage)->withQueryString();
     }
 
-
     public function create($data)
     {
         $user = User::create([
@@ -46,10 +46,8 @@ class StudentRepository
 
         $student = Student::create([
             'user_id' => $user->id,
-            'faculty_id' => $data['faculty_id'],
             'group_id' => $data['group_id'],
             'full_name' => $data['full_name'],
-            'address' => $data['address'] ?? null,
         ]);
 
         return $student;
@@ -103,5 +101,53 @@ class StudentRepository
             ->with(['testAssignment.subject.translations', 'testAssignment.language'])
             ->orderBy('completed_at', 'desc')
             ->paginate($perPage);
+    }
+
+    /**
+     * Get all existing logins (for Excel upload validation)
+     */
+    public function getAllLogins(): array
+    {
+        return User::where('role', 'student')->pluck('login')->toArray();
+    }
+
+    /**
+     * Check if login exists (for Excel upload validation)
+     */
+    public function loginExists(string $login): bool
+    {
+        return User::where('role', 'student')->where('login', $login)->exists();
+    }
+
+    /**
+     * Get students by group
+     */
+    public function getByGroupId(int $groupId)
+    {
+        return $this->model->where('group_id', $groupId)->get();
+    }
+
+    /**
+     * Get students by faculty
+     */
+    public function getByFacultyId(int $facultyId)
+    {
+        return $this->model->whereHas('group', function ($q) use ($facultyId) {
+            $q->where('faculty_id', $facultyId);
+        })->get();
+    }
+
+    /**
+     * Bulk create students (for Excel upload - optimized version)
+     */
+    public function bulkCreateStudents(array $studentsData): array
+    {
+        $createdStudents = [];
+
+        foreach ($studentsData as $data) {
+            $createdStudents[] = $this->create($data);
+        }
+
+        return $createdStudents;
     }
 }

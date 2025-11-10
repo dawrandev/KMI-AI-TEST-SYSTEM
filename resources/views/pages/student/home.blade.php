@@ -92,13 +92,8 @@
                                             <div class="text-center">
                                                 @if($test->student_status == 'completed')
                                                 <div class="alert alert-success mb-3">
-                                                    <i data-feather="check-circle" style="width: 20px; height: 20px;"></i>
                                                     <strong>{{ __('Completed') }}</strong>
                                                 </div>
-                                                <a href="{{ route('student.test.result', $test) }}" class="btn btn-success btn-lg px-5 py-3">
-                                                    <i data-feather="file-text" style="width: 20px; height: 20px;" class="me-2"></i>
-                                                    {{ __('View Results') }}
-                                                </a>
                                                 <div class="mt-3">
                                                     <div class="d-flex justify-content-center align-items-center">
                                                         <span class="badge bg-success fs-5 px-4 py-2">
@@ -115,7 +110,7 @@
                                                     <i data-feather="alert-circle" style="width: 20px; height: 20px;"></i>
                                                     <strong>{{ __('Test in progress') }}</strong>
                                                 </div>
-                                                <a href="{{ route('student.test.take', $id) }}" class="btn btn-warning btn-lg px-5 py-3">
+                                                <a href="{{ route('student.test.take', $test->id) }}" class="btn btn-warning btn-lg px-5 py-3">
                                                     <i data-feather="play" style="width: 20px; height: 20px;" class="me-2"></i>
                                                     {{ __('Continue Test') }}
                                                 </a>

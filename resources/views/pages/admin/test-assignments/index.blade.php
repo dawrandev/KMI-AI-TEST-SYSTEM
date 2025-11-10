@@ -261,7 +261,7 @@
                             <td>
                                 <div class="d-flex flex-column">
                                     <span class="fw-bold">
-                                        {{ optional($assignment->subject->translations->firstWhere('language_id', currentLanguageId()))->name ?? 'N/A' }}
+                                        {{ optional($assignment->subject->translations->firstWhere('language_id', currentLanguageId()))->name ?? __('N/A') }}
                                     </span>
 
                                     @if($assignment->is_retake)
@@ -548,7 +548,7 @@
                         subjects.forEach(function(subject) {
                             let name = (subject.translations && subject.translations.length > 0) ?
                                 subject.translations[0].name :
-                                subject.name || 'N/A';
+                                subject.name || "{{ __('N/A') }}";
 
                             $subject.append($('<option>', {
                                 value: subject.id,

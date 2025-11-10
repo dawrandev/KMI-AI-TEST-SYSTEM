@@ -300,7 +300,8 @@
                                                                 data-question-id="{{ $question->id }}">
                                                                 <option value="">{{ __('Select...') }}</option>
                                                                 @for($i = 1; $i <= $sequenceCount; $i++)
-                                                                    <option value="{{ $sequenceAnswers[$i-1]->id }}">{{ $i }}</option>
+                                                                    {{-- ✅ VALUE sifatida tartib raqami (1,2,3,4...) --}}
+                                                                    <option value="{{ $i }}">{{ $i }}</option>
                                                                     @endfor
                                                             </select><br>
                                                             @if($seqIndex + 1 < $sequenceCount)
@@ -453,11 +454,9 @@ $translations = [
             try {
                 if (element) {
                     MathJax.typesetPromise([element])
-                        .then(() => console.log('MathJax rendered for element'))
                         .catch((err) => console.warn('MathJax render error:', err));
                 } else {
                     MathJax.typesetPromise()
-                        .then(() => console.log('MathJax rendering complete'))
                         .catch((err) => console.warn('MathJax render error:', err));
                 }
             } catch (err) {
