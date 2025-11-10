@@ -25,7 +25,7 @@ class StudentTestService
         $availableTests = $this->repository->getAvailableTests($student->group_id);
 
         return $availableTests->map(function ($test) use ($student) {
-            $testResult = $this->repository->findTestResult($test->id, $student->user_id);
+            $testResult = $this->repository->findTestResult($test->id, $student->id);
             $test->student_status = $testResult ? $testResult->status : 'not_started';
             $test->test_result = $testResult;
             return $test;
@@ -511,7 +511,6 @@ class StudentTestService
         if (!$accessValidation['success']) {
             return $accessValidation;
         }
-
         $testResult = $this->repository->findTestResult($testAssignment->id, $student->id);
 
         if (!$testResult) {
@@ -544,6 +543,7 @@ class StudentTestService
     public function handleTakeTest(int $testAssignmentId, Student $student): array
     {
         $testAssignment = $this->repository->findTestAssignmentWithLanguage($testAssignmentId);
+
         $testResult = $this->repository->findInProgressTestResult($testAssignment->id, $student->id);
 
         $testData = $this->prepareTestData($testAssignment, $testResult, $student);
@@ -559,6 +559,7 @@ class StudentTestService
     public function handleSubmitTest(int $testAssignmentId, Student $student): array
     {
         $testAssignment = $this->repository->findTestAssignment($testAssignmentId);
+
         $testResult = $this->repository->findTestResult($testAssignment->id, $student->id);
 
         if (!$testResult) {
