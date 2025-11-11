@@ -80,7 +80,7 @@
                                 @error('question_count')
                                 <div class="text-danger small mt-1">{{ $message }}</div>
                                 @enderror
-                                <small class="text-muted">{{ __('Available Questions: 150') }}</small>
+                                <small class="text-muted" id="availableQuestions">{{ __('Select subject to see available questions') }}</small>
                             </div>
 
                             <!-- Duration -->
@@ -241,6 +241,7 @@
                     reset($faculty, "{{ __('Select Faculty') }}", true);
                 });
 
+
             // Subjects
             const subjectsUrl = urls.subjects.replace('__LANG__', langId);
             $.get(subjectsUrl)
@@ -290,6 +291,33 @@
                 .fail(function(xhr) {
                     console.error('groups load error', xhr);
                     reset($group, "{{ __('Select Group') }}", true);
+                });
+        });
+
+        // SUBJECT -> Available Questions Count
+        $subject.on('change', function() {
+            const subjectId = $(this).val();
+            const langId = $language.val();
+
+            if (!subjectId || !langId) {
+                $('#availableQuestions').text("{{ __('Select subject to see available questions') }}");
+                return;
+            }
+
+            $('#availableQuestions').html('<i class="spinner-border spinner-border-sm"></i> {{ __("Loading...") }}');
+
+            // Subject bo'yicha mavjud savollar sonini olish
+            $.get("{{ route('admin.ajax.questions.available') }}", {
+                    language_id: langId,
+                    subject_id: subjectId
+                })
+                .done(function(data) {
+                    const count = data.count || 0;
+                    $('#availableQuestions').text("{{ __('Available Questions') }}: " + count);
+                })
+                .fail(function(xhr) {
+                    console.error('questions count load error', xhr);
+                    $('#availableQuestions').text("{{ __('Unable to load question count') }}");
                 });
         });
     });

@@ -799,5 +799,21 @@
     "You cannot select all variants!": "Siz barlıq variantlardı tańlay almaysız!",
     "Answer submitted": "Juwap jiberildi",
     "Test could not be opened.": "Test ashıp bolmaydı",
-    "Score updated successfully": "Ball tabıslı jańalandı"
+    "Score updated successfully": "Ball tabıslı jańalandı",
+    "student(s) failed this test": "student(ler) bul testten óte almadı",
+    "Score < 60%": "Ball < 60%",
+    "Create Retake Assignment": "Qayta tapsırma jaratıw",
+    "Are you sure you want to create a retake test?": "Qayta tapsırıw testin jaratpaqshı ekenliginizge iseniminiz kámil me?",
+    "You are about to create a retake test for selected students.": "Siz tańlap alıngan studentler ushin qayta tapsırıw testin jaratpaqshısız",
+    "Available Questions": "Bar bolǵan sorawlar",
+    "Select subject to see available questions": "Bar bolǵan sorawlardı kóriw ushın pándi tańlań",
+    "An error occurred. Please try again.": "Qátelik júz berdi. Iltimas, jáne urınıp kóriń",
+    "An error occurred while deleting the test assignment.": "Test tapsırmasın óshiriwde qátelik júz berdi.",
+    "Cannot create retake for a retake assignment": "Qayta tapsırıw testine jáne qayta tapsırıw jaratıp bolmaydı.",
+    "No failed students found for this assignment": "Bul test ushın nátiyjesiz studentler tabılmadı.",
+    "Retake assignment created successfully for :count student(s)": "Qayta tapsırıw:count student ushın tabıslı jaratıldı.",
+    "Failed to create retake assignment. Please try again.": "Qayta tapsırıw testin jaratıwda qátelik júz berdi. Iltimas, qayta urınıń.",
+
+    "This is a Retake Assignment": "Bul qayta tapsırıw testi",
+    "This retake was created for students who failed the original test.": "Bul qayta tapsırıw tiykarǵı testte jıǵılǵan bolǵan studentler ushın jaratılǵan."
 }

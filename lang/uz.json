@@ -833,5 +833,21 @@
     "You cannot select all variants!": "Siz barcha variantlarni tanlay olmaysiz!",
     "Answer submitted": "Javob yuborildi",
     "Test could not be opened.": "Test ochib bo‘lmadi",
-    "Score updated successfully": "Ball muvaffaqiyatli yangilandi"
+    "Score updated successfully": "Ball muvaffaqiyatli yangilandi",
+    "student(s) failed this test": "talaba(lar) ushbu testdan o‘ta olmadi",
+    "Score < 60%": "Ball < 60%",
+    "Create Retake Assignment": "Qayta topshirish testini yaratish",
+    "Are you sure you want to create a retake test?": "Qayta topshirish testini yaratmoqchiligingizga ishonchingiz komilmi?",
+    "You are about to create a retake test for selected students.": "Siz tanlangan talabalar uchun qayta topshirish testini yaratmoqchisiz.",
+    "Available Questions": "Mavjud savollar",
+    "Select subject to see available questions": "Mavjud savollarni ko‘rish uchun fan tanlang",
+
+    "An error occurred. Please try again.": "Xatolik yuz berdi. Iltimos, yana urinib ko‘ring.",
+    "An error occurred while deleting the test assignment.": "Test topshirig‘ini o‘chirishda xatolik yuz berdi.",
+    "Cannot create retake for a retake assignment": "Qayta topshirish testiga yana qayta topshirish yaratib bo‘lmaydi.",
+    "No failed students found for this assignment": "Bu test uchun muvaffaqiyatsiz talabalar topilmadi.",
+    "Retake assignment created successfully for :count student(s)": "Qayta topshirish :count ta talaba uchun muvaffaqiyatli yaratildi.",
+    "Failed to create retake assignment. Please try again.": "Qayta topshirish testini yaratishda xatolik yuz berdi. Iltimos, qayta urinib ko‘ring.",
+    "This is a Retake Assignment": "Bu qayta topshirish uchun berilgan topshiriq",
+    "This retake was created for students who failed the original test.": "Bu qayta topshirish asl testda muvaffaqiyatsiz bo‘lgan talabalar uchun yaratilgan."
 }

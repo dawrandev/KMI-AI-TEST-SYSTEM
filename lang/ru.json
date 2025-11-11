@@ -788,5 +788,18 @@
     "You cannot select all variants!": "Вы не можете выбрать все варианты!",
     "Answer submitted": "Ответ отправлен",
     "Test could not be opened.": "Не удалось открыть тест",
-    "Score updated successfully": "Баллы успешно обновлены"
+    "Score updated successfully": "Баллы успешно обновлены",
+    "student(s) failed this test": "студент(ы) не сдали этот тест",
+    "Score < 60%": "Оценка < 60%",
+    "Create Retake Assignment": "Создать пересдачу теста",
+    "Are you sure you want to create a retake test?": "Вы уверены, что хотите создать пересдачу теста?",
+    "You are about to create a retake test for selected students.": "Вы собираетесь создать пересдачу теста для выбранных студентов.",
+    "An error occurred. Please try again.": "Произошла ошибка. Пожалуйста, попробуйте еще раз.",
+    "An error occurred while deleting the test assignment.": "Ошибка при удалении теста.",
+    "Cannot create retake for a retake assignment": "Нельзя создать повтор для уже повторного теста.",
+    "No failed students found for this assignment": "Не найдено студентов, не сдавших этот тест.",
+    "Retake assignment created successfully for :count student(s)": "Повторный тест успешно создан для :count студента(ов).",
+    "Failed to create retake assignment. Please try again.": "Не удалось создать повторный тест. Пожалуйста, попробуйте еще раз.",
+    "This is a Retake Assignment": "Это задание для пересдачи",
+    "This retake was created for students who failed the original test.": "Эта пересдача была создана для студентов, не сдавших оригинальный тест."
 }
