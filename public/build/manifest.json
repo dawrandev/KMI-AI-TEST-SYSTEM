@@ -1,8 +1,4 @@
 {
-  "_sweetalert2.esm.all-5zhdP7Ax.js": {
-    "file": "assets/sweetalert2.esm.all-5zhdP7Ax.js",
-    "name": "sweetalert2.esm.all"
-  },
   "resources/css/admin/dashboard.css": {
     "file": "assets/dashboard-bwHy24Tt.css",
     "src": "resources/css/admin/dashboard.css",
@@ -98,25 +94,19 @@
     "isEntry": true
   },
   "resources/js/alert.js": {
-    "file": "assets/alert-9QvaIHKN.js",
+    "file": "assets/alert-OVpkXZgy.js",
     "name": "alert",
     "src": "resources/js/alert.js",
-    "isEntry": true,
-    "imports": [
-      "_sweetalert2.esm.all-5zhdP7Ax.js"
-    ]
+    "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-DdQ25i2H.js",
+    "file": "assets/app-sUytFH0M.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true,
-    "imports": [
-      "_sweetalert2.esm.all-5zhdP7Ax.js"
-    ]
+    "isEntry": true
   },
   "resources/js/student/test.js": {
-    "file": "assets/test-DPky1otV.js",
+    "file": "assets/test-Sc0jboIr.js",
     "name": "test",
     "src": "resources/js/student/test.js",
     "isEntry": true
