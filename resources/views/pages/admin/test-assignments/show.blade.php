@@ -24,7 +24,7 @@
     <div class="alert alert-warning alert-dismissible fade show" role="alert">
         <div class="d-flex align-items-center">
             <i class="icofont icofont-refresh icofont-2x me-3"></i>
-            <div>
+            <div class="text-dark">
                 <h5 class="alert-heading mb-1">
                     <i class="icofont icofont-info-circle"></i>
                     {{ __('This is a Retake Assignment') }}
@@ -32,11 +32,12 @@
                 <p class="mb-0">
                     {{ __('This retake was created for students who failed the original test.') }}
                     <a href="{{ route('admin.test-assignments.show', $testAssignment->parent_assignment_id) }}"
-                        class="alert-link fw-bold">
+                        class="alert-link fw-bold text-dark">
                         {{ __('View Original Test') }} #{{ $testAssignment->parent_assignment_id }}
                     </a>
                 </p>
             </div>
+
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
@@ -151,7 +152,7 @@
                         </div>
 
                         @if($testAssignment->description)
-                        <div class="alert alert-info mt-3">
+                        <div class="alert alert-info mt-2 text-dark" role="alert">
                             <h6 class="alert-heading">
                                 <i class="icofont icofont-info-circle"></i>
                                 {{ __('Description') }}

@@ -23,12 +23,30 @@ class StudentTestRepository
 
     public function getAvailableTests(int $groupId): Collection
     {
-        return TestAssignment::where('group_id', $groupId)
+        $tests = TestAssignment::where('group_id', $groupId)
             ->where('is_active', true)
             ->where('start_time', '<=', now())
             ->where('end_time', '>=', now())
             ->with(['subject', 'language'])
+            ->orderBy('created_at', 'desc')
             ->get();
+
+        // Agar test original bo'lsa va uning active retake'si mavjud bo'lsa - yashir
+        return $tests->filter(function ($test) {
+            // Retake testni doim ko'rsat
+            if ($test->is_retake) {
+                return true;
+            }
+
+            // Original test: agar active retake mavjud bo'lsa - yashir
+            $hasActiveRetake = TestAssignment::where('parent_assignment_id', $test->id)
+                ->where('is_active', true)
+                ->where('start_time', '<=', now())
+                ->where('end_time', '>=', now())
+                ->exists();
+
+            return !$hasActiveRetake;
+        });
     }
 
     public function findTestResult(int $testAssignmentId, int $studentId): ?TestResult
