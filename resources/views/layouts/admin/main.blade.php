@@ -7,6 +7,8 @@
     @stack('css')
 
     @vite(['resources/js/app.js'])
+
+    @vite(['resources/css/admin/header.css'])
 </head>
 
 <body>

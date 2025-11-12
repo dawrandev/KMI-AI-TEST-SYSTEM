@@ -118,9 +118,6 @@ class QuestionImportService
         ];
     }
 
-    /**
-     * Takroriy savollarni tekshirish
-     */
     protected function checkDuplicateQuestions(array $questions): void
     {
         $seenQuestions = [];
@@ -152,9 +149,6 @@ class QuestionImportService
         }
     }
 
-    /**
-     * Single choice savollar uchun takroriy javob variantlarini tekshirish
-     */
     protected function checkDuplicateAnswers(array $question, $questionNumber): void
     {
         if (empty($question['answers'])) {
@@ -181,21 +175,14 @@ class QuestionImportService
         }
     }
 
-    /**
-     * Matnni normalizatsiya qilish (kichik harflar, probelsiz, belgilarsiz)
-     */
     protected function normalizeText(string $text): string
     {
-        // HTML teglarni olib tashlash
         $text = strip_tags($text);
 
-        // Kichik harflarga o'tkazish
         $text = mb_strtolower($text, 'UTF-8');
 
-        // Probel va tinish belgilarini olib tashlash
         $text = preg_replace('/[\s\.\?\!\,\;\:\-\(\)]+/u', '', $text);
 
-        // Bo'sh joylarni olib tashlash
         $text = trim($text);
 
         return $text;

@@ -11,6 +11,7 @@ export default defineConfig({
                 "resources/js/sweetalert2@11.js",
                 "resources/js/alert.js",
                 "resources/css/admin/dashboard.css",
+                "resources/css/admin/header.css",
                 "resources/js/admin/dashboard.js",
 
                 "resources/css/admin/test-assignments/student-detail.css",

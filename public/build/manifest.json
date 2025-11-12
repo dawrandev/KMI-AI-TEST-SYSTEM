@@ -4,6 +4,11 @@
     "src": "resources/css/admin/dashboard.css",
     "isEntry": true
   },
+  "resources/css/admin/header.css": {
+    "file": "assets/header-Cl0TyPiV.css",
+    "src": "resources/css/admin/header.css",
+    "isEntry": true
+  },
   "resources/css/admin/questions/create.css": {
     "file": "assets/create-CVPwspqh.css",
     "src": "resources/css/admin/questions/create.css",

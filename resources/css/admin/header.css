@@ -1,0 +1,38 @@
+.page-header {
+    height: 95px;
+    min-height: 95px;
+    max-height: 95px;
+    display: flex;
+    align-items: center; /* markazga joylashtiradi */
+    overflow: hidden;
+}
+
+.page-header .header-wrapper {
+    width: 100%;
+    display: flex;
+    align-items: center; /* vertikal markazga keltiradi */
+}
+
+.header-logo-wrapper,
+.left-header,
+.nav-right {
+    display: flex;
+    align-items: center;
+}
+
+.nav-menus {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0;
+    height: 100%;
+}
+
+.logo-wrapper img {
+    max-height: 55px;
+    width: auto;
+}
+
+/* Har ehtimolga qarshi umumiy margin/paddingni yo‘qotamiz */
+.header-wrapper * {
+    vertical-align: middle;
+}

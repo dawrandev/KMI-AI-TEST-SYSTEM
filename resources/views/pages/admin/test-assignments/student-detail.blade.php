@@ -59,7 +59,8 @@
                 <p class="mb-0 small">
                     {{ __('This is a retake test.') }}
                     <a href="{{ route('admin.test-assignments.show', $testAssignment->parent_assignment_id) }}"
-                        class="alert-link">
+                        class="alert-link"
+                        style="color: #000000ff; font-weight: 600; text-decoration: underline;">
                         {{ __('View Original Test') }} #{{ $testAssignment->parent_assignment_id }}
                     </a>
                 </p>
