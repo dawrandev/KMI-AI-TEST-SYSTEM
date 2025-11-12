@@ -22,8 +22,14 @@
                             <i class="icofont icofont-edit me-2"></i>
                             {{__('Edit Question')}}
                         </h4>
+                        @php
+                        // Bir nechta to'g'ri javob borligini tekshirish
+                        $correctAnswersCount = $question->answers->where('is_correct', true)->count();
+                        $isMultipleChoice = $correctAnswersCount > 1;
+                        $displayType = $isMultipleChoice ? 'Multiple Choice' : ucfirst(str_replace('_', ' ', $question->type));
+                        @endphp
                         <span class="question-type-badge badge bg-light text-primary">
-                            {{ __(ucfirst(str_replace('_', ' ', $question->type))) }}
+                            {{ __($displayType) }}
                         </span>
                     </div>
                 </div>
@@ -106,11 +112,18 @@
                         <!-- Dynamic Content Based on Question Type -->
                         @switch($question->type)
                         @case('single_choice')
-                        @include('partials.admin.questions.edit.single_choice')
-                        @break
+                        @php
+                        // Bir nechta to'g'ri javob bormi tekshirish
+                        $correctAnswersCount = $question->answers->where('is_correct', true)->count();
+                        @endphp
 
-                        @case('multiple_choice')
+                        @if($correctAnswersCount > 1)
+                        {{-- Agar 1 dan ortiq to'g'ri javob bo'lsa - multiple choice --}}
                         @include('partials.admin.questions.edit.multiple_choice')
+                        @else
+                        {{-- Oddiy single choice --}}
+                        @include('partials.admin.questions.edit.single_choice')
+                        @endif
                         @break
 
                         @case('matching')
@@ -283,8 +296,6 @@
             submitBtn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> {{ __("Uploading...") }}');
             progressContainer.removeClass('d-none');
             progressBar.css('width', '30%').text('30%');
-
-
         });
 
         $(document).on('change', '#editFile', function() {

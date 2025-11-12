@@ -78,6 +78,9 @@ class QuestionImportService
 
             $this->validateAllQuestions($questions);
 
+            // YANGI: Takroriy savollarni tekshirish
+            $this->checkDuplicateQuestions($questions);
+
             if (!empty($this->errors)) {
                 return [
                     'success' => false,
@@ -113,6 +116,89 @@ class QuestionImportService
             'error_count' => count($this->errors),
             'errors' => $this->errors,
         ];
+    }
+
+    /**
+     * Takroriy savollarni tekshirish
+     */
+    protected function checkDuplicateQuestions(array $questions): void
+    {
+        $seenQuestions = [];
+
+        foreach ($questions as $index => $question) {
+            $questionNumber = $question['number'] ?? ($index + 1);
+
+            // Savol matnini normalizatsiya qilish
+            $normalizedText = $this->normalizeText($question['text']);
+
+            // Agar savol allaqachon mavjud bo'lsa
+            if (isset($seenQuestions[$normalizedText])) {
+                $this->errors[] = [
+                    'line' => $questionNumber,
+                    'message' => "❌ Takroriy savol topildi!\n\n" .
+                        "Savol #{$questionNumber} va #{$seenQuestions[$normalizedText]} bir xil:\n" .
+                        "'{$question['text']}'\n\n" .
+                        "YECHIM: Takroriy savollardan birini o'chiring"
+                ];
+                continue;
+            }
+
+            $seenQuestions[$normalizedText] = $questionNumber;
+
+            // Javob variantlari ichida takroriy variantlarni tekshirish
+            if ($question['type'] === 'single_choice') {
+                $this->checkDuplicateAnswers($question, $questionNumber);
+            }
+        }
+    }
+
+    /**
+     * Single choice savollar uchun takroriy javob variantlarini tekshirish
+     */
+    protected function checkDuplicateAnswers(array $question, $questionNumber): void
+    {
+        if (empty($question['answers'])) {
+            return;
+        }
+
+        $seenAnswers = [];
+
+        foreach ($question['answers'] as $index => $answer) {
+            $normalizedAnswer = $this->normalizeText($answer['text']);
+
+            if (in_array($normalizedAnswer, $seenAnswers)) {
+                $this->errors[] = [
+                    'line' => $questionNumber,
+                    'message' => "❌ Savol #{$questionNumber}: Takroriy javob varianti topildi!\n\n" .
+                        "Variant " . chr(65 + $index) . ": '{$answer['text']}'\n\n" .
+                        "SABAB: Bu javob varianti allaqachon mavjud\n\n" .
+                        "YECHIM: Takroriy javob variantlarini o'zgartiring yoki o'chiring"
+                ];
+                return;
+            }
+
+            $seenAnswers[] = $normalizedAnswer;
+        }
+    }
+
+    /**
+     * Matnni normalizatsiya qilish (kichik harflar, probelsiz, belgilarsiz)
+     */
+    protected function normalizeText(string $text): string
+    {
+        // HTML teglarni olib tashlash
+        $text = strip_tags($text);
+
+        // Kichik harflarga o'tkazish
+        $text = mb_strtolower($text, 'UTF-8');
+
+        // Probel va tinish belgilarini olib tashlash
+        $text = preg_replace('/[\s\.\?\!\,\;\:\-\(\)]+/u', '', $text);
+
+        // Bo'sh joylarni olib tashlash
+        $text = trim($text);
+
+        return $text;
     }
 
     protected function parseQuestionsFromHtml(string $html): array

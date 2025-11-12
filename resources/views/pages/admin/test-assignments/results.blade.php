@@ -68,11 +68,10 @@
         <div class="col-md-3">
             <select id="scoreFilter" class="form-select">
                 <option value="">{{ __('All Scores') }}</option>
-                <option value="90-100">90-100% (A)</option>
-                <option value="80-89">80-89% (B)</option>
-                <option value="70-79">70-79% (C)</option>
-                <option value="60-69">60-69% (D)</option>
-                <option value="0-59">0-59% (F)</option>
+                <option value="90-100">90-100% (5)</option>
+                <option value="80-89">70-8z9% (4)</option>
+                <option value="60-69">60-69% (3)</option>
+                <option value="0-59">0-59%</option>
             </select>
         </div>
     </div>

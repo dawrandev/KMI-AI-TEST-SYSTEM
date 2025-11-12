@@ -342,14 +342,53 @@
                             </div>
                             @endif
 
-                            <!-- MATCHING TYPE -->
                             @if($question->type === 'matching')
                             <div class="mt-2">
-                                @if(isset($studentAnswer->student_matching) && count($studentAnswer->student_matching) > 0)
+                                @if($question->matchingPairs && $question->matchingPairs->count() > 0)
+                                <div class="mb-3">
+                                    <div class="row g-2">
+                                        <div class="col-md-6">
+                                            <div style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.25rem; font-weight: 600;">
+                                                @if($question->left_items_title)
+                                                {{ $question->left_items_title }}
+                                                @else
+                                                {{__('Left Items')}}
+                                                @endif
+                                            </div>
+                                            @foreach($question->matchingPairs->where('side', 'left')->sortBy('order') as $leftItem)
+                                            <div class="px-2 py-1 mb-1 border rounded" style="background-color: #f9fafb; border-color: #e5e7eb; font-size: 0.75rem;">
+                                                <span style="color: #9ca3af; font-weight: 600;">{{ $leftItem->key }}.</span>
+                                                <span style="color: #374151;">{!! $leftItem->text !!}</span>
+                                            </div>
+                                            @endforeach
+                                        </div>
+
+                                        <!-- Right Items -->
+                                        <div class="col-md-6">
+                                            <div style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.25rem; font-weight: 600;">
+                                                @if($question->right_items_title)
+                                                {{ $question->right_items_title }}
+                                                @else
+                                                {{__('Right Items')}}
+                                                @endif
+                                            </div>
+                                            @foreach($question->matchingPairs->where('side', 'right')->sortBy('order') as $rightItem)
+                                            <div class="px-2 py-1 mb-1 border rounded" style="background-color: #f9fafb; border-color: #e5e7eb; font-size: 0.75rem;">
+                                                <span style="color: #9ca3af; font-weight: 600;">{{ $rightItem->key }}.</span>
+                                                <span style="color: #374151;">{!! $rightItem->text !!}</span>
+                                            </div>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                </div>
+                                @endif
+
+                                <!-- Student javobi -->
+                                @if(isset($studentAnswer->parsed_matching) && count($studentAnswer->parsed_matching) > 0)
                                 <div class="mb-2">
-                                    <div style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.5rem;">Student Answer:</div>
+                                    <div style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.5rem;">{{__('Student Answer')}}:</div>
                                     <div>
-                                        @foreach($studentAnswer->student_matching as $left => $right)
+                                        @foreach($studentAnswer->parsed_matching as $left => $right)
                                         @php
                                         $isMatchCorrect = isset($studentAnswer->correct_matching[$left]) && $studentAnswer->correct_matching[$left] == $right;
                                         $bgColor = $isMatchCorrect ? '#f0fdf4' : '#fef2f2';
@@ -370,6 +409,7 @@
                                 </div>
                                 @endif
 
+                                <!-- To'g'ri javob -->
                                 @if(isset($studentAnswer->correct_matching))
                                 <div class="px-2 py-1 rounded" style="background-color: #f0fdf4; border: 1px solid #d1fae5; font-size: 0.75rem;">
                                     <div style="color: #10b981; margin-bottom: 0.25rem; font-size: 0.7rem;">{{__('Correct Answer')}}:</div>

@@ -291,26 +291,21 @@ class QuestionController extends Controller
     public function update(Request $request, string $id)
     {
         try {
+            $question = Question::findOrFail($id);
+
             $baseRules = [
                 'text' => 'required|string|max:2000',
                 'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
                 'remove_current_image' => 'nullable|in:0,1',
-                'type' => 'required|in:single_choice,multiple_choice,matching,sequence',
             ];
 
             $typeSpecificRules = [];
 
-            switch ($request->input('type')) {
-                case 'single_choice':
-                    $typeSpecificRules = [
-                        'answers' => 'required|array|min:2',
-                        'answers.*.text' => 'required|string|max:1000',
-                        'answers.*.id' => 'nullable|exists:answers,id',
-                        'correct_answer' => 'required|integer|min:0',
-                    ];
-                    break;
+            if ($question->type === 'single_choice') {
+                $hasMultipleCorrect = $request->has('correct_answers') &&
+                    is_array($request->input('correct_answers'));
 
-                case 'multiple_choice':
+                if ($hasMultipleCorrect) {
                     $typeSpecificRules = [
                         'answers' => 'required|array|min:2',
                         'answers.*.text' => 'required|string|max:1000',
@@ -318,42 +313,44 @@ class QuestionController extends Controller
                         'correct_answers' => 'required|array|min:1',
                         'correct_answers.*' => 'integer|min:0',
                     ];
-                    break;
-
-                case 'matching':
+                } else {
                     $typeSpecificRules = [
-                        'left_items_title' => 'required|string|max:200',
-                        'right_items_title' => 'required|string|max:200',
-                        'left_items' => 'required|array|min:1',
-                        'left_items.*.text' => 'required|string|max:1000',
-                        'left_items.*.key' => 'required|string|max:10',
-                        'left_items.*.id' => 'nullable|integer',
-                        'right_items' => 'required|array|min:1',
-                        'right_items.*.text' => 'required|string|max:1000',
-                        'right_items.*.key' => 'required|string|max:10',
-                        'right_items.*.id' => 'nullable|integer',
-                        'answer_variants' => 'required|array|min:1',
-                        'answer_variants.*.text' => 'required|string|max:200',
-                        'answer_variants.*.id' => 'nullable|exists:answers,id',
-                        'correct_variants' => 'required|integer|min:0',
+                        'answers' => 'required|array|min:2',
+                        'answers.*.text' => 'required|string|max:1000',
+                        'answers.*.id' => 'nullable|exists:answers,id',
+                        'correct_answer' => 'required|integer|min:0',
                     ];
-                    break;
-
-                case 'sequence':
-                    $typeSpecificRules = [
-                        'sequence_items' => 'required|array|min:2',
-                        'sequence_items.*.text' => 'required|string|max:1000',
-                        'sequence_items.*.order' => 'required|integer|min:1',
-                        'sequence_items.*.id' => 'nullable|exists:answers,id',
-                    ];
-                    break;
+                }
+            } elseif ($question->type === 'matching') {
+                $typeSpecificRules = [
+                    'left_items_title' => 'required|string|max:200',
+                    'right_items_title' => 'required|string|max:200',
+                    'left_items' => 'required|array|min:1',
+                    'left_items.*.text' => 'required|string|max:1000',
+                    'left_items.*.key' => 'required|string|max:10',
+                    'left_items.*.id' => 'nullable|integer',
+                    'right_items' => 'required|array|min:1',
+                    'right_items.*.text' => 'required|string|max:1000',
+                    'right_items.*.key' => 'required|string|max:10',
+                    'right_items.*.id' => 'nullable|integer',
+                    'answer_variants' => 'required|array|min:1',
+                    'answer_variants.*.text' => 'required|string|max:200',
+                    'answer_variants.*.id' => 'nullable|exists:answers,id',
+                    'correct_variants' => 'required|integer|min:0',
+                ];
+            } elseif ($question->type === 'sequence') {
+                $typeSpecificRules = [
+                    'sequence_items' => 'required|array|min:2',
+                    'sequence_items.*.text' => 'required|string|max:1000',
+                    'sequence_items.*.order' => 'required|integer|min:1',
+                    'sequence_items.*.id' => 'nullable|exists:answers,id',
+                ];
             }
 
             $validated = $request->validate(array_merge($baseRules, $typeSpecificRules));
 
             DB::beginTransaction();
 
-            $question = Question::findOrFail($id);
             $question->text = $validated['text'];
 
             if ($request->hasFile('image')) {
@@ -373,22 +370,19 @@ class QuestionController extends Controller
 
             $question->save();
 
-            switch ($question->type) {
-                case 'single_choice':
-                    $this->updateSingleChoice($question, $validated);
-                    break;
+            if ($question->type === 'single_choice') {
+                $hasMultipleCorrect = $request->has('correct_answers') &&
+                    is_array($request->input('correct_answers'));
 
-                case 'multiple_choice':
+                if ($hasMultipleCorrect) {
                     $this->updateMultipleChoice($question, $validated);
-                    break;
-
-                case 'matching':
-                    $this->updateMatching($question, $validated);
-                    break;
-
-                case 'sequence':
-                    $this->updateSequence($question, $validated);
-                    break;
+                } else {
+                    $this->updateSingleChoice($question, $validated);
+                }
+            } elseif ($question->type === 'matching') {
+                $this->updateMatching($question, $validated);
+            } elseif ($question->type === 'sequence') {
+                $this->updateSequence($question, $validated);
             }
 
             DB::commit();
@@ -804,7 +798,6 @@ class QuestionController extends Controller
 
         switch ($question->type) {
             case 'single_choice':
-            case 'multiple_choice':
                 $this->insertAnswersFromFile($question->id, $question->language_id, $newData['answers']);
                 break;
 

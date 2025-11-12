@@ -181,9 +181,7 @@
                                                     <span class="badge bg-info">
                                                         <i class="icofont icofont-check-alt"></i> {{ __('Single Choice') }}
                                                     </span>
-                                                    <small class="text-muted d-block mt-1">
-                                                        {{ __('Select one answer') }}
-                                                    </small>
+
                                                     @endif
                                                 </div>
 
