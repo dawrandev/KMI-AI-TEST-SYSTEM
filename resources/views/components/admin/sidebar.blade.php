@@ -2,8 +2,8 @@
     <div>
         <div class="logo-wrapper">
             <a href="{{ route('admin.dashboard.index') }}">
-                <img class="img-fluid for-light" src="{{ asset('../assets/images/logo/kmilogo.png') }}" alt="" style="width: 120px;">
-                <img class="img-fluid for-dark" src="{{ asset('../assets/images/logo/kmilogo.png') }}" alt="" style="width: 120px;">
+                <img class="img-fluid for-light" src="{{ asset('../assets/images/logo/kmilogo.png') }}" alt="" style="width: 75px;">
+                <img class="img-fluid for-dark" src="{{ asset('../assets/images/logo/kmilogo.png') }}" alt="" style="width: 75px;">
             </a>
             <div class="back-btn"><i class="fa fa-angle-left"></i></div>
             <div class="toggle-sidebar"><i class="status_toggle middle sidebar-toggle" data-feather="grid"></i></div>
