@@ -27,6 +27,8 @@
     },
     "autoload": {
         "psr-4": {
+            "App\\Services\\": "app/build/Services/",
+            "App\\Repositories\\": "app/build/Repositories/",
             "App\\": "app/",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
@@ -35,6 +37,7 @@
             "app/helpers.php"
         ]
     },
+    
     "autoload-dev": {
         "psr-4": {
             "Tests\\": "tests/"
@@ -57,6 +60,7 @@
             "@php artisan migrate --ansi"
         ]
     },
+    
     "extra": {
         "branch-alias": {
             "dev-master": "11.x-dev"
@@ -76,4 +80,5 @@
     },
     "minimum-stability": "stable",
     "prefer-stable": true
+
 }
