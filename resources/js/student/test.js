@@ -1,3 +1,119 @@
+(function() {
+    'use strict';
+    
+    // 1. DevTools detection
+    let devtoolsOpen = false;
+    const threshold = 160;
+    
+    setInterval(() => {
+        const widthDiff = window.outerWidth - window.innerWidth;
+        const heightDiff = window.outerHeight - window.innerHeight;
+        
+        if (widthDiff > threshold || heightDiff > threshold) {
+            if (!devtoolsOpen) {
+                devtoolsOpen = true;
+                
+                Swal.fire({
+                    title: 'Ogohlantirish!',
+                    text: 'Developer tools aniqlandi. Test avtomatik yakunlanmoqda.',
+                    icon: 'error',
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    timer: 2000
+                }).then(() => {
+                    if (typeof window.finishTest === 'function') {
+                        window.finishTest(true);
+                    } else {
+                        window.location.href = '/student/home';
+                    }
+                });
+            }
+        } else {
+            devtoolsOpen = false;
+        }
+    }, 500);
+    
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    
+    document.addEventListener('keydown', function(e) {
+        // F12, Ctrl+Shift+I, Ctrl+U, Ctrl+Shift+C
+        if (e.keyCode === 123 || 
+            (e.ctrlKey && e.shiftKey && e.keyCode === 73) ||
+            (e.ctrlKey && e.keyCode === 85) ||
+            (e.ctrlKey && e.shiftKey && e.keyCode === 67)) {
+            e.preventDefault();
+            return false;
+        }
+    });
+    
+    document.addEventListener('keyup', function(e) {
+        if (e.key === 'PrintScreen') {
+            // Log qilish (optional)
+            if (window.testData && window.testData.csrfToken) {
+                fetch('/api/log-screenshot-attempt', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': window.testData.csrfToken
+                    },
+                    body: JSON.stringify({
+                        student_id: window.testData.studentId,
+                        test_id: window.testData.testId,
+                        timestamp: new Date().toISOString()
+                    })
+                }).catch(err => console.log('Log failed'));
+            }
+        }
+    });
+    
+    let blurCount = 0;
+    const MAX_BLUR = 3; 
+    let lastBlurTime = 0;
+    
+    window.addEventListener('blur', function() {
+        const now = Date.now();
+        
+        if (now - lastBlurTime < 10000) {
+            blurCount++;
+        } else {
+            blurCount = 1; // Reset
+        }
+        
+        lastBlurTime = now;
+        
+        if (blurCount >= MAX_BLUR) {
+            Swal.fire({
+                title: 'Ogohlantirish!',
+                text: `Siz ${MAX_BLUR} marta test oynasidan chiqib ketdingiz. Test yakunlanmoqda.`,
+                icon: 'warning',
+                allowOutsideClick: false,
+                showConfirmButton: false,
+                timer: 3000
+            }).then(() => {
+                if (typeof window.finishTest === 'function') {
+                    window.finishTest(true);
+                } else {
+                    window.location.href = '/student/home';
+                }
+            });
+        } else if (blurCount >= 1) {
+            Swal.fire({
+                title: 'Diqqat!',
+                text: `Test oynasidan ${blurCount} marta chiqdingiz. ${MAX_BLUR - blurCount} ta imkoniyat qoldi.`,
+                icon: 'info',
+                timer: 2000,
+                showConfirmButton: false
+            });
+        }
+    });
+    
+    document.addEventListener('copy', e => e.preventDefault());
+    document.addEventListener('cut', e => e.preventDefault());
+    document.addEventListener('paste', e => e.preventDefault());
+    
+    console.log('🔒 Security protection activated');
+    
+})();
 document.addEventListener("DOMContentLoaded", function () {
     const questions = window.questions || [];
     const testData = window.testData || {};
