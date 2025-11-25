@@ -163,24 +163,22 @@
     };
 
     window.translations = {
-        attention: '{!! __("Attention!") !!}',
-        selectLanguage: '{!! __("Please select a language") !!}',
-        loading: '{!! __("Loading...") !!}',
-        errorLoading: '{!! __("Error loading questions") !!}',
-        errorLoadingDetails: '{!! __("Error loading question details") !!}',
-        question: '{!! __("Question") !!}',
-        noTranslation: '{!! __("No translation available") !!}',
-        answerOptions: '{!! __("Answer Options") !!}',
-        deleteQuestion: '{!! __("Delete Question") !!}',
-        deleteConfirmText: '{!! __("Are you sure you want to delete this question? This action cannot be undone!") !!}',
-        confirmDelete: '{!! __("Yes, delete it!") !!}',
-        cancel: '{!! __("Cancel") !!}',
-        deleted: '{!! __("Deleted!") !!}',
-        deleteSuccess: '{!! __("Question has been successfully deleted.") !!}',
-        error: '{!! __("Error!") !!}',
-        deleteError: '{!! __("An error occurred while deleting the question.") !!}',
-        deleteSuccessTitle: '{!! __("Deleted!") !!}',
-        deleteSuccessText: '{!! __("Question has been successfully deleted.") !!}',
+        attention: '{{ __("Attention!") }}',
+        selectLanguage: '{{ __("Please select a language") }}',
+        loading: '{{ __("Loading...") }}',
+        errorLoading: '{{ __("Error loading questions") }}',
+        errorLoadingDetails: '{{ __("Error loading question details") }}',
+        question: '{{ __("Question") }}',
+        noTranslation: '{{ __("No translation available") }}',
+        answerOptions: '{{ __("Answer Options") }}',
+        deleteQuestion: '{{ __("Delete Question") }}',
+        deleteConfirmText: '{{ __("Are you sure you want to delete this question? This action cannot be undone!") }}',
+        confirmDelete: '{{ __("Yes, delete it!") }}',
+        cancel: '{{ __("Cancel") }}',
+        deleted: '{{ __("Deleted!") }}',
+        deleteSuccess: '{{ __("Question has been successfully deleted.") }}',
+        error: '{{ __("Error!") }}',
+        deleteError: '{{ __("An error occurred while deleting the question.") }}'
     };
 
     // Fanlarni tanlash funksiyasi
