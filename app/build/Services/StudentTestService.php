@@ -412,18 +412,26 @@ class StudentTestService
         if ($score >= 60) {
             goto ZEbnl;
         }
-        goto CsDAz;
+        goto QL2Kp;
+
         F0o3H:
         return 5;
         goto CsDAz;
+
         qXwFF:
         return 4;
         goto CsDAz;
+
         ZEbnl:
         return 3;
+        goto CsDAz;
+
+        QL2Kp:
+        return 2;
         CsDAz:
         return null;
     }
+
     public function updateScore(TestResult $testResult, array $data): void
     {
         $this->repository->updateTestResult($testResult, $data);

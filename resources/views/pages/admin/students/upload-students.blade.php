@@ -149,7 +149,7 @@
                             <tr>
                                 <td class="text-center">3</td>
                                 <td><strong>password</strong></td>
-                                <td>{{ __('Password (minimum 6 characters)') }}</td>
+                                <td>{{ __('Password (minimum 8 characters)') }}</td>
                                 <td><code>password123</code></td>
                             </tr>
                         </tbody>

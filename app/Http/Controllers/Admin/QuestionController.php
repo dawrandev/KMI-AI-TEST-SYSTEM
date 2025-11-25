@@ -98,7 +98,7 @@ class QuestionController extends Controller
             'language_id' => 'required|exists:languages,id',
             'subject_id' => 'required|exists:subjects,id',
             'topic_id' => 'required|exists:topics,id',
-            'file' => 'required|file|mimes:docx,html|max:10240',
+            'file' => 'required|file|mimes:docx,doc|max:3072',
         ], [
             'language_id.required' => __('Language is required'),
             'language_id.exists' => __('Invalid language selected'),

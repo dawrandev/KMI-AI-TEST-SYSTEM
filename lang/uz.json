@@ -792,7 +792,7 @@
     "Example": "Namuna",
     "Student full name": "Talabaning to'liq ismi",
     "Unique login (letters and numbers)": "Noyob login (harflar va raqamlar)",
-    "Password (minimum 6 characters)": "Parol (kamida 6 ta belgi)",
+    "Password (minimum 8 characters)": "Parol (kamida 8 ta belgi)",
     "Correct Format Example": "To'g'ri format namunasi",
     "Common Errors": "Keng tarqalgan xatolar",
     "Empty cells in required columns": "Majburiy ustunlarda bo'sh katakchalar",

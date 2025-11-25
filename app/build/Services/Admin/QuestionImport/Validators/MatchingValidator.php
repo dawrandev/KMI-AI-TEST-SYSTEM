@@ -1,10 +1,5 @@
 <?php
-/*   __________________________________________________
-    |  Obfuscated by YAK Pro - Php Obfuscator  2.0.17  |
-    |              on 2025-11-21 05:31:02              |
-    |    GitHub: https://github.com/pk-fr/yakpro-po    |
-    |__________________________________________________|
-*/
+
 
 namespace App\Services\Admin\QuestionImport\Validators;
 

@@ -165,10 +165,10 @@ class StudentsService
                 'row' => $rowNumber,
                 'message' => __('Password is required')
             ];
-        } elseif (strlen($data['password']) < 6) {
+        } elseif (strlen($data['password']) < 8) {
             $errors[] = [
                 'row' => $rowNumber,
-                'message' => __('Password must be at least 6 characters')
+                'message' => __('Password must be at least 8 characters')
             ];
         }
 
