@@ -13,7 +13,12 @@
     <!-- tap on tap ends-->
 
     <div class="page-wrapper landing-page">
+        @if(request()->routeIs('student.test*'))
+        @include('components.student.header', ['hideLogout' => true])
+        @else
         @include('components.student.header')
+        @endif
+
         @yield('content')
     </div>
 

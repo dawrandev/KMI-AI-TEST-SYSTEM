@@ -44,7 +44,6 @@
                                                         </svg>
                                                         <div class="timer-text">
                                                             <span id="timerDisplay">{{ floor($remainingSeconds / 60) }}:{{ str_pad($remainingSeconds % 60, 2, '0', STR_PAD_LEFT) }}</span>
-                                                            <small>{{ __('Remaining') }}</small>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -75,7 +74,11 @@
 
                                                 <!-- Question Text -->
                                                 <h6 class="mb-3 question-text math-content fw-bold">
-                                                    {!! $question->text ?? __('Question text not found') !!}
+                                                    @if(strpos($question->text, '<math') !==false)
+                                                        {!! $question->text !!}
+                                                        @else
+                                                        {{ $question->text ?? __('Question text not found') }}
+                                                        @endif
                                                 </h6>
 
                                                 <!-- Question Image -->
@@ -116,7 +119,13 @@
                                                                 @foreach($leftItems as $item)
                                                                 <div class="matching-item mb-2 p-2 bg-light rounded border-start border-primary border-3 text-dark">
                                                                     <span class="matching-key fw-bold text-primary">{{ $item->key }}.</span>
-                                                                    <span class="math-content ms-2">{!! $item->text !!}</span>
+                                                                    <span class="math-content ms-2">
+                                                                        @if(strpos($item->text, '<math') !==false || strpos($item->text, '<sub') !==false || strpos($item->text, '<sup') !==false)
+                                                                                    {!! $item->text !!}
+                                                                                    @else
+                                                                                    {{ $item->text }}
+                                                                                    @endif
+                                                                    </span>
                                                                 </div>
                                                                 @endforeach
                                                             </div>
@@ -145,7 +154,17 @@
                                                     @foreach($question->answers as $seqIndex => $seqAnswer)
                                                     <div class="sequence-item mb-2">
                                                         <span class="badge bg-light text-dark me-2">{{ $seqIndex + 1 }}</span>
-                                                        <span class="math-content">{!! $seqAnswer->text !!}</span>
+                                                        <span class="math-content">
+                                                            @if(
+                                                            strpos($seqAnswer->text, '<math') !==false ||
+                                                                strpos($seqAnswer->text, '<sub') !==false ||
+                                                                    strpos($seqAnswer->text, '<sup') !==false
+                                                                        )
+                                                                        {!! $seqAnswer->text !!}
+                                                                        @else
+                                                                        {{ $seqAnswer->text }}
+                                                                        @endif
+                                                        </span>
                                                     </div>
                                                     @endforeach
                                                 </div>
@@ -202,7 +221,13 @@
                                                             for="answer_{{ $answer->id }}"
                                                             style="cursor: pointer; margin: 0; display: flex; align-items: center; width: 100%;">
                                                             <span class="badge me-2">{{ $letters[$answerIndex] ?? ($answerIndex + 1) }}</span>
-                                                            <span class="answer-text math-content">{!! $answer->text !!}</span>
+                                                            <span class="answer-text math-content">
+                                                                @if(strpos($answer->text, '<math') !==false || strpos($answer->text, '<sub') !==false || strpos($answer->text, '<sup') !==false)
+                                                                            {!! $answer->text !!}
+                                                                            @else
+                                                                            {{ $answer->text }}
+                                                                            @endif
+                                                            </span>
                                                         </label>
                                                     </div>
                                                     @endforeach
