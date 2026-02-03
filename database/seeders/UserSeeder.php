@@ -19,11 +19,6 @@ class UserSeeder extends Seeder
                 'password' => Hash::make('admin123'),
                 'role' => 'admin'
             ],
-            [
-                'login' => 'student',
-                'password' => Hash::make('student123'),
-                'role' => 'student'
-            ]
         ];
 
         foreach ($users as $user) {
