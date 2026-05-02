@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(php artisan *)",
+      "Bash(php -l app/Services/AiAnalysisService.php)",
+      "Bash(php -l app/Models/StudentAiInsight.php)",
+      "Bash(php -l app/Http/Controllers/StudentTestController.php)",
+      "Bash(php -l app/Services/StudentTestService.php)",
+      "Bash(php -l app/Models/TestResult.php)",
+      "Bash(npm run *)",
+      "Bash(npx vite *)",
+      "Bash(npm install *)",
+      "Bash(copy \"c:\\\\laragon\\\\www\\\\KMI Test AI system\\\\app\\\\Services\\\\AiAnalysisService.php\" \"c:\\\\laragon\\\\www\\\\KMI Test AI system\\\\app\\\\build\\\\Services\\\\AiAnalysisService.php\")"
+    ]
+  }
+}

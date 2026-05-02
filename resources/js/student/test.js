@@ -1056,41 +1056,18 @@ document.addEventListener("DOMContentLoaded", function () {
             title: t("testFinished"),
             html: `
                 <div class="text-start">
-                    <p><strong>${t(
-                        "answeredQuestions"
-                    )}:</strong> ${totalAnswered} / ${questions.length}</p>
-                    <p><strong>${t("correctAnswers")}:</strong> ${
-                data.correct_answers || 0
-            }</p>
+                    <p><strong>${t("answeredQuestions")}:</strong> ${totalAnswered} / ${questions.length}</p>
+                    <p><strong>${t("correctAnswers")}:</strong> ${data.correct_answers || 0}</p>
                     <p><strong>${t("score")}:</strong> ${data.score || 0}%</p>
-                    <p><strong>${t(
-                        "timeUsed"
-                    )}:</strong> ${usedMinutes}:${usedSeconds
-                .toString()
-                .padStart(2, "0")}</p>
+                    <p><strong>${t("timeUsed")}:</strong> ${usedMinutes}:${usedSeconds.toString().padStart(2, "0")}</p>
                 </div>
             `,
             icon: "success",
-            confirmButtonText: t("logout"),
+            confirmButtonText: t("viewResults"),
             allowOutsideClick: false,
             allowEscapeKey: false,
         }).then(() => {
-            if (testData.routes && testData.routes.logout) {
-                const form = document.createElement("form");
-                form.method = "POST";
-                form.action = testData.routes.logout;
-
-                const csrfInput = document.createElement("input");
-                csrfInput.type = "hidden";
-                csrfInput.name = "_token";
-                csrfInput.value = testData.csrfToken;
-                form.appendChild(csrfInput);
-
-                document.body.appendChild(form);
-                form.submit();
-            } else {
-                window.location.href = "/student/home";
-            }
+            window.location.href = testData.routes.result || "/student/home";
         });
     }
 

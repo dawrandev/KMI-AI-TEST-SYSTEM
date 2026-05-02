@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class TestResult extends Model
 {
@@ -41,5 +42,10 @@ class TestResult extends Model
     public function results()
     {
         return $this->hasMany(StudentAnswer::class);
+    }
+
+    public function aiInsight(): HasOne
+    {
+        return $this->hasOne(StudentAiInsight::class);
     }
 }

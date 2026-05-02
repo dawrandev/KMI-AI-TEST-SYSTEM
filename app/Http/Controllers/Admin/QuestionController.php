@@ -187,6 +187,7 @@ class QuestionController extends Controller
                 'type' => $question->type,
                 'text' => $question->text,
                 'image' => $question->image ?? 'medicaltest.png',
+                'image_url' => asset('storage/questions/' . ($question->image ?? 'medicaltest.png')),
                 'language' => $question->language->name ?? null,
                 'subject' => $question->subject->translations->first()?->name ?? 'N/A',
                 'topic' => $question->topic->translations->first()?->name ?? 'N/A',

@@ -4,18 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\TestAssignment;
 use App\Models\TestResult;
+use App\Services\AiAnalysisService;
 use App\Services\StudentTestService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class StudentTestController extends Controller
 {
-    protected StudentTestService $testService;
-
-    public function __construct(StudentTestService $testService)
-    {
-        $this->testService = $testService;
-    }
+    public function __construct(
+        protected StudentTestService $testService,
+        protected AiAnalysisService  $aiService,
+    ) {}
 
     public function home()
     {
@@ -130,9 +130,36 @@ class StudentTestController extends Controller
     public function result(TestAssignment $testAssignment)
     {
         $student = auth()->user()->student;
-        $result = $this->testService->getTestResult($testAssignment, $student);
+        $data    = $this->testService->getTestResult($testAssignment, $student);
 
-        return view('student.test.result', $result);
+        return view('pages.student.result', $data);
+    }
+
+    public function aiAnalysis(TestResult $testResult): JsonResponse
+    {
+        $student = auth()->user()->student;
+
+        if ($testResult->student_id !== $student?->id) {
+            return response()->json(['error' => __('Unauthorized')], 403);
+        }
+
+        if ($testResult->status !== 'completed') {
+            return response()->json(['error' => __('Test not completed')], 422);
+        }
+
+        try {
+            $insight = $this->aiService->getOrGenerate($testResult);
+
+            return response()->json([
+                'analysis'     => $insight->analysis,
+                'weak_topics'  => $insight->weak_topics,
+                'strong_topics' => $insight->strong_topics,
+            ]);
+        } catch (\RuntimeException $e) {
+            return response()->json(['error' => $e->getMessage()], 503);
+        } catch (\Throwable $e) {
+            return response()->json(['error' => __('An unexpected error occurred')], 500);
+        }
     }
 
     public function updateScore(Request $request, TestResult $testResult)

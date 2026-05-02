@@ -415,6 +415,7 @@ $testData = [
 'routes' => [
 'submitAnswer' => route('student.test.submit-answer', $testAssignment->id),
 'finish' => route('student.test.submit', $testAssignment->id),
+'result' => route('student.test.result', $testAssignment->id),
 'logout' => route('logout'),
 ],
 ];
@@ -440,6 +441,7 @@ $translations = [
 'score' => __('Score'),
 'timeUsed' => __('Time Used'),
 'logout' => __('Logout'),
+'viewResults' => __('View Results'),
 ];
 @endphp
 

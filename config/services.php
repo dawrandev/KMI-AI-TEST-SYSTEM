@@ -31,4 +31,10 @@ return [
         ],
     ],
 
+    'claude' => [
+        'api_key' => env('AI_API_KEY'),
+        'model'   => env('CLAUDE_MODEL', 'claude-haiku-4-5-20251001'),
+        'api_url' => 'https://api.anthropic.com/v1/messages',
+    ],
+
 ];

@@ -14,14 +14,23 @@ class StudentSeeder extends Seeder
     {
         $students = [
             [
-                'user_id' => 2,
-                'group_id' => 1,
+                'login'     => 'dawranbek',
+                'password'  => \Illuminate\Support\Facades\Hash::make('password123'),
                 'full_name' => 'Dawranbek Sipatdinov',
+                'group_id'  => 1,
             ],
         ];
 
-        foreach ($students as $student) {
-            \App\Models\Student::create($student);
+        foreach ($students as $data) {
+            $user = \App\Models\User::firstOrCreate(
+                ['login' => $data['login']],
+                ['password' => $data['password'], 'role' => 'student']
+            );
+
+            \App\Models\Student::firstOrCreate(
+                ['user_id' => $user->id],
+                ['group_id' => $data['group_id'], 'full_name' => $data['full_name']]
+            );
         }
     }
 }

@@ -580,10 +580,10 @@ class StudentTestService
         $testResult = $this->finishTest($testResult);
 
         return [
-            'success' => true,
+            'success'        => true,
             'correct_answers' => $testResult->correct_answers,
-            'score' => $testResult->score,
-            'redirect_url' => route('student.home')
+            'score'          => $testResult->score,
+            'redirect_url'   => route('student.test.result', $testAssignmentId),
         ];
     }
 
@@ -591,14 +591,59 @@ class StudentTestService
     {
         $testResult = $this->repository->findCompletedTestResult($testAssignment->id, $student->id);
 
-        if ($testAssignment->language && $testAssignment->language->code) {
+        $testAssignment->loadMissing('language');
+
+        if ($testAssignment->language?->code) {
             app()->setLocale($testAssignment->language->code);
             session()->put('locale', $testAssignment->language->code);
         }
 
+        $studentAnswers = $testResult->studentAnswers()
+            ->with(['question.answers', 'question.topic', 'answer'])
+            ->orderBy('order')
+            ->get();
+
+        $totalQuestions     = $studentAnswers->count();
+        $correctAnswers     = $studentAnswers->where('is_correct', true)->count();
+        $incorrectAnswers   = $studentAnswers->where('is_correct', false)
+            ->filter(fn($a) => $a->answer_id || $a->answer_text)->count();
+        $unansweredQuestions = $studentAnswers
+            ->filter(fn($a) => !$a->answer_id && !$a->answer_text)->count();
+
+        $percentage = (int) round($testResult->score ?? 0);
+        $level      = $this->resolveLevel($percentage);
+
+        $durationSeconds   = ($testResult->started_at && $testResult->completed_at)
+            ? $testResult->started_at->diffInSeconds($testResult->completed_at)
+            : 0;
+        $durationFormatted = gmdate('H:i:s', $durationSeconds);
+
         return [
-            'testAssignment' => $testAssignment,
-            'testResult' => $testResult
+            'testAssignment'     => $testAssignment,
+            'testResult'         => $testResult,
+            'studentAnswers'     => $studentAnswers,
+            'language'           => $testAssignment->language,
+            'percentage'         => $percentage,
+            'level'              => $level,
+            'totalQuestions'     => $totalQuestions,
+            'correctAnswers'     => $correctAnswers,
+            'incorrectAnswers'   => $incorrectAnswers,
+            'unansweredQuestions' => $unansweredQuestions,
+            'durationFormatted'  => $durationFormatted,
         ];
+    }
+
+    private function resolveLevel(int $percentage): array
+    {
+        if ($percentage >= 90) {
+            return ['name' => __('Excellent'), 'class' => 'success', 'icon' => 'award'];
+        }
+        if ($percentage >= 70) {
+            return ['name' => __('Good'), 'class' => 'primary', 'icon' => 'thumbs-up'];
+        }
+        if ($percentage >= 60) {
+            return ['name' => __('Satisfactory'), 'class' => 'warning', 'icon' => 'check-circle'];
+        }
+        return ['name' => __('Unsatisfactory'), 'class' => 'danger', 'icon' => 'x-circle'];
     }
 }
